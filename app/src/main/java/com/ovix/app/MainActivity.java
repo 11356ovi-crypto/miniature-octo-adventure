@@ -372,6 +372,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "Home": buildHome(); break;
             case "Community": buildCommunity(); break;
+            case "Messenger": buildMessenger(); break;
             case "Games": buildCatalog("Games"); break;
             case "Apps": buildCatalog("Apps"); break;
             case "Files": buildFiles(); break;
@@ -646,8 +647,8 @@ public class MainActivity extends Activity {
         addAnimeHero();
         addLiveStatus();
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Community", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
-        String[] icons = {"🎮", "▣", "◉", "📁", "🎓", "◎", "◆", "♙", "♡"};
+        String[] names = {"Games", "Apps", "Community", "Messenger", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
+        String[] icons = {"🎮", "▣", "◉", "✉", "📁", "🎓", "◎", "◆", "♙", "♡"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
@@ -681,6 +682,85 @@ public class MainActivity extends Activity {
         loadFirestoreEntries("content", "Apps", 3);
         banner("OVI X Community", "Follow the official Telegram channel for updates",
                 "OPEN CHANNEL", () -> openUrl("https://t.me/panelapkmods"));
+    }
+
+    // OVI X Messenger: authenticated, private UID-to-UID text messaging.
+    private void buildMessenger() {
+        FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
+        section("OVI X MESSENGER", "Refresh", () -> showPage("Messenger"));
+        if (me == null || me.isAnonymous()) {
+            body.addView(text("ব্যক্তিগত মেসেজ পাঠাতে Google Account দিয়ে Login করো।", 12, MUTED, false));
+            TextView login = text("LOGIN NOW  ›", 12, WHITE, true);
+            login.setGravity(Gravity.CENTER); login.setBackground(shape(PURPLE2, PURPLE, 16));
+            body.addView(login, lp(-1, 42));
+            login.setOnClickListener(v -> showPage("Login"));
+            return;
+        }
+        TextView myId = text("তোমার User ID: " + me.getUid(), 10, MUTED, false);
+        myId.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X User ID", me.getUid()));
+            Toast.makeText(this, "তোমার User ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
+        });
+        body.addView(myId, lp(-1, 30));
+        LinearLayout composer = column(); pad(composer, 12, 12, 12, 12);
+        composer.setBackground(gradient(18, Color.rgb(43,20,73), Color.rgb(22,11,41)));
+        EditText recipient = new EditText(this);
+        recipient.setSingleLine(true); recipient.setTextColor(WHITE); recipient.setHintTextColor(MUTED);
+        recipient.setHint("যাকে মেসেজ পাঠাবে তার User ID");
+        recipient.setBackground(shape(Color.rgb(35,20,55), Color.rgb(105,55,145), 12));
+        pad(recipient, 10, 6, 10, 6); composer.addView(recipient, lp(-1, 46));
+        EditText message = new EditText(this);
+        message.setTextColor(WHITE); message.setHintTextColor(MUTED);
+        message.setHint("তোমার মেসেজ লিখো"); message.setMinLines(2); message.setMaxLines(4);
+        message.setGravity(Gravity.TOP); message.setBackground(shape(Color.rgb(35,20,55), Color.rgb(105,55,145), 12));
+        pad(message, 10, 8, 10, 8);
+        LinearLayout.LayoutParams mp=lp(-1,86); mp.topMargin=dp(8); composer.addView(message,mp);
+        TextView send=text("SEND MESSAGE  ›",12,WHITE,true); send.setGravity(Gravity.CENTER);
+        send.setBackground(shape(PURPLE2,PURPLE,16));
+        LinearLayout.LayoutParams sp=lp(-1,42); sp.topMargin=dp(8); composer.addView(send,sp);
+        send.setOnClickListener(v -> {
+            String to=recipient.getText().toString().trim();
+            String bodyText=message.getText().toString().trim();
+            if(to.length()<10 || to.equals(me.getUid()) || bodyText.isEmpty()) {
+                Toast.makeText(this,"সঠিক অন্য User ID এবং মেসেজ লিখো",Toast.LENGTH_SHORT).show(); return;
+            }
+            if(bodyText.length()>2000) { Toast.makeText(this,"মেসেজ ২০০০ অক্ষরের মধ্যে রাখো",Toast.LENGTH_SHORT).show(); return; }
+            send.setEnabled(false);
+            Map<String,Object> data=new HashMap<>();
+            ArrayList<String> members=new ArrayList<>(); members.add(me.getUid()); members.add(to);
+            data.put("senderUid",me.getUid()); data.put("recipientUid",to);
+            data.put("participants",members); data.put("text",bodyText);
+            data.put("createdAt",System.currentTimeMillis());
+            FirebaseFirestore.getInstance().collection("direct_messages").add(data)
+                .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); showPage("Messenger"); })
+                .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
+        });
+        LinearLayout.LayoutParams cpar=lp(-1,-2); cpar.bottomMargin=dp(14); body.addView(composer,cpar);
+        section("RECENT MESSAGES", "Reload", () -> showPage("Messenger"));
+        FirebaseFirestore.getInstance().collection("direct_messages")
+            .whereArrayContains("participants",me.getUid()).limit(50).get()
+            .addOnSuccessListener(snapshot -> {
+                if(!"Messenger".equals(currentPage)) return;
+                if(snapshot.isEmpty()) { body.addView(text("এখনো কোনো মেসেজ নেই। অন্য সদস্যের User ID দিয়ে প্রথম মেসেজ পাঠাও।",11,MUTED,false)); return; }
+                ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs=new ArrayList<>(snapshot.getDocuments());
+                java.util.Collections.sort(docs,(a,b)->Long.compare(
+                    b.getLong("createdAt")==null?0:b.getLong("createdAt"),
+                    a.getLong("createdAt")==null?0:a.getLong("createdAt")));
+                for(com.google.firebase.firestore.DocumentSnapshot doc:docs) {
+                    String sender=doc.getString("senderUid"), receiver=doc.getString("recipientUid"), txt=doc.getString("text");
+                    boolean mine=me.getUid().equals(sender);
+                    String peer=mine?receiver:sender;
+                    LinearLayout card=column(); pad(card,11,9,11,9);
+                    card.setBackground(shape(Color.rgb(32,17,53),Color.rgb(84,43,119),14));
+                    card.addView(text((mine?"তুমি → ":"থেকে ") + (peer==null?"Unknown":peer),10,Color.rgb(219,183,255),true));
+                    TextView msg=text(txt==null?"":txt,12,WHITE,false);
+                    LinearLayout.LayoutParams tx=lp(-1,-2); tx.topMargin=dp(5); card.addView(msg,tx);
+                    LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(7); body.addView(card,cardp);
+                    card.setOnClickListener(v -> { recipient.setText(peer); message.requestFocus(); Toast.makeText(this,"উপরের ঘরে উত্তর লিখে পাঠাও",Toast.LENGTH_SHORT).show(); });
+                }
+            })
+            .addOnFailureListener(e -> { if("Messenger".equals(currentPage)) body.addView(text("Inbox লোড হয়নি। Firestore Rules প্রকাশ হয়েছে কি না পরীক্ষা করো।",11,MUTED,false)); });
     }
 
     // OVI X Community: real Firestore text posts, likes and comments.
