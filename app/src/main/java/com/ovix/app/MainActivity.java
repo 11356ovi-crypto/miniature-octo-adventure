@@ -54,12 +54,16 @@ public class MainActivity extends Activity {
     private final ArrayList<String> searchableText = new ArrayList<>();
 
     private static class Entry {
-        String name, desc, icon, category, filter, action, targetUrl;
+        String name, desc, icon, category, filter, action, targetUrl, imageUrl;
         Entry(String n, String d, String i, String c, String f, String a) {
-            this(n,d,i,c,f,a,"");
+            this(n,d,i,c,f,a,"","");
         }
         Entry(String n, String d, String i, String c, String f, String a, String url) {
-            name=n; desc=d; icon=i; category=c; filter=f; action=a; targetUrl=url;
+            this(n,d,i,c,f,a,url,"");
+        }
+        Entry(String n, String d, String i, String c, String f, String a, String url, String image) {
+            name=n; desc=d; icon=i; category=c; filter=f; action=a;
+            targetUrl=url; imageUrl=image;
         }
     }
 
@@ -309,12 +313,13 @@ public class MainActivity extends Activity {
         card.setBackground(shape(PANEL, PURPLE2, 15));
 
         int id = imageId(e.icon);
-        if (id != 0) {
+        if ((e.imageUrl != null && !e.imageUrl.isEmpty()) || id != 0) {
             ImageView icon = new ImageView(this);
-            icon.setImageResource(id);
             icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
             icon.setBackground(shape(PANEL2, PURPLE, 12));
             icon.setClipToOutline(true);
+            if (id != 0) icon.setImageResource(id);
+            if (e.imageUrl != null && !e.imageUrl.isEmpty()) loadCardImage(icon, e.imageUrl);
             card.addView(icon, lp(49, 49));
         } else {
             TextView icon = text(e.action, 23, WHITE, true);
@@ -459,9 +464,10 @@ public class MainActivity extends Activity {
                     String title=doc.getString("title");
                     String desc=doc.getString("description");
                     String url=doc.getString("url");
+                    String image=doc.getString("imageUrl");
                     if (title == null || title.trim().isEmpty()) continue;
                     addCard(new Entry(title, desc == null ? category : desc, "",
-                        category, "All", "›", url), "Open");
+                        category, "All", "›", url, image), "Open");
                 }
             })
             .addOnFailureListener(e -> {
@@ -670,6 +676,23 @@ public class MainActivity extends Activity {
                     });
     }
 
+    private void loadCardImage(ImageView target, String imageUrl) {
+        if (target == null || imageUrl == null || !imageUrl.startsWith("https://")) return;
+        new Thread(() -> {
+            try {
+                HttpURLConnection connection=(HttpURLConnection)new URL(imageUrl).openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.connect();
+                Bitmap bitmap=BitmapFactory.decodeStream(connection.getInputStream());
+                connection.disconnect();
+                if(bitmap!=null) runOnUiThread(() -> {
+                    if(target.getParent()!=null) target.setImageBitmap(bitmap);
+                });
+            } catch(Exception ignored) { }
+        }).start();
+    }
+
     private void loadProfileImage(String imageUrl) {
         if (imageUrl == null || imageUrl.isEmpty()) return;
         new Thread(() -> {
@@ -773,16 +796,19 @@ public class MainActivity extends Activity {
             EditText description = adminField("Short description", true);
             EditText category = adminField("Category (Games / Apps / Education)", false);
             EditText url = adminField("Optional HTTPS link", false);
+            EditText imageUrl = adminField("Optional cover image HTTPS link", false);
             LinearLayout form = column();
             form.addView(title); form.addView(description);
-            form.addView(category); form.addView(url);
+            form.addView(category); form.addView(url); form.addView(imageUrl);
             new android.app.AlertDialog.Builder(this).setTitle("Add OVI X Content")
                 .setView(form).setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", (d, w) -> {
                     String t=title.getText().toString().trim();
                     String link=url.getText().toString().trim();
-                    if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://"))) {
-                        Toast.makeText(this, "Title দাও; link হলে HTTPS হতে হবে", Toast.LENGTH_LONG).show();
+                    String image=imageUrl.getText().toString().trim();
+                    if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://")) ||
+                        (!image.isEmpty() && !image.startsWith("https://"))) {
+                        Toast.makeText(this, "Title দাও; link/image হলে HTTPS হতে হবে", Toast.LENGTH_LONG).show();
                         return;
                     }
                     Map<String,Object> data=new HashMap<>();
@@ -790,6 +816,7 @@ public class MainActivity extends Activity {
                     data.put("description",description.getText().toString().trim());
                     data.put("category",category.getText().toString().trim());
                     data.put("url",link);
+                    data.put("imageUrl",image);
                     data.put("createdAt",System.currentTimeMillis());
                     FirebaseFirestore.getInstance().collection("content").add(data)
                         .addOnSuccessListener(ref -> Toast.makeText(this,"Content যোগ হয়েছে",Toast.LENGTH_SHORT).show())
