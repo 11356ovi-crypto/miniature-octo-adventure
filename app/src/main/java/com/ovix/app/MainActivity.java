@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Path;
 import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.animation.ValueAnimator;
