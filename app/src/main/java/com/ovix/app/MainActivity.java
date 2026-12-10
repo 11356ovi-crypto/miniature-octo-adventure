@@ -16,6 +16,13 @@ import android.text.TextWatcher;
 import java.util.ArrayList;
 import java.util.Locale;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
     private final int BG = Color.rgb(7, 4, 19);
@@ -27,6 +34,8 @@ public class MainActivity extends Activity {
     private final int MUTED = Color.rgb(205, 190, 225);
 
     private LinearLayout root, body, bottom;
+    private static final int RC_GOOGLE_SIGN_IN = 9001;
+    private GoogleSignInClient googleSignInClient;
     private String currentPage = "Home";
     private String activeFilter = "All";
     private EditText searchBox;
@@ -385,8 +394,7 @@ public class MainActivity extends Activity {
             }
             body.addView(r);
         }
-        banner("Join Our Channel", "Get latest updates from OVI X", "TELEGRAM",
-                () -> openUrl("https://t.me/"));
+        banner("Join Our Channel", "Get latest updates from OVI X", "TELEGRAM", () -> openUrl("https://t.me/panelapkmods"));
         section("Popular Now", "See All", () -> showPage("Games"));
         addCard(new Entry("Free Fire", "Battle in Style", "game_free_fire", "Games", "Action", ""), "View");
         addCard(new Entry("PUBG Mobile", "Fight for Glory", "game_pubg_mobile", "Games", "Action", ""), "View");
@@ -554,8 +562,7 @@ public class MainActivity extends Activity {
         sub.setGravity(Gravity.CENTER);
         body.addView(sub);
         space(25);
-        banner("Continue with Google", "Google authentication needs secure backend setup", "GOOGLE LOGIN",
-                () -> Toast.makeText(this, "Google Sign-In এখনো সংযুক্ত হয়নি", Toast.LENGTH_SHORT).show());
+        banner("Continue with Google", "Sign in securely with your Google account", "GOOGLE LOGIN", () -> startGoogleLogin());
         banner("Guest Access", "Continue without signing in", "CONTINUE", () -> {
             Toast.makeText(this, "Guest account তৈরি হচ্ছে...", Toast.LENGTH_SHORT).show();
             FirebaseAuth.getInstance().signInAnonymously()
@@ -575,10 +582,67 @@ public class MainActivity extends Activity {
         body.addView(foot);
     }
 
+    private void startGoogleLogin() {
+        try {
+            int id = getResources().getIdentifier(
+                "default_web_client_id", "string", getPackageName());
+            if (id == 0) {
+                Toast.makeText(this, "Firebase Web OAuth Client ID পাওয়া যায়নি",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            GoogleSignInOptions options = new GoogleSignInOptions.Builder(
+                GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail()
+                .requestIdToken(getString(id))
+                .build();
+            googleSignInClient = GoogleSignIn.getClient(this, options);
+            startActivityForResult(googleSignInClient.getSignInIntent(),
+                RC_GOOGLE_SIGN_IN);
+        } catch (Exception e) {
+            Toast.makeText(this, "Google Login চালু হয়নি: " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != RC_GOOGLE_SIGN_IN) return;
+        try {
+            GoogleSignInAccount account =
+                GoogleSignIn.getSignedInAccountFromIntent(data)
+                    .getResult(ApiException.class);
+            if (account == null || account.getIdToken() == null) {
+                Toast.makeText(this, "Google ID Token পাওয়া যায়নি",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            AuthCredential credential = GoogleAuthProvider.getCredential(
+                account.getIdToken(), null);
+            FirebaseAuth.getInstance().signInWithCredential(credential)
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        Toast.makeText(this, "Google Login Successful!",
+                            Toast.LENGTH_SHORT).show();
+                        showPage("Home");
+                    } else {
+                        String error = task.getException() == null
+                            ? "Unknown error" : task.getException().getMessage();
+                        Toast.makeText(this, "Google Login হয়নি: " + error,
+                            Toast.LENGTH_LONG).show();
+                    }
+                });
+        } catch (ApiException e) {
+            Toast.makeText(this, "Google Sign-In Error: " + e.getStatusCode(),
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void socialRow() {
         LinearLayout r = row();
-        String[] names = {"WhatsApp", "Telegram", "TikTok"};
-        String[] icons = {"◉", "➤", "♪"};
+        String[] names = {"WhatsApp", "Telegram", "Channel", "TikTok"};
+        String[] icons = {"◉", "➤", "▣", "♪"};
         for (int i=0; i<names.length; i++) {
             final String name = names[i];
             LinearLayout c = column();
@@ -591,7 +655,13 @@ public class MainActivity extends Activity {
             label.setGravity(Gravity.CENTER);
             c.addView(label);
             r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
-            c.setOnClickListener(v -> Toast.makeText(this, name + " link এখনো সেট করা হয়নি", Toast.LENGTH_SHORT).show());
+            String[] urls = {
+                "https://wa.me/8801400499859",
+                "https://t.me/ovi_vai99",
+                "https://t.me/panelapkmods",
+                "https://www.tiktok.com/@your_ovi10"
+            };
+            c.setOnClickListener(v -> openUrl(urls[i]));
         }
         body.addView(r);
     }
