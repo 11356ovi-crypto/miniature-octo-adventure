@@ -28,10 +28,11 @@ jobs:
 
       - name: Create Firebase config
         env:
-          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+          FIREBASE_CONFIG_B64: ${{ secrets.FIREBASE_CONFIG }}
         run: |
-          test -n "$FIREBASE_CONFIG"
-          printf '%s' "$FIREBASE_CONFIG" > app/google-services.json
+          test -n "$FIREBASE_CONFIG_B64"
+          printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > app/google-services.json
+          python -m json.tool app/google-services.json > /dev/null
 
       - name: Build APK
         run: |
