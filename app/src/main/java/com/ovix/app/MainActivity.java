@@ -54,9 +54,12 @@ public class MainActivity extends Activity {
     private final ArrayList<String> searchableText = new ArrayList<>();
 
     private static class Entry {
-        String name, desc, icon, category, filter, action;
+        String name, desc, icon, category, filter, action, targetUrl;
         Entry(String n, String d, String i, String c, String f, String a) {
-            name=n; desc=d; icon=i; category=c; filter=f; action=a;
+            this(n,d,i,c,f,a,"");
+        }
+        Entry(String n, String d, String i, String c, String f, String a, String url) {
+            name=n; desc=d; icon=i; category=c; filter=f; action=a; targetUrl=url;
         }
     }
 
@@ -344,6 +347,10 @@ public class MainActivity extends Activity {
     }
 
     private void handleEntry(Entry e) {
+        if (e.targetUrl != null && !e.targetUrl.trim().isEmpty()) {
+            openUrl(e.targetUrl);
+            return;
+        }
         if (e.category.equals("Games") || e.category.equals("Apps")) {
             try {
                 String q = Uri.encode(e.name);
@@ -353,16 +360,20 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Play Store link খুলতে পারেনি", Toast.LENGTH_SHORT).show();
             }
         } else if (e.category.equals("Education")) {
-            Toast.makeText(this, "এই শিক্ষা কনটেন্ট সার্ভারে যোগ হলে খুলবে", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "এই কনটেন্টের লিংক এখনো যোগ করা হয়নি", Toast.LENGTH_SHORT).show();
         } else if (e.category.equals("Files")) {
-            Toast.makeText(this, "ফাইল আপলোড/ডাউনলোড সার্ভার এখনো যুক্ত হয়নি", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "এই ফাইলের ডাউনলোড লিংক এখনো যোগ করা হয়নি", Toast.LENGTH_SHORT).show();
         } else if (e.category.equals("Online")) {
             openOnline(e.name);
         } else if (e.category.equals("VIP Zone")) {
             Toast.makeText(this, "VIP সদস্যতা Backend যুক্ত হলে চালু হবে", Toast.LENGTH_SHORT).show();
+        } else if (e.category.equals("Notice")) {
+            new android.app.AlertDialog.Builder(this).setTitle(e.name)
+                .setMessage(e.desc).setPositiveButton("Close", null).show();
         } else if (e.category.equals("Profile")) {
             if (e.name.contains("Google")) showPage("Login");
-            else Toast.makeText(this, e.name + " অ্যাকাউন্ট সেটআপের পর চালু হবে", Toast.LENGTH_SHORT).show();
+            else if (e.name.equals("Sign Out")) FirebaseAuth.getInstance().signOut();
+            else Toast.makeText(this, e.desc, Toast.LENGTH_SHORT).show();
         } else if (e.category.equals("Admin Panel")) {
             Toast.makeText(this, "Owner verification ও Backend যুক্ত হলে চালু হবে", Toast.LENGTH_SHORT).show();
         }
@@ -380,8 +391,9 @@ public class MainActivity extends Activity {
     }
 
     private void buildHome() {
-        addImageBanner(imageId("home_banner_reference"), 155);
-        addSearch("Search anything...");
+        banner("OVI X", "Your apps, games, files and learning space", "EXPLORE",
+                () -> showPage("Games"));
+        addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Files", "Education", "Online", "VIP Zone"};
         String[] icons = {"🎮", "▣", "📁", "🎓", "◎", "◆"};
         for (int i=0; i<names.length; i+=3) {
@@ -405,71 +417,104 @@ public class MainActivity extends Activity {
             }
             body.addView(r);
         }
-        banner("Join Our Channel", "Get latest updates from OVI X", "TELEGRAM", () -> openUrl("https://t.me/panelapkmods"));
-        section("Popular Now", "See All", () -> showPage("Games"));
-        addCard(new Entry("Free Fire", "Battle in Style", "game_free_fire", "Games", "Action", ""), "View");
-        addCard(new Entry("PUBG Mobile", "Fight for Glory", "game_pubg_mobile", "Games", "Action", ""), "View");
-        addCard(new Entry("CapCut", "Video Editor", "app_capcut", "Apps", "Tools", ""), "View");
-        section("Owner Social Links", "", null);
-        socialRow();
-        banner("Owner Admin Panel", "Manage OVI X content and updates", "OPEN PANEL",
-                () -> showPage("Admin Panel"));
+        section("Latest Notices", "Refresh", () -> showPage("Home"));
+        loadNoticeCards();
+        section("Published Games & Apps", "Games", () -> showPage("Games"));
+        loadFirestoreEntries("content", "Games", 3);
+        loadFirestoreEntries("content", "Apps", 3);
+        banner("OVI X Community", "Follow the official Telegram channel for updates",
+                "OPEN CHANNEL", () -> openUrl("https://t.me/panelapkmods"));
+    }
+
+    private void loadNoticeCards() {
+        FirebaseFirestore.getInstance().collection("notices")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(5).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!currentPage.equals("Home")) return;
+                if (snapshot.isEmpty()) {
+                    body.addView(text("এখনো কোনো নোটিশ প্রকাশ করা হয়নি।", 12, MUTED, false));
+                    return;
+                }
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String title = doc.getString("title");
+                    String message = doc.getString("message");
+                    addCard(new Entry(title == null ? "Notice" : title,
+                        message == null ? "" : message, "", "Notice", "All", "›"), "View");
+                }
+            })
+            .addOnFailureListener(e -> {
+                if (currentPage.equals("Home"))
+                    body.addView(text("নোটিশ লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করো।", 11, MUTED, false));
+            });
+    }
+
+    private void loadFirestoreEntries(String collection, String category, int limit) {
+        FirebaseFirestore.getInstance().collection(collection)
+            .whereEqualTo("category", category)
+            .limit(limit).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!currentPage.equals("Home") && !currentPage.equals(category)) return;
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String title=doc.getString("title");
+                    String desc=doc.getString("description");
+                    String url=doc.getString("url");
+                    if (title == null || title.trim().isEmpty()) continue;
+                    addCard(new Entry(title, desc == null ? category : desc, "",
+                        category, "All", "›", url), "Open");
+                }
+            })
+            .addOnFailureListener(e -> {
+                if (currentPage.equals("Home") || currentPage.equals(category))
+                    Toast.makeText(this, category+" লোড করা যায়নি", Toast.LENGTH_SHORT).show();
+            });
     }
 
     private void buildCatalog(String type) {
         boolean games = type.equals("Games");
-        addSearch(games ? "Search games..." : "Search apps...");
-        banner(games ? "GAMES ZONE" : "APPS COLLECTION",
-                games ? "Discover your favourite games" : "Useful apps selected for you",
-                "EXPLORE", null);
-
-        if (games) {
-            chips(new String[]{"All", "Action", "Racing", "Adventure", "Sports"});
-            addCard(new Entry("Free Fire", "Battle in Style", "game_free_fire", type, "Action", ""), "Download");
-            addCard(new Entry("PUBG Mobile", "Fight for Glory", "game_pubg_mobile", type, "Action", ""), "Download");
-            addCard(new Entry("Call of Duty", "Ultimate Edition", "game_call_of_duty", type, "Action", ""), "Download");
-            addCard(new Entry("eFootball", "Play the Game", "game_efootball", type, "Sports", ""), "Download");
-            addCard(new Entry("Minecraft", "Build & Explore", "game_minecraft", type, "Adventure", ""), "Download");
-            addCard(new Entry("Roblox", "Join the Fun", "game_roblox", type, "Adventure", ""), "Download");
-            addCard(new Entry("Asphalt 9", "High speed racing", "", type, "Racing", "🏎"), "Download");
-            addCard(new Entry("Subway Surfers", "Endless running", "", type, "Adventure", "🏃"), "Download");
-            addCard(new Entry("Hill Climb Racing", "Drive and race", "", type, "Racing", "🚗"), "Download");
-        } else {
-            chips(new String[]{"All", "Tools", "Social", "Entertainment"});
-            addCard(new Entry("WhatsApp", "Fast & Secure", "app_whatsapp", type, "Social", ""), "Download");
-            addCard(new Entry("Telegram", "Super Fast", "app_telegram", type, "Social", ""), "Download");
-            addCard(new Entry("TikTok", "Short Videos", "app_tiktok", type, "Entertainment", ""), "Download");
-            addCard(new Entry("CapCut", "Video Editor", "app_capcut", type, "Tools", ""), "Download");
-            addCard(new Entry("Instagram", "Share Moment", "app_instagram", type, "Social", ""), "Download");
-            addCard(new Entry("YouTube", "Watch Videos", "app_youtube", type, "Entertainment", ""), "Download");
-            addCard(new Entry("Google", "Search & More", "", type, "Tools", "G"), "Download");
-            addCard(new Entry("Google Maps", "Maps & Navigation", "", type, "Tools", "📍"), "Download");
-            addCard(new Entry("Gmail", "Email service", "", type, "Tools", "✉"), "Download");
-        }
-        banner(games ? "More Games Coming Soon..." : "Top Apps For You",
-                "New content will appear when published by OVI X", "DISCOVER", null);
+        addSearch(games ? "Search published games..." : "Search published apps...");
+        banner(games ? "GAMES" : "APPS",
+                "কনটেন্ট Owner Admin Panel থেকে প্রকাশ করা হবে", "REFRESH",
+                () -> showPage(type));
+        loadFirestoreEntries("content", type, 100);
     }
 
     private void buildFiles() {
-        addSearch("Search files...");
-        chips(new String[]{"All", "PDF", "ZIP", "APK"});
-        addCard(new Entry("PDF Files", "Study & More • Files", "", "Files", "PDF", "📕"), "↓");
-        addCard(new Entry("ZIP Archive", "Compressed files", "", "Files", "ZIP", "🗜"), "↓");
-        addCard(new Entry("APK Files", "Apps & Games", "", "Files", "APK", "📦"), "↓");
-        addCard(new Entry("Images", "Photo Gallery", "", "Files", "All", "🖼"), "↓");
-        addCard(new Entry("Videos", "Watch & Enjoy", "", "Files", "All", "🎬"), "↓");
-        addCard(new Entry("Music", "Listen Now", "", "Files", "All", "♫"), "↓");
-        banner("Manage Your Files Easily", "Your shared files will appear here", "BROWSE", null);
+        addSearch("Search published files...");
+        banner("FILE LIBRARY", "Owner-এর প্রকাশ করা HTTPS ফাইল এখানে দেখা যাবে", "REFRESH",
+                () -> showPage("Files"));
+        FirebaseFirestore.getInstance().collection("files")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(100).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!currentPage.equals("Files")) return;
+                if (snapshot.isEmpty()) {
+                    body.addView(text("এখনো কোনো ফাইল প্রকাশ করা হয়নি।", 13, MUTED, false));
+                    return;
+                }
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String title=doc.getString("title");
+                    String desc=doc.getString("description");
+                    String type=doc.getString("type");
+                    String url=doc.getString("downloadUrl");
+                    if (title == null || title.trim().isEmpty()) continue;
+                    addCard(new Entry(title, (type == null ? "File" : type) +
+                        (desc == null || desc.isEmpty() ? "" : " • "+desc), "",
+                        "Files", type == null ? "All" : type.toUpperCase(Locale.ROOT),
+                        "↓", url), "OPEN");
+                }
+            })
+            .addOnFailureListener(e -> {
+                if (currentPage.equals("Files"))
+                    body.addView(text("ফাইল লোড করা যায়নি। পরে আবার চেষ্টা করো।", 12, MUTED, false));
+            });
     }
 
     private void buildEducation() {
-        addSearch("Search study...");
-        addCard(new Entry("Admission Guide", "University Info", "", "Education", "All", "🎓"), "›");
-        addCard(new Entry("Books", "PDF Books", "", "Education", "All", "📕"), "›");
-        addCard(new Entry("Class Notes", "Study Notes", "", "Education", "All", "📝"), "›");
-        addCard(new Entry("Question Papers", "Exam Papers", "", "Education", "All", "📄"), "›");
-        addCard(new Entry("Study Tips", "Be Successful", "", "Education", "All", "💡"), "›");
-        banner("Learn More • Grow More", "Study resources from OVI X", "LEARN MORE", null);
+        addSearch("Search learning resources...");
+        banner("LEARNING", "শিক্ষার কনটেন্ট Owner Admin Panel থেকে প্রকাশিত হবে",
+                "REFRESH", () -> showPage("Education"));
+        loadFirestoreEntries("content", "Education", 100);
     }
 
     private void buildOnline() {
@@ -484,17 +529,13 @@ public class MainActivity extends Activity {
     }
 
     private void buildVip() {
-        addImageBanner(imageId("vip_banner_reference"), 170);
-        String[] perks = {"Exclusive Content", "No Ads", "Premium Files", "Special Support"};
-        for (String s : perks) {
-            LinearLayout r = row();
-            TextView check = text("●", 18, Color.YELLOW, true);
-            r.addView(check, lp(30, 38));
-            r.addView(text(s, 14, WHITE, true));
-            body.addView(r);
-        }
-        banner("Go VIP Now", "VIP membership will be enabled after secure setup", "VIP ACCESS",
-                () -> Toast.makeText(this, "VIP membership is not connected yet", Toast.LENGTH_SHORT).show());
+        banner("OVI X VIP", "VIP membership is not active yet. No payment is collected in this version.",
+                "LEARN MORE", () -> new android.app.AlertDialog.Builder(this)
+                    .setTitle("OVI X VIP")
+                    .setMessage("VIP সুবিধা চালু হলে এখানে যাচাই করা তথ্য ও নিয়ম দেখানো হবে। বর্তমানে কোনো পেমেন্ট বা সদস্যতা চালু নেই।")
+                    .setPositiveButton("OK", null).show());
+        section("Membership status", "", null);
+        body.addView(text("Not available yet", 13, MUTED, false));
     }
 
     private void buildProfile() {
@@ -509,7 +550,7 @@ public class MainActivity extends Activity {
         if (user != null && user.getPhotoUrl() != null) {
             loadProfileImage(user.getPhotoUrl().toString());
         } else {
-            profileAvatarView.setImageResource(imageId("profile_avatar_reference"));
+            profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces);
         }
         avatarBox.addView(profileAvatarView, lp(112, 112));
 
@@ -539,13 +580,27 @@ public class MainActivity extends Activity {
                 "LOGIN", () -> showPage("Login"));
         }
 
-        addCard(new Entry("My Downloads", "Downloaded content", "", "Profile", "All", "⬇"), "›");
-        addCard(new Entry("Saved Files", "Your saved resources", "", "Profile", "All", "♡"), "›");
-        addCard(new Entry("History", "Recently viewed", "", "Profile", "All", "◷"), "›");
-        addCard(new Entry("Google Account", "Sign in to your account", "", "Profile", "All", "G"), "›");
-        addCard(new Entry("Settings", "App preferences", "", "Profile", "All", "⚙"), "›");
-        addCard(new Entry("About App", "Version and information", "", "Profile", "All", "ⓘ"), "›");
-        addCard(new Entry("Contact Us", "Help and support", "", "Profile", "All", "✉"), "›");
+        addCard(new Entry("Google Account", "Account sign-in and profile", "", "Profile", "All", "G"), "›");
+        addCard(new Entry("App Version", "OVI X • Version 1.0", "", "Profile", "All", "ⓘ"), "›");
+        addCard(new Entry("Sign Out", "Sign out of this account", "", "Profile", "All", "↪"), "›");
+        if (user != null) {
+            TextView signOut = text("SIGN OUT", 12, WHITE, true);
+            signOut.setGravity(Gravity.CENTER);
+            signOut.setBackground(shape(PANEL2, PURPLE, 16));
+            LinearLayout.LayoutParams outp = lp(-1, 44);
+            outp.topMargin = dp(10);
+            body.addView(signOut, outp);
+            signOut.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                .setTitle("Sign out?")
+                .setMessage("এই ডিভাইস থেকে OVI X account sign out হবে।")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Sign out", (d,w) -> {
+                    FirebaseAuth.getInstance().signOut();
+                    GoogleSignIn.getClient(this, new GoogleSignInOptions.Builder(
+                        GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
+                    showPage("Home");
+                }).show());
+        }
     }
 
     private void editProfileName() {
