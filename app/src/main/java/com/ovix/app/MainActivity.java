@@ -692,6 +692,7 @@ public class MainActivity extends Activity {
         welcomeParams.leftMargin = dp(4);
         body.addView(welcome, welcomeParams);
         addAnimeHero();
+        loadAnimeMotionVideos();
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
@@ -732,6 +733,41 @@ public class MainActivity extends Activity {
     }
 
     // OVI X Messenger: authenticated, private UID-to-UID text messaging.
+    // Plays owner-published licensed Anime videos from HTTPS MP4/HLS URLs.
+    private void loadAnimeMotionVideos() {
+        section("ANIME MOTION", "Refresh", () -> showPage("Home"));
+        FirebaseFirestore.getInstance().collection("content")
+            .whereEqualTo("category", "Anime").limit(6).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!"Home".equals(currentPage)) return;
+                if (snapshot.isEmpty()) {
+                    body.addView(text("এখনো কোনো অনুমতিপ্রাপ্ত Anime ভিডিও প্রকাশ করা হয়নি। Owner Admin থেকে Anime category-তে ভিডিও লিংক যোগ করলে এখানে দেখা যাবে।",11,MUTED,false));
+                    return;
+                }
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String title=doc.getString("title"), desc=doc.getString("description"), url=doc.getString("url");
+                    if (url==null || !url.startsWith("https://") || !(url.toLowerCase(Locale.ROOT).contains(".mp4") || url.toLowerCase(Locale.ROOT).contains(".m3u8"))) continue;
+                    LinearLayout card=column(); pad(card,9,9,9,9);
+                    card.setBackground(gradient(18,Color.rgb(35,27,42),Color.rgb(17,23,34)));
+                    card.addView(text(title==null?"Anime Motion":title,13,WHITE,true));
+                    VideoView video=new VideoView(this);
+                    video.setBackground(shape(Color.BLACK,Color.rgb(105,70,88),13));
+                    LinearLayout.LayoutParams vp=lp(-1,190); vp.topMargin=dp(7); card.addView(video,vp);
+                    TextView play=text("▶  TAP TO PLAY",10,Color.rgb(255,174,193),true);
+                    card.addView(play,lp(-1,30));
+                    if(desc!=null&&!desc.isEmpty()) card.addView(text(desc,10,MUTED,false));
+                    MediaController controls=new MediaController(this);
+                    controls.setAnchorView(video); video.setMediaController(controls);
+                    video.setVideoURI(Uri.parse(url));
+                    video.setOnPreparedListener(mp->mp.setLooping(true));
+                    video.setOnErrorListener((mp,what,extra)->{play.setText("ভিডিও চালানো যায়নি — লিংক পরীক্ষা করো");return true;});
+                    play.setOnClickListener(v->{if(video.isPlaying()){video.pause();play.setText("▶  RESUME VIDEO");}else{video.start();play.setText("Ⅱ  PAUSE VIDEO");}});
+                    LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(10);body.addView(card,cp);
+                }
+            })
+            .addOnFailureListener(e->{if("Home".equals(currentPage))body.addView(text("Anime ভিডিও লোড হয়নি। Internet/Firestore Rules পরীক্ষা করো।",11,MUTED,false));});
+    }
+
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X MESSENGER", "Refresh", () -> showPage("Messenger"));
@@ -1637,7 +1673,7 @@ public class MainActivity extends Activity {
         } else if (action.equals("Add Content")) {
             EditText title = adminField("Content title", false);
             EditText description = adminField("Short description", true);
-            EditText category = adminField("Category (Games / Apps / Education)", false);
+            EditText category = adminField("Category (Games / Apps / Education / Anime)", false);
             EditText url = adminField("Optional HTTPS link", false);
             EditText imageUrl = adminField("Optional cover image HTTPS link", false);
             LinearLayout form = column();
