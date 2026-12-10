@@ -903,7 +903,7 @@ public class MainActivity extends Activity {
                     String peer=mine?receiver:sender;
                     LinearLayout card=column(); pad(card,11,9,11,9);
                     card.setBackground(shape(Color.rgb(31,30,43),Color.rgb(91,54,77),14));
-                    card.addView(text((mine?"তুমি → ":"থেকে ") + (peer==null?"Unknown":peer),10,Color.rgb(219,183,255),true));
+                    card.addView(text((mine?"তুমি → ":"থেকে ") + (peer==null?"Unknown":peer),10,Color.rgb(255,174,193),true));
                     TextView msg=text(txt==null?"":txt,12,WHITE,false);
                     LinearLayout.LayoutParams tx=lp(-1,-2); tx.topMargin=dp(5); card.addView(msg,tx);
                     LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(7); body.addView(card,cardp);
@@ -974,7 +974,7 @@ public class MainActivity extends Activity {
                     LinearLayout info=column(); info.addView(text(name==null?"OVI X Group":name,13,WHITE,true));
                     info.addView(text("Open group chat  •  "+id,9,MUTED,false));
                     card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-                    card.addView(text("›",22,Color.rgb(220,175,255),true));
+                    card.addView(text("›",22,Color.rgb(255,174,193),true));
                     LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);body.addView(card,cp);
                     card.setOnClickListener(v->{activeGroupId=id;activeGroupName=name==null?"OVI X Group":name;showPage("Group Chat");});
                 }
@@ -1013,7 +1013,7 @@ public class MainActivity extends Activity {
                 for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()){
                     LinearLayout card=column();pad(card,10,8,10,8);card.setBackground(shape(Color.rgb(31,30,43),Color.rgb(99,54,75),13));
                     String author=doc.getString("senderName"),msg=doc.getString("text");
-                    card.addView(text(author==null?"OVI X Member":author,10,Color.rgb(220,180,255),true));
+                    card.addView(text(author==null?"OVI X Member":author,10,Color.rgb(255,174,193),true));
                     TextView bodyText=text(msg==null?"":msg,12,WHITE,false);LinearLayout.LayoutParams bp=lp(-1,-2);bp.topMargin=dp(4);card.addView(bodyText,bp);
                     LinearLayout.LayoutParams cardp=lp(-1,-2);cardp.bottomMargin=dp(6);body.addView(card,cardp);
                 }
@@ -1109,9 +1109,9 @@ public class MainActivity extends Activity {
             String ownerUid, ArrayList<String> likedBy) {
         LinearLayout card = column();
         pad(card, 12, 11, 12, 11);
-        card.setBackground(gradient(17, Color.rgb(37,19,65), Color.rgb(17,21,33)));
+        card.setBackground(gradient(17, Color.rgb(37,31,46), Color.rgb(17,21,33)));
         LinearLayout authorRow = row();
-        TextView name = text("●  " + author, 12, Color.rgb(224,190,255), true);
+        TextView name = text("●  " + author, 12, Color.rgb(255,218,226), true);
         authorRow.addView(name, new LinearLayout.LayoutParams(0, dp(34), 1));
         FirebaseUser viewer = FirebaseAuth.getInstance().getCurrentUser();
         if (viewer != null && !ownerUid.isEmpty() && !viewer.getUid().equals(ownerUid)) {
