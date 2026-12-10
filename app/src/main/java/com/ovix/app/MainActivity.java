@@ -733,17 +733,20 @@ public class MainActivity extends Activity {
     }
 
     // OVI X Messenger: authenticated, private UID-to-UID text messaging.
-    // Plays owner-published licensed Anime videos from HTTPS MP4/HLS URLs.
+    // Plays owner-published licensed Anime videos. No unlicensed clips or demo media.
     private void loadAnimeMotionVideos() {
         section("ANIME MOTION", "Refresh", () -> showPage("Home"));
+        LinearLayout feed=column();
+        body.addView(feed,lp(-1,-2));
         FirebaseFirestore.getInstance().collection("content")
             .whereEqualTo("category", "Anime").limit(6).get()
             .addOnSuccessListener(snapshot -> {
                 if (!"Home".equals(currentPage)) return;
                 if (snapshot.isEmpty()) {
-                    body.addView(text("এখনো কোনো অনুমতিপ্রাপ্ত Anime ভিডিও প্রকাশ করা হয়নি। Owner Admin থেকে Anime category-তে ভিডিও লিংক যোগ করলে এখানে দেখা যাবে।",11,MUTED,false));
+                    feed.addView(text("এখনো কোনো অনুমতিপ্রাপ্ত Anime ভিডিও প্রকাশ করা হয়নি। Owner Admin থেকে Anime category-তে ভিডিও লিংক যোগ করলে এখানে দেখা যাবে।",11,MUTED,false));
                     return;
                 }
+                int added=0;
                 for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
                     String title=doc.getString("title"), desc=doc.getString("description"), url=doc.getString("url");
                     if (url==null || !url.startsWith("https://") || !(url.toLowerCase(Locale.ROOT).contains(".mp4") || url.toLowerCase(Locale.ROOT).contains(".m3u8"))) continue;
@@ -762,10 +765,12 @@ public class MainActivity extends Activity {
                     video.setOnPreparedListener(mp->mp.setLooping(true));
                     video.setOnErrorListener((mp,what,extra)->{play.setText("ভিডিও চালানো যায়নি — লিংক পরীক্ষা করো");return true;});
                     play.setOnClickListener(v->{if(video.isPlaying()){video.pause();play.setText("▶  RESUME VIDEO");}else{video.start();play.setText("Ⅱ  PAUSE VIDEO");}});
-                    LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(10);body.addView(card,cp);
+                    LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(10);feed.addView(card,cp);
+                    added++;
                 }
+                if(added==0) feed.addView(text("এখনো চালানোর মতো HTTPS MP4/HLS ভিডিও লিংক নেই।",11,MUTED,false));
             })
-            .addOnFailureListener(e->{if("Home".equals(currentPage))body.addView(text("Anime ভিডিও লোড হয়নি। Internet/Firestore Rules পরীক্ষা করো।",11,MUTED,false));});
+            .addOnFailureListener(e->{if("Home".equals(currentPage))feed.addView(text("Anime ভিডিও লোড হয়নি। Internet/Firestore Rules পরীক্ষা করো।",11,MUTED,false));});
     }
 
     private void buildMessenger() {
