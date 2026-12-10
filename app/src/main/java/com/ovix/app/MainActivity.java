@@ -416,6 +416,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Reels": buildReels(); break;
             case "Community": buildCommunity(); break;
             case "Messenger": buildMessenger(); break;
             case "Groups": buildGroups(); break;
@@ -698,8 +699,8 @@ public class MainActivity extends Activity {
         loadAnimeMotionVideos();
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
-        String[] icons = {"🎮", "▣", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡"};
+        String[] names = {"Games", "Apps", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
+        String[] icons = {"🎮", "▣", "▶", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
@@ -736,6 +737,64 @@ public class MainActivity extends Activity {
     }
 
     // OVI X Messenger: authenticated, private UID-to-UID text messaging.
+    // OVI X Reels: vertical short-video feed with play, likes and native sharing.
+    private void buildReels() {
+        FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
+        section("OVI X REELS", "Refresh", () -> showPage("Reels"));
+        body.addView(text("Short videos • Play • Like • Share",10,MUTED,false));
+        LinearLayout feed=column(); body.addView(feed,lp(-1,-2));
+        FirebaseFirestore.getInstance().collection("content")
+            .whereEqualTo("category","Reels").limit(30).get()
+            .addOnSuccessListener(snapshot->{
+                if(!"Reels".equals(currentPage))return;
+                if(snapshot.isEmpty()){
+                    feed.addView(text("এখনো কোনো Reels প্রকাশ করা হয়নি। Owner Admin থেকে Reels category-তে অনুমতিপ্রাপ্ত ভিডিও লিংক যোগ করলে এখানে দেখা যাবে।",12,MUTED,false));
+                    return;
+                }
+                int added=0;
+                for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()){
+                    String title=doc.getString("title"),caption=doc.getString("description"),url=doc.getString("url");
+                    if(url==null||!url.startsWith("https://")||!(url.toLowerCase(Locale.ROOT).contains(".mp4")||url.toLowerCase(Locale.ROOT).contains(".m3u8")))continue;
+                    LinearLayout card=column();pad(card,10,10,10,10);
+                    card.setBackground(gradient(20,Color.rgb(35,27,42),Color.rgb(17,23,34)));
+                    card.addView(text(title==null?"OVI X Reel":title,14,WHITE,true));
+                    VideoView video=new VideoView(this);video.setBackground(shape(Color.BLACK,Color.rgb(105,70,88),15));
+                    LinearLayout.LayoutParams vp=lp(-1,330);vp.topMargin=dp(8);card.addView(video,vp);
+                    TextView captionView=text(caption==null?"":caption,11,MUTED,false);
+                    LinearLayout.LayoutParams cap=lp(-1,-2);cap.topMargin=dp(7);card.addView(captionView,cap);
+                    LinearLayout actions=row();
+                    TextView like=text("♡  LIKE",11,Color.rgb(255,174,193),true);
+                    TextView share=text("↗  SHARE",11,WHITE,true);
+                    actions.addView(like,new LinearLayout.LayoutParams(0,dp(40),1));
+                    actions.addView(share,new LinearLayout.LayoutParams(0,dp(40),1));
+                    card.addView(actions);
+                    MediaController controls=new MediaController(this);controls.setAnchorView(video);
+                    video.setMediaController(controls);video.setVideoURI(Uri.parse(url));
+                    video.setOnPreparedListener(mp->mp.setLooping(true));
+                    video.setOnErrorListener((mp,what,extra)->{captionView.setText("ভিডিও চালানো যায়নি। ভিডিও লিংক পরীক্ষা করো।");return true;});
+                    like.setOnClickListener(v->{
+                        if(me==null){Toast.makeText(this,"Like করতে Login করো",Toast.LENGTH_SHORT).show();showPage("Login");return;}
+                        String likeId=doc.getId()+"_"+me.getUid();
+                        com.google.firebase.firestore.DocumentReference ref=FirebaseFirestore.getInstance().collection("reel_likes").document(likeId);
+                        like.setEnabled(false);
+                        ref.get().addOnSuccessListener(existing->{
+                            if(existing.exists()) ref.delete().addOnSuccessListener(x->{like.setText("♡  LIKE");like.setEnabled(true);})
+                                .addOnFailureListener(e->{like.setEnabled(true);Toast.makeText(this,"Like সরানো যায়নি",Toast.LENGTH_SHORT).show();});
+                            else {Map<String,Object> data=new HashMap<>();data.put("reelId",doc.getId());data.put("userUid",me.getUid());data.put("createdAt",System.currentTimeMillis());
+                                ref.set(data).addOnSuccessListener(x->{like.setText("♥  LIKED");like.setEnabled(true);})
+                                    .addOnFailureListener(e->{like.setEnabled(true);Toast.makeText(this,"Like করা যায়নি",Toast.LENGTH_SHORT).show();});}
+                        }).addOnFailureListener(e->{like.setEnabled(true);Toast.makeText(this,"Like status লোড হয়নি",Toast.LENGTH_SHORT).show();});
+                    });
+                    share.setOnClickListener(v->{Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,(title==null?"OVI X Reel":title)+"\n"+url);startActivity(Intent.createChooser(send,"Share Reel"));});
+                    if(me!=null) FirebaseFirestore.getInstance().collection("reel_likes")
+                        .whereEqualTo("reelId",doc.getId()).whereEqualTo("userUid",me.getUid()).limit(1).get()
+                        .addOnSuccessListener(q->{if(!q.isEmpty())like.setText("♥  LIKED");});
+                    LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(12);feed.addView(card,cp);added++;
+                }
+                if(added==0)feed.addView(text("এখনো চালানোর মতো Reels ভিডিও নেই।",11,MUTED,false));
+            }).addOnFailureListener(e->{if("Reels".equals(currentPage))feed.addView(text("Reels লোড হয়নি। Internet/Firestore Rules পরীক্ষা করো।",11,MUTED,false));});
+    }
+
     // Plays owner-published licensed Anime videos. No unlicensed clips or demo media.
     private void loadAnimeMotionVideos() {
         section("ANIME MOTION", "Refresh", () -> showPage("Home"));
@@ -1681,7 +1740,7 @@ public class MainActivity extends Activity {
         } else if (action.equals("Add Content")) {
             EditText title = adminField("Content title", false);
             EditText description = adminField("Short description", true);
-            EditText category = adminField("Category (Games / Apps / Education / Anime)", false);
+            EditText category = adminField("Category (Games / Apps / Education / Anime / Reels)", false);
             EditText url = adminField("Optional HTTPS link", false);
             EditText imageUrl = adminField("Optional cover image HTTPS link", false);
             LinearLayout form = column();
@@ -1699,7 +1758,7 @@ public class MainActivity extends Activity {
                         (lowerLink.contains(".mp4") || lowerLink.contains(".m3u8"));
                     if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://")) ||
                         (!image.isEmpty() && !image.startsWith("https://")) ||
-                        (selectedCategory.equalsIgnoreCase("Anime") && !animeLinkOk)) {
+                        ((selectedCategory.equalsIgnoreCase("Anime") || selectedCategory.equalsIgnoreCase("Reels")) && !animeLinkOk)) {
                         Toast.makeText(this, "Title/HTTPS link ঠিক করো। Anime হলে direct MP4 বা HLS link দিতে হবে।", Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -2098,9 +2157,9 @@ public class MainActivity extends Activity {
             Color.rgb(17, 20, 31)));
         bottom.setElevation(dp(10));
         pad(bottom, 3, 5, 3, 5);
-        String[] pages = {"Home", "Games", "Community", "Messenger", "Profile"};
-        String[] labels = {"Home", "Explore", "Community", "Inbox", "Profile"};
-        String[] icons = {"⌂", "◈", "◉", "✉", "♙"};
+        String[] pages = {"Home", "Reels", "Community", "Messenger", "Profile"};
+        String[] labels = {"Home", "Reels", "Community", "Inbox", "Profile"};
+        String[] icons = {"⌂", "▶", "◉", "✉", "♙"};
         for (int i=0; i<pages.length; i++) {
             final String page = pages[i];
             LinearLayout item = column();
