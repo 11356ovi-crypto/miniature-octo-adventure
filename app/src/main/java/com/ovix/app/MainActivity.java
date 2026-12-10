@@ -94,6 +94,21 @@ public class MainActivity extends Activity {
         return d;
     }
 
+    private GradientDrawable gradient(int radius, int... colors) {
+        GradientDrawable d = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR, colors);
+        d.setCornerRadius(dp(radius));
+        d.setStroke(dp(1), Color.rgb(92, 42, 145));
+        return d;
+    }
+
+    private void animatePress(View view) {
+        view.animate().cancel();
+        view.setScaleX(0.97f);
+        view.setScaleY(0.97f);
+        view.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+    }
+
     private TextView text(String s, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
@@ -156,6 +171,9 @@ public class MainActivity extends Activity {
         if (!page.equals("Login")) {
             LinearLayout header = row();
             pad(header, 14, 8, 14, 8);
+            header.setBackground(gradient(18, Color.rgb(42, 18, 78),
+                Color.rgb(18, 8, 37)));
+            header.setElevation(dp(5));
             TextView back = text(page.equals("Home") ? "☰" : "‹", 27, WHITE, true);
             back.setGravity(Gravity.CENTER);
             header.addView(back, lp(42, 44));
@@ -174,7 +192,9 @@ public class MainActivity extends Activity {
                 header.addView(action, lp(40, 44));
                 action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : "Home"));
             }
-            root.addView(header);
+            LinearLayout.LayoutParams headerParams = lp(-1, 58);
+            headerParams.setMargins(dp(10), dp(7), dp(10), dp(7));
+            root.addView(header, headerParams);
         }
 
         ScrollView scroll = new ScrollView(this);
@@ -202,6 +222,9 @@ public class MainActivity extends Activity {
 
         if (!page.equals("Login")) buildBottom();
         setContentView(root);
+        root.setAlpha(0f);
+        root.setTranslationY(dp(8));
+        root.animate().alpha(1f).translationY(0f).setDuration(230).start();
     }
 
     private void addImageBanner(int resId, int height) {
@@ -218,7 +241,9 @@ public class MainActivity extends Activity {
     private void banner(String title, String subtitle, String button, Runnable action) {
         LinearLayout box = column();
         pad(box, 16, 15, 16, 15);
-        box.setBackground(shape(PANEL2, PURPLE, 18));
+        box.setBackground(gradient(20, Color.rgb(82, 24, 139),
+            Color.rgb(39, 15, 75), Color.rgb(22, 10, 43)));
+        box.setElevation(dp(7));
         box.addView(text(title, 21, WHITE, true));
         TextView sub = text(subtitle, 12, MUTED, false);
         LinearLayout.LayoutParams sp = lp(-1, -2);
@@ -332,7 +357,9 @@ public class MainActivity extends Activity {
     private void addCard(Entry e, String button) {
         LinearLayout card = row();
         pad(card, 9, 8, 9, 8);
-        card.setBackground(shape(PANEL, PURPLE2, 15));
+        card.setBackground(gradient(17, Color.rgb(37, 19, 65),
+            Color.rgb(22, 12, 42)));
+        card.setElevation(dp(3));
 
         int id = imageId(e.icon);
         if ((e.imageUrl != null && !e.imageUrl.isEmpty()) || id != 0) {
@@ -381,8 +408,14 @@ public class MainActivity extends Activity {
             recordHistory(e);
             handleEntry(e);
         };
-        card.setOnClickListener(listener);
-        btn.setOnClickListener(listener);
+        card.setOnClickListener(v -> {
+            animatePress(card);
+            listener.onClick(v);
+        });
+        btn.setOnClickListener(v -> {
+            animatePress(btn);
+            listener.onClick(card);
+        });
     }
 
     private void handleEntry(Entry e) {
@@ -435,6 +468,15 @@ public class MainActivity extends Activity {
     }
 
     private void buildHome() {
+        FirebaseUser activeUser = FirebaseAuth.getInstance().getCurrentUser();
+        String greetingName = activeUser != null && activeUser.getDisplayName() != null
+            ? activeUser.getDisplayName() : "there";
+        TextView welcome = text("WELCOME BACK, " + greetingName.toUpperCase(Locale.ROOT),
+            10, Color.rgb(218, 166, 255), true);
+        welcome.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams welcomeParams = lp(-1, 28);
+        welcomeParams.leftMargin = dp(4);
+        body.addView(welcome, welcomeParams);
         banner("OVI X", "Your apps, games, files and learning space", "EXPLORE",
                 () -> showPage("Games"));
         addSearch("Search OVI X...");
@@ -447,7 +489,9 @@ public class MainActivity extends Activity {
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER);
                 pad(tile, 4, 10, 4, 10);
-                tile.setBackground(shape(PANEL, PURPLE, 15));
+                tile.setBackground(gradient(17, Color.rgb(49, 22, 83),
+                    Color.rgb(24, 12, 44)));
+                tile.setElevation(dp(4));
                 TextView ic = text(icons[j], 25, WHITE, true);
                 ic.setGravity(Gravity.CENTER);
                 tile.addView(ic);
@@ -457,7 +501,10 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(77), 1);
                 p.setMargins(dp(3), dp(3), dp(3), dp(3));
                 r.addView(tile, p);
-                tile.setOnClickListener(v -> showPage(page));
+                tile.setOnClickListener(v -> {
+                    animatePress(tile);
+                    showPage(page);
+                });
             }
             body.addView(r);
         }
@@ -1307,7 +1354,9 @@ public class MainActivity extends Activity {
 
     private void buildBottom() {
         bottom = row();
-        bottom.setBackground(shape(PANEL, PURPLE2, 18));
+        bottom.setBackground(gradient(20, Color.rgb(39, 17, 70),
+            Color.rgb(19, 10, 36)));
+        bottom.setElevation(dp(10));
         pad(bottom, 3, 5, 3, 5);
         String[] pages = {"Home", "Games", "VIP Zone", "Profile"};
         String[] icons = {"⌂", "🎮", "◆", "♙"};
@@ -1315,7 +1364,10 @@ public class MainActivity extends Activity {
             final String page = pages[i];
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
-            int color = currentPage.equals(page) ? Color.rgb(225,130,255) : MUTED;
+            item.setBackground(currentPage.equals(page)
+                ? shape(Color.rgb(76, 29, 112), Color.rgb(203, 118, 255), 14)
+                : shape(Color.TRANSPARENT, 0, 14));
+            int color = currentPage.equals(page) ? Color.rgb(235,190,255) : MUTED;
             TextView ic = text(icons[i], 19, color, true);
             ic.setGravity(Gravity.CENTER);
             item.addView(ic);
@@ -1323,7 +1375,10 @@ public class MainActivity extends Activity {
             label.setGravity(Gravity.CENTER);
             item.addView(label);
             bottom.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
-            item.setOnClickListener(v -> showPage(page));
+            item.setOnClickListener(v -> {
+                animatePress(item);
+                showPage(page);
+            });
         }
         LinearLayout.LayoutParams p = lp(-1, 56);
         p.setMargins(dp(10), dp(4), dp(10), dp(7));
