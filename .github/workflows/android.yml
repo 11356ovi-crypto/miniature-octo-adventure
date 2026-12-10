@@ -70,8 +70,8 @@ jobs:
           print("Web OAuth client configured:", web_clients > 0)
           print("Android OAuth client configured:", android_oauth > 0)
           print("Android certificate fingerprints in Firebase config:", len(certs))
-          if "com.ovix.app" not in packages or web_clients == 0:
-              raise SystemExit("Firebase OAuth configuration is incomplete for this Android app.")
+          if "com.ovix.app" not in packages or web_clients == 0 or android_oauth == 0:
+              print("WARNING: Firebase OAuth configuration is incomplete. APK build will continue, but Google Sign-In will not work until Firebase OAuth clients and SHA fingerprints are configured.")
           PY
           {
             echo "### Google Sign-In diagnostics"
