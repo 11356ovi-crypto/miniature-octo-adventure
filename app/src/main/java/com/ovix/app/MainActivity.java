@@ -1693,9 +1693,14 @@ public class MainActivity extends Activity {
                     String t=title.getText().toString().trim();
                     String link=url.getText().toString().trim();
                     String image=imageUrl.getText().toString().trim();
+                    String selectedCategory=category.getText().toString().trim();
+                    String lowerLink=link.toLowerCase(Locale.ROOT);
+                    boolean animeLinkOk=lowerLink.startsWith("https://") &&
+                        (lowerLink.contains(".mp4") || lowerLink.contains(".m3u8"));
                     if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://")) ||
-                        (!image.isEmpty() && !image.startsWith("https://"))) {
-                        Toast.makeText(this, "Title দাও; link/image হলে HTTPS হতে হবে", Toast.LENGTH_LONG).show();
+                        (!image.isEmpty() && !image.startsWith("https://")) ||
+                        (selectedCategory.equalsIgnoreCase("Anime") && !animeLinkOk)) {
+                        Toast.makeText(this, "Title/HTTPS link ঠিক করো। Anime হলে direct MP4 বা HLS link দিতে হবে।", Toast.LENGTH_LONG).show();
                         return;
                     }
                     Map<String,Object> data=new HashMap<>();
