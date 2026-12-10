@@ -85,6 +85,20 @@ service cloud.firestore {
       }
     }
 
+    // User-to-user follow relationships.
+    match /community_follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['followerUid', 'targetUid', 'createdAt'])
+        && request.resource.data.followerUid == request.auth.uid
+        && request.resource.data.targetUid is string
+        && request.resource.data.targetUid != request.auth.uid
+        && request.resource.data.createdAt is int
+        && followId == request.auth.uid + '_' + request.resource.data.targetUid;
+      allow delete: if signedIn() && resource.data.followerUid == request.auth.uid;
+      allow update: if false;
+    }
+
     match /admins/{adminId} {
       allow read, write: if false;
     }
