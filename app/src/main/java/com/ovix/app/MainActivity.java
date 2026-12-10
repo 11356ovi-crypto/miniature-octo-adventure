@@ -205,19 +205,42 @@ public class MainActivity extends Activity {
         body.addView(status, p);
     }
 
-    private void addPlayStoreSearch() {
-        LinearLayout panel=column(); pad(panel,12,10,12,10);
+    private void addPlayStoreSearch(boolean games) {
+        LinearLayout panel=column(); pad(panel,12,11,12,11);
         panel.setBackground(gradient(18,Color.rgb(44,20,75),Color.rgb(20,11,39)));
-        panel.addView(text("GOOGLE PLAY DISCOVERY",12,WHITE,true));
+        panel.addView(text(games ? "GOOGLE PLAY • GAME DISCOVERY" : "GOOGLE PLAY • APP DISCOVERY",12,WHITE,true));
+        panel.addView(text("OVI X থেকে খুঁজে সরাসরি Play Store-এ ইনস্টল করো",10,MUTED,false));
         EditText query=new EditText(this);
         query.setSingleLine(true); query.setTextColor(WHITE); query.setHintTextColor(MUTED);
-        query.setHint("অ্যাপের নাম লিখে Play Store-এ খুঁজুন");
-        panel.addView(query,lp(-1,44));
+        query.setHint(games ? "গেমের নাম লিখে খুঁজুন" : "অ্যাপের নাম লিখে খুঁজুন");
+        LinearLayout.LayoutParams qp=lp(-1,44); qp.topMargin=dp(7); panel.addView(query,qp);
         TextView go=text("SEARCH PLAY STORE  >",11,WHITE,true);
         go.setGravity(Gravity.CENTER); go.setBackground(shape(PURPLE2,0,18));
-        LinearLayout.LayoutParams bp=lp(-1,38); bp.topMargin=dp(7); panel.addView(go,bp);
-        go.setOnClickListener(v->{String q=query.getText().toString().trim();openAppSearch(q.isEmpty()?"popular apps":q);});
+        LinearLayout.LayoutParams bp=lp(-1,38); bp.topMargin=dp(5); panel.addView(go,bp);
+        go.setOnClickListener(v->{String q=query.getText().toString().trim();openAppSearch(q.isEmpty()?(games?"popular games":"popular apps"):q);});
+        query.setOnEditorActionListener((v,actionId,event)->{String q=query.getText().toString().trim();if(!q.isEmpty())openAppSearch(q);return true;});
+        String[][] categories = games
+            ? new String[][]{{"Action","action games"},{"Racing","racing games"},{"Puzzle","puzzle games"},{"Sports","sports games"}}
+            : new String[][]{{"Social","social media apps"},{"Video","video player apps"},{"Photo","photo editing apps"},{"Tools","useful tools apps"},{"Music","music apps"},{"Education","education apps"}};
+        LinearLayout chipsRow=row();
+        for(int i=0;i<categories.length;i++){
+            final String q=categories[i][1];
+            TextView chip=text(categories[i][0],10,WHITE,true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setBackground(shape(PANEL2,PURPLE,16));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(32),1);
+            cp.setMargins(dp(2),dp(7),dp(2),0);
+            chipsRow.addView(chip,cp);
+            chip.setOnClickListener(v->openAppSearch(q));
+            if((i+1)%3==0){panel.addView(chipsRow);chipsRow=row();}
+        }
+        if(chipsRow.getChildCount()>0)panel.addView(chipsRow);
         LinearLayout.LayoutParams pp=lp(-1,-2); pp.bottomMargin=dp(12); body.addView(panel,pp);
+    }
+
+    private void addStoreEntry(String name, String description, String packageName, boolean game) {
+        String url="https://play.google.com/store/apps/details?id="+packageName;
+        addCard(new Entry(name,description,"",game?"Games":"Apps","All","›",url),"OPEN");
     }
 
     private TextView text(String s, int size, int color, boolean bold) {
@@ -679,7 +702,27 @@ public class MainActivity extends Activity {
         banner(games ? "GAMES" : "APPS",
                 "কনটেন্ট Owner Admin Panel থেকে প্রকাশ করা হবে", "REFRESH",
                 () -> showPage(type));
-        if (!games) addPlayStoreSearch();
+        addPlayStoreSearch(games);
+        section(games ? "Popular Games" : "Popular Apps", "More on Play Store",
+            () -> openAppSearch(games ? "popular games" : "popular apps"));
+        if (games) {
+            addStoreEntry("Subway Surfers","Endless runner game","com.kiloo.subwaysurf",true);
+            addStoreEntry("Roblox","Games and experiences","com.roblox.client",true);
+            addStoreEntry("Free Fire","Battle royale game","com.dts.freefireth",true);
+            addStoreEntry("PUBG MOBILE","Battle royale game","com.tencent.ig",true);
+            addStoreEntry("Mobile Legends","MOBA game","com.mobile.legends",true);
+        } else {
+            addStoreEntry("WhatsApp Messenger","Messaging and calls","com.whatsapp",false);
+            addStoreEntry("Instagram","Photos, reels and messages","com.instagram.android",false);
+            addStoreEntry("Facebook","Connect with people","com.facebook.katana",false);
+            addStoreEntry("TikTok","Short videos","com.zhiliaoapp.musically",false);
+            addStoreEntry("YouTube","Videos and creators","com.google.android.youtube",false);
+            addStoreEntry("Telegram","Messaging app","org.telegram.messenger",false);
+            addStoreEntry("Google Chrome","Fast web browser","com.android.chrome",false);
+            addStoreEntry("Spotify","Music streaming","com.spotify.music",false);
+            addStoreEntry("Google Maps","Maps and navigation","com.google.android.apps.maps",false);
+            addStoreEntry("Gmail","Email by Google","com.google.android.gm",false);
+        }
         loadFirestoreEntries("content", type, 100);
     }
 
