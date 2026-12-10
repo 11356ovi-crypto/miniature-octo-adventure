@@ -99,6 +99,30 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Private one-to-one messages: only sender and recipient may read.
+    match /direct_messages/{messageId} {
+      allow read: if signedIn()
+        && resource.data.participants is list
+        && resource.data.participants.hasAny([request.auth.uid]);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'senderUid', 'recipientUid', 'participants', 'text', 'createdAt'
+        ])
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.recipientUid is string
+        && request.resource.data.recipientUid != request.auth.uid
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([
+          request.auth.uid, request.resource.data.recipientUid
+        ])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt is int;
+      allow update, delete: if false;
+    }
+
     match /admins/{adminId} {
       allow read, write: if false;
     }
