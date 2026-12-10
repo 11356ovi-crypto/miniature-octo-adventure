@@ -47,13 +47,13 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
-    private final int BG = Color.rgb(7, 4, 19);
-    private final int PANEL = Color.rgb(25, 13, 49);
-    private final int PANEL2 = Color.rgb(43, 19, 77);
-    private final int PURPLE = Color.rgb(177, 30, 255);
-    private final int PURPLE2 = Color.rgb(116, 22, 222);
+    private final int BG = Color.rgb(8, 10, 18);
+    private final int PANEL = Color.rgb(20, 24, 37);
+    private final int PANEL2 = Color.rgb(31, 39, 57);
+    private final int PURPLE = Color.rgb(255, 104, 145);
+    private final int PURPLE2 = Color.rgb(207, 65, 112);
     private final int WHITE = Color.WHITE;
-    private final int MUTED = Color.rgb(205, 190, 225);
+    private final int MUTED = Color.rgb(190, 199, 216);
 
     private LinearLayout root, body, bottom;
     private static final int RC_GOOGLE_SIGN_IN = 9001;
@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable(
             GradientDrawable.Orientation.TL_BR, colors);
         d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1), Color.rgb(92, 42, 145));
+        d.setStroke(dp(1), Color.rgb(76, 91, 119));
         return d;
     }
 
@@ -134,53 +134,95 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             float w=getWidth(), h=getHeight();
-            p.setShader(new LinearGradient(0,0,w,h,new int[]{Color.rgb(62,18,105),Color.rgb(22,10,45),Color.rgb(7,5,20)},null,Shader.TileMode.CLAMP));
-            c.drawRoundRect(0,0,w,h,dp(22),dp(22),p); p.setShader(null);
-            float cx=w*.72f, cy=h*.44f;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
-            p.setColor(Color.argb(70,220,145,255));
-            for(int i=0;i<3;i++) c.drawCircle(cx,cy,dp(38+i*23)+(float)Math.sin(phase*6.28f+i)*dp(5),p);
-            c.save(); c.rotate(phase*360f,cx,cy);
-            p.setStrokeWidth(dp(2)); p.setColor(Color.argb(155,220,160,255));
-            c.drawOval(new RectF(cx-dp(77),cy-dp(35),cx+dp(77),cy+dp(35)),p);
-            p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(255,224,255));
-            c.drawCircle(cx+dp(77),cy,dp(3),p); c.restore();
-            c.save(); c.rotate(-phase*260f,cx,cy);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
-            p.setColor(Color.argb(105,145,90,255));
-            c.drawOval(new RectF(cx-dp(61),cy-dp(52),cx+dp(61),cy+dp(52)),p);
-            p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(177,110,255));
-            c.drawCircle(cx,cy-dp(52),dp(2),p); c.restore();
+            p.setShader(new LinearGradient(0,0,w,h,
+                new int[]{Color.rgb(33,24,46),Color.rgb(14,22,34),Color.rgb(8,11,20)},
+                null,Shader.TileMode.CLAMP));
+            c.drawRoundRect(0,0,w,h,dp(24),dp(24),p); p.setShader(null);
+            // Cinematic light beams and drifting particles.
             p.setStyle(Paint.Style.FILL);
-            for(int i=0;i<10;i++) {
-                float x=((i*43f+phase*w*.16f)%w), y=(i*29f)%h+(float)Math.sin(phase*6.28f+i)*dp(5);
-                p.setColor(Color.argb(90+(i%3)*45,220,165,255)); c.drawCircle(x,y,dp(i%3==0?2:1),p);
+            p.setShader(new LinearGradient(0,0,w,h,
+                new int[]{Color.argb(65,255,105,145),Color.argb(0,255,105,145)},
+                null,Shader.TileMode.CLAMP));
+            c.drawCircle(w*.78f,h*.30f,Math.min(w,h)*.62f,p); p.setShader(null);
+            for(int i=0;i<7;i++) {
+                float x=((i*61f+phase*w*.20f)%w);
+                float y=(i*31f)%h+(float)Math.sin(phase*6.28f+i)*dp(8);
+                p.setColor(Color.argb(80+(i%3)*35,255,185,195));
+                c.drawCircle(x,y,dp(i%3==0?2:1),p);
             }
-            c.save(); c.translate(cx,cy+(float)Math.sin(phase*6.28f)*dp(4));
-            c.rotate((float)Math.sin(phase*6.28f)*2.2f);
-            float scale=Math.min(w/330f,h/170f); c.scale(scale,scale);
-            p.setColor(Color.argb(65,190,90,255)); c.drawCircle(0,0,76,p);
-            p.setColor(Color.rgb(31,15,55)); c.drawRoundRect(-49,35,49,118,26,26,p);
-            p.setShader(new LinearGradient(-35,40,35,115,Color.rgb(125,48,190),Color.rgb(22,12,48),Shader.TileMode.CLAMP));
-            c.drawRoundRect(-49,35,49,118,26,26,p); p.setShader(null);
-            p.setColor(Color.rgb(239,198,187)); c.drawOval(new RectF(-30,-48,30,30),p);
-            p.setColor(Color.rgb(29,13,48));
+            float cx=w*.72f, cy=h*.48f;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
+            p.setColor(Color.argb(65,255,160,185));
+            c.drawCircle(cx,cy,dp(69)+(float)Math.sin(phase*6.28f)*dp(3),p);
+            c.save(); c.rotate(phase*360f,cx,cy);
+            p.setStrokeWidth(dp(2)); p.setColor(Color.argb(150,255,145,177));
+            c.drawOval(new RectF(cx-dp(82),cy-dp(35),cx+dp(82),cy+dp(35)),p);
+            p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(255,210,220));
+            c.drawCircle(cx+dp(82),cy,dp(3),p); c.restore();
+
+            c.save(); c.translate(cx,cy+(float)Math.sin(phase*6.28f)*dp(3));
+            float scale=Math.min(w/340f,h/185f); c.scale(scale,scale);
+            // Soft rim glow.
+            p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(45,255,110,150));
+            c.drawCircle(0,0,dp(78),p);
+            // Hair behind the shoulders.
+            p.setColor(Color.rgb(23,20,36));
+            c.drawOval(new RectF(-48,-68,48,55),p);
+            c.drawRoundRect(-58,22,-34,112,18,18,p);
+            c.drawRoundRect(34,20,58,112,18,18,p);
+            // Jacket and shoulders.
+            p.setShader(new LinearGradient(-55,25,55,120,
+                new int[]{Color.rgb(255,111,151),Color.rgb(105,55,105),Color.rgb(24,25,43)},
+                null,Shader.TileMode.CLAMP));
+            c.drawRoundRect(-58,34,58,126,27,27,p); p.setShader(null);
+            p.setColor(Color.rgb(245,220,224));
+            c.drawRoundRect(-8,42,8,116,5,5,p);
+            // Neck and face.
+            p.setColor(Color.rgb(246,205,190)); c.drawRoundRect(-13,20,13,52,8,8,p);
+            p.setColor(Color.rgb(248,216,202)); c.drawOval(new RectF(-34,-57,34,34),p);
+            // Hair cap and layered bangs.
+            p.setColor(Color.rgb(28,22,39));
+            c.drawOval(new RectF(-39,-76,39,-4),p);
+            Path hair=new Path();
+            hair.moveTo(-35,-40); hair.quadTo(-20,-70,-4,-45);
+            hair.quadTo(4,-68,16,-43); hair.quadTo(30,-60,36,-31);
+            hair.lineTo(23,-13); hair.quadTo(13,-27,8,-12);
+            hair.quadTo(-1,-31,-8,-12); hair.quadTo(-19,-29,-25,-9); hair.close();
+            c.drawPath(hair,p);
+            // Eyes, brows, nose and smile.
+            p.setColor(Color.rgb(55,37,58)); c.drawRoundRect(-24,-15,-7,-11,3,3,p);
+            c.drawRoundRect(7,-15,24,-11,3,3,p);
+            p.setColor(Color.rgb(42,37,56)); c.drawOval(new RectF(-21,-10,-10,2),p);
+            c.drawOval(new RectF(10,-10,21,2),p);
+            p.setColor(Color.WHITE); c.drawCircle(-14,-6,dp(2),p); c.drawCircle(17,-6,dp(2),p);
+            p.setColor(Color.rgb(213,133,137)); c.drawCircle(-25,8,dp(4),p); c.drawCircle(25,8,dp(4),p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(Color.rgb(135,65,79));
+            c.drawArc(new RectF(-9,6,9,20),15,150,false,p); p.setStyle(Paint.Style.FILL);
+            // Glasses frames and bridge.
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f);
+            p.setColor(Color.rgb(255,202,215));
+            c.drawRoundRect(-27,-14,-5,5,7,7,p); c.drawRoundRect(5,-14,27,5,7,7,p);
+            c.drawLine(-5,-6,5,-6,p); c.drawLine(-29,-8,-35,-11,p); c.drawLine(29,-8,35,-11,p);
             p.setStyle(Paint.Style.FILL);
-            c.drawOval(new RectF(-36,-68,35,-15),p);
-            c.drawOval(new RectF(-39,-40,-23,5),p); c.drawOval(new RectF(22,-43,39,3),p);
-            p.setColor(Color.rgb(194,126,255)); c.drawOval(new RectF(-20,-7,-8,1),p); c.drawOval(new RectF(8,-7,20,1),p);
-            p.setColor(Color.rgb(68,29,75)); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2);
-            c.drawArc(new RectF(-8,2,8,15),15,150,false,p); p.setStyle(Paint.Style.FILL);
+            // Hair shine strands.
+            p.setColor(Color.rgb(119,83,126)); p.setStrokeWidth(2);
+            c.drawLine(-24,-54,-12,-64,p); c.drawLine(-5,-58,7,-67,p);
             c.restore();
-            p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD)); p.setTextSize(dp(19)); p.setColor(Color.WHITE);
-            c.drawText("OVI X",dp(17),dp(35),p);
-            p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(dp(10)); p.setColor(Color.rgb(225,194,255));
-            c.drawText("ANIME  •  GAMES  •  APPS",dp(18),dp(54),p);
-            p.setTypeface(Typeface.DEFAULT); p.setTextSize(dp(9)); p.setColor(Color.rgb(205,190,225));
-            c.drawText("Discover your next world",dp(18),dp(72),p);
-            p.setColor(Color.rgb(226,205,247)); c.drawRoundRect(dp(17),dp(88),dp(112),dp(119),dp(16),dp(16),p);
-            p.setColor(Color.rgb(79,27,119)); p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(dp(9));
-            c.drawText("EXPLORE  >",dp(31),dp(107),p);
+
+            // Typography and compact call-to-action.
+            p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));
+            p.setTextSize(dp(20)); p.setColor(Color.WHITE);
+            c.drawText("OVI X",dp(18),dp(37),p);
+            p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(dp(9));
+            p.setColor(Color.rgb(255,174,193));
+            c.drawText("YOUR WORLD. ONE APP.",dp(19),dp(55),p);
+            p.setTypeface(Typeface.DEFAULT); p.setTextSize(dp(9));
+            p.setColor(Color.rgb(212,211,224));
+            c.drawText("Create • Connect • Discover",dp(19),dp(73),p);
+            p.setColor(Color.rgb(255,117,155));
+            c.drawRoundRect(dp(18),dp(91),dp(119),dp(123),dp(16),dp(16),p);
+            p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(dp(9)); p.setColor(Color.WHITE);
+            c.drawText("EXPLORE  ›",dp(34),dp(111),p);
         }
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if(!motion.isStarted()) motion.start(); }
         @Override protected void onDetachedFromWindow() { motion.cancel(); super.onDetachedFromWindow(); }
@@ -188,7 +230,7 @@ public class MainActivity extends Activity {
 
     private void addAnimeHero() {
         AnimeHeroView hero=new AnimeHeroView();
-        LinearLayout.LayoutParams p=lp(-1,158);
+        LinearLayout.LayoutParams p=lp(-1,190);
         p.setMargins(dp(1),dp(2),dp(1),dp(13));
         body.addView(hero,p);
         hero.setOnClickListener(v->{animatePress(hero);showPage("Games");});
@@ -213,7 +255,7 @@ public class MainActivity extends Activity {
         TextView label = text("OVI X EXPERIENCE", 10, WHITE, true);
         label.setLetterSpacing(0.09f);
         status.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView state = text("LIVE UI", 9, Color.rgb(152, 255, 206), true);
+        TextView state = text("EXPLORE", 9, Color.rgb(255, 174, 193), true);
         status.addView(state);
         LinearLayout.LayoutParams p = lp(-1, 38);
         p.bottomMargin = dp(12);
@@ -450,9 +492,9 @@ public class MainActivity extends Activity {
         e.setHintTextColor(MUTED);
         e.setHint("⌕  " + hint);
         pad(e, 14, 1, 14, 1);
-        e.setBackground(shape(Color.rgb(226, 204, 246), PURPLE, 24));
-        e.setHintTextColor(Color.rgb(65, 35, 91));
-        e.setTextColor(Color.rgb(35, 16, 55));
+        e.setBackground(shape(Color.rgb(232, 218, 225), PURPLE, 24));
+        e.setHintTextColor(Color.rgb(64, 37, 51));
+        e.setTextColor(Color.rgb(31, 24, 38));
         LinearLayout.LayoutParams p = lp(-1, 44);
         p.bottomMargin = dp(10);
         body.addView(e, p);
@@ -502,7 +544,7 @@ public class MainActivity extends Activity {
             TextView c = text(value, 10, WHITE, true);
             c.setGravity(Gravity.CENTER);
             c.setBackground(shape(value.equals(activeFilter) ? PURPLE2 : PANEL2,
-                    value.equals(activeFilter) ? Color.rgb(225,130,255) : PURPLE, 18));
+                    value.equals(activeFilter) ? Color.rgb(255,160,185) : PURPLE, 18));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(34), 1);
             p.setMargins(dp(2), dp(2), dp(2), dp(9));
             r.addView(c, p);
@@ -642,14 +684,14 @@ public class MainActivity extends Activity {
         FirebaseUser activeUser = FirebaseAuth.getInstance().getCurrentUser();
         String greetingName = activeUser != null && activeUser.getDisplayName() != null
             ? activeUser.getDisplayName() : "there";
-        TextView welcome = text("WELCOME BACK, " + greetingName.toUpperCase(Locale.ROOT),
-            10, Color.rgb(218, 166, 255), true);
+        TextView welcome = text("WELCOME, " + greetingName.toUpperCase(Locale.ROOT),
+            10, Color.rgb(255, 174, 193), true);
         welcome.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams welcomeParams = lp(-1, 28);
         welcomeParams.leftMargin = dp(4);
         body.addView(welcome, welcomeParams);
         addAnimeHero();
-        addLiveStatus();
+        // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
         String[] icons = {"🎮", "▣", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡"};
@@ -2014,7 +2056,7 @@ public class MainActivity extends Activity {
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
             item.setBackground(currentPage.equals(page) || (page.equals("Games") && currentPage.equals("Apps"))
-                ? shape(Color.rgb(76, 29, 112), Color.rgb(203, 118, 255), 14)
+                ? shape(Color.rgb(76, 29, 112), Color.rgb(255, 135, 169), 14)
                 : shape(Color.TRANSPARENT, 0, 14));
             int color = currentPage.equals(page) || (page.equals("Games") && currentPage.equals("Apps"))
                 ? Color.rgb(235,190,255) : MUTED;
