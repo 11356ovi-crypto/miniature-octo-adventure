@@ -9,26 +9,35 @@ import android.content.Intent;
 import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.TranslateAnimation;
+import android.view.ViewGroup;
 import android.widget.*;
-
+import android.text.Editable;
+import android.text.TextWatcher;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private final int BG = Color.rgb(8, 5, 20);
-    private final int PANEL = Color.rgb(25, 14, 48);
-    private final int PANEL2 = Color.rgb(39, 20, 70);
-    private final int PURPLE = Color.rgb(164, 35, 255);
-    private final int PURPLE2 = Color.rgb(104, 28, 220);
+    private final int BG = Color.rgb(7, 4, 19);
+    private final int PANEL = Color.rgb(25, 13, 49);
+    private final int PANEL2 = Color.rgb(43, 19, 77);
+    private final int PURPLE = Color.rgb(177, 30, 255);
+    private final int PURPLE2 = Color.rgb(116, 22, 222);
     private final int WHITE = Color.WHITE;
-    private final int MUTED = Color.rgb(196, 181, 220);
+    private final int MUTED = Color.rgb(205, 190, 225);
 
     private LinearLayout root, body, bottom;
     private String currentPage = "Home";
+    private String activeFilter = "All";
     private EditText searchBox;
+    private final ArrayList<View> searchableCards = new ArrayList<>();
+    private final ArrayList<String> searchableText = new ArrayList<>();
+
+    private static class Entry {
+        String name, desc, icon, category, filter, action;
+        Entry(String n, String d, String i, String c, String f, String a) {
+            name=n; desc=d; icon=i; category=c; filter=f; action=a;
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -37,16 +46,16 @@ public class MainActivity extends Activity {
         showPage("Home");
     }
 
+    private int dp(float v) {
+        return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
     private GradientDrawable shape(int color, int stroke, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
         if (stroke != 0) d.setStroke(dp(1), stroke);
         return d;
-    }
-
-    private int dp(float v) {
-        return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private TextView text(String s, int size, int color, boolean bold) {
@@ -80,68 +89,107 @@ public class MainActivity extends Activity {
         v.setPadding(dp(a), dp(b), dp(c), dp(d));
     }
 
-    private void animateIn(View v) {
-        AlphaAnimation fade = new AlphaAnimation(0f, 1f);
-        fade.setDuration(280);
-        TranslateAnimation slide = new TranslateAnimation(0, 0, dp(18), 0);
-        slide.setDuration(280);
-        v.startAnimation(fade);
-        v.startAnimation(slide);
+    private void space(int h) {
+        View v = new View(this);
+        body.addView(v, lp(1, h));
     }
 
     private void showPage(String page) {
         currentPage = page;
+        activeFilter = "All";
+        searchableCards.clear();
+        searchableText.clear();
+
         root = column();
         root.setBackgroundColor(BG);
 
-        LinearLayout header = row();
-        pad(header, 16, 12, 16, 10);
-        TextView brand = text(page.equals("Home") ? "OVI X APP" : "‹    " + page, 21, WHITE, true);
-        header.addView(brand, new LinearLayout.LayoutParams(0, dp(42), 1));
-        if (!page.equals("Home")) {
-            brand.setOnClickListener(v -> showPage("Home"));
+        if (!page.equals("Login")) {
+            LinearLayout header = row();
+            pad(header, 14, 8, 14, 8);
+            TextView back = text(page.equals("Home") ? "☰" : "‹", 27, WHITE, true);
+            back.setGravity(Gravity.CENTER);
+            header.addView(back, lp(42, 44));
+            back.setOnClickListener(v -> {
+                if (page.equals("Home")) showPage("Profile");
+                else showPage("Home");
+            });
+            LinearLayout titleBox = column();
+            TextView title = text(page.equals("Home") ? "OVI X APP" : page, 19, WHITE, true);
+            titleBox.addView(title);
+            if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
+            header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView action = text(page.equals("Home") ? "♧" : "⋯", 23, WHITE, true);
+            action.setGravity(Gravity.CENTER);
+            header.addView(action, lp(40, 44));
+            action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : "Home"));
+            root.addView(header);
         }
-        TextView action = text(page.equals("Home") ? "♧   ⚙" : "⋮", 23, WHITE, true);
-        action.setGravity(Gravity.CENTER);
-        header.addView(action, lp(55, 42));
-        root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
         body = column();
-        pad(body, 14, 4, 14, 18);
+        pad(body, 12, 4, 12, 16);
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        if (page.equals("Home")) buildHome();
-        else if (page.equals("Games")) buildCatalog("Games");
-        else if (page.equals("Apps")) buildCatalog("Apps");
-        else if (page.equals("Files")) buildFiles();
-        else if (page.equals("Education")) buildEducation();
-        else if (page.equals("Online")) buildOnline();
-        else if (page.equals("VIP Zone")) buildVip();
-        else if (page.equals("Profile")) buildProfile();
-        else if (page.equals("Admin Panel")) buildAdmin();
+        switch (page) {
+            case "Home": buildHome(); break;
+            case "Games": buildCatalog("Games"); break;
+            case "Apps": buildCatalog("Apps"); break;
+            case "Files": buildFiles(); break;
+            case "Profile": buildProfile(); break;
+            case "Education": buildEducation(); break;
+            case "Online": buildOnline(); break;
+            case "VIP Zone": buildVip(); break;
+            case "Admin Panel": buildAdmin(); break;
+            case "Login": buildLogin(); break;
+            default: buildHome();
+        }
 
-        buildBottom();
+        if (!page.equals("Login")) buildBottom();
         setContentView(root);
-        animateIn(body);
     }
 
-    private void filterItems(String query) {
-        if (body == null) return;
-        String q = query.toLowerCase(Locale.ROOT).trim();
+    private void addImageBanner(int resId, int height) {
+        ImageView image = new ImageView(this);
+        image.setImageResource(resId);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setBackground(shape(PANEL2, PURPLE, 18));
+        image.setClipToOutline(true);
+        LinearLayout.LayoutParams p = lp(-1, height);
+        p.bottomMargin = dp(12);
+        body.addView(image, p);
+    }
 
-        for (int i = 0; i < body.getChildCount(); i++) {
-            View child = body.getChildAt(i);
-            Object tag = child.getTag();
+    private void banner(String title, String subtitle, String button, Runnable action) {
+        LinearLayout box = column();
+        pad(box, 16, 15, 16, 15);
+        box.setBackground(shape(PANEL2, PURPLE, 18));
+        box.addView(text(title, 21, WHITE, true));
+        TextView sub = text(subtitle, 12, MUTED, false);
+        LinearLayout.LayoutParams sp = lp(-1, -2);
+        sp.topMargin = dp(4);
+        box.addView(sub, sp);
+        TextView btn = text(button + "   ›", 12, WHITE, true);
+        btn.setGravity(Gravity.CENTER);
+        btn.setBackground(shape(PURPLE2, 0, 18));
+        LinearLayout.LayoutParams bp = lp(132, 36);
+        bp.topMargin = dp(12);
+        box.addView(btn, bp);
+        btn.setOnClickListener(v -> { if (action != null) action.run(); });
+        LinearLayout.LayoutParams p = lp(-1, -2);
+        p.bottomMargin = dp(12);
+        body.addView(box, p);
+    }
 
-            if (tag instanceof String && "catalog_item".equals(tag)) {
-                String searchable = String.valueOf(child.getContentDescription());
-                child.setVisibility(q.isEmpty() || searchable.toLowerCase(Locale.ROOT).contains(q)
-                        ? View.VISIBLE : View.GONE);
-            }
-        }
+    private void section(String title, String action, Runnable click) {
+        LinearLayout r = row();
+        TextView a = text(title, 16, WHITE, true);
+        r.addView(a, new LinearLayout.LayoutParams(0, dp(40), 1));
+        TextView b = text(action, 11, MUTED, true);
+        r.addView(b);
+        if (click != null) b.setOnClickListener(v -> click.run());
+        body.addView(r);
     }
 
     private void addSearch(String hint) {
@@ -151,291 +199,396 @@ public class MainActivity extends Activity {
         e.setTextColor(WHITE);
         e.setHintTextColor(MUTED);
         e.setHint("⌕  " + hint);
-        pad(e, 14, 2, 14, 2);
-        e.setBackground(shape(PANEL2, PURPLE, 24));
-        LinearLayout.LayoutParams p = lp(-1, 46);
-        p.bottomMargin = dp(12);
+        pad(e, 14, 1, 14, 1);
+        e.setBackground(shape(Color.rgb(226, 204, 246), PURPLE, 24));
+        e.setHintTextColor(Color.rgb(65, 35, 91));
+        e.setTextColor(Color.rgb(35, 16, 55));
+        LinearLayout.LayoutParams p = lp(-1, 44);
+        p.bottomMargin = dp(10);
         body.addView(e, p);
         searchBox = e;
-        e.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                filterItems(s.toString());
+        e.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            public void onTextChanged(CharSequence s, int st, int before, int count) {
+                filterVisible(s.toString());
             }
-            @Override public void afterTextChanged(android.text.Editable s) {}
+            public void afterTextChanged(Editable e) {}
         });
     }
 
-    private void section(String title, String right) {
-        LinearLayout r = row();
-        TextView a = text(title, 17, WHITE, true);
-        r.addView(a, new LinearLayout.LayoutParams(0, dp(42), 1));
-        TextView b = text(right, 12, MUTED, true);
-        r.addView(b);
-        body.addView(r);
-    }
-
-    private void banner(String title, String subtitle, String button) {
-        LinearLayout b = column();
-        pad(b, 18, 18, 18, 18);
-        b.setBackground(shape(PANEL2, PURPLE, 20));
-        TextView t = text(title, 23, WHITE, true);
-        b.addView(t);
-        TextView s = text(subtitle, 13, MUTED, false);
-        LinearLayout.LayoutParams sp = lp(-1, -2);
-        sp.topMargin = dp(5);
-        b.addView(s, sp);
-        TextView c = text(button + "   →", 13, WHITE, true);
-        c.setGravity(Gravity.CENTER);
-        c.setBackground(shape(PURPLE2, 0, 18));
-        LinearLayout.LayoutParams cp = lp(130, 38);
-        cp.topMargin = dp(14);
-        b.addView(c, cp);
-        LinearLayout.LayoutParams p = lp(-1, -2);
-        p.bottomMargin = dp(14);
-        body.addView(b, p);
-        animateIn(b);
-    }
-
-    private void categoryGrid() {
-        String[] names = {"Games", "Apps", "Files", "Education", "Online", "VIP Zone"};
-        String[] icons = {"🎮", "▣", "📁", "🎓", "◎", "♛"};
-        for (int i = 0; i < names.length; i += 3) {
-            LinearLayout r = row();
-            for (int j = i; j < Math.min(i + 3, names.length); j++) {
-                final String name = names[j];
-                LinearLayout tile = column();
-                tile.setGravity(Gravity.CENTER);
-                pad(tile, 6, 13, 6, 13);
-                tile.setBackground(shape(PANEL, PURPLE2, 16));
-                TextView ic = text(icons[j], 25, WHITE, true);
-                ic.setGravity(Gravity.CENTER);
-                tile.addView(ic);
-                TextView tx = text(name, 12, WHITE, true);
-                tx.setGravity(Gravity.CENTER);
-                tile.addView(tx);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(88), 1);
-                p.setMargins(dp(3), dp(4), dp(3), dp(4));
-                r.addView(tile, p);
-                tile.setOnClickListener(v -> showPage(name));
-                tile.setOnTouchListener((v, e) -> {
-                    if (e.getAction() == 0) v.animate().scaleX(.96f).scaleY(.96f).setDuration(90).start();
-                    if (e.getAction() == 1 || e.getAction() == 3) v.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
-                    return false;
-                });
-            }
-            body.addView(r);
+    private void filterVisible(String query) {
+        String q = query.toLowerCase(Locale.ROOT).trim();
+        for (int i=0; i<searchableCards.size(); i++) {
+            View v = searchableCards.get(i);
+            boolean match = q.isEmpty() || searchableText.get(i).toLowerCase(Locale.ROOT).contains(q);
+            boolean categoryMatch = activeFilter.equals("All") ||
+                    searchableText.get(i).toLowerCase(Locale.ROOT).contains("filter:" + activeFilter.toLowerCase(Locale.ROOT));
+            v.setVisibility(match && categoryMatch ? View.VISIBLE : View.GONE);
         }
     }
 
-    private void buildHome() {
-        TextView sub = text("YOUR DIGITAL WORLD", 11, MUTED, true);
-        body.addView(sub);
-        addSearch("Search anything...");
-        banner("Explore More… Enjoy More…", "Apps  •  Games  •  Files  •  Online Tools", "DISCOVER");
-        section("Explore Categories", "VIEW ALL");
-        categoryGrid();
-        section("Popular Now", "SEE ALL");
-        item("Free Fire", "Action game • Official source", "🎮", "Games");
-        item("CapCut", "Video editor • Official source", "✂", "Apps");
-        item("Admission Guide", "Study resource • PDF", "📘", "Education");
-        banner("Join Our Channel", "Get updates and new content from OVI X", "TELEGRAM");
-        section("Owner Social Links", "");
-        socialRow();
-        TextView owner = text("Owner tools", 13, MUTED, true);
-        owner.setPadding(0, dp(16), 0, dp(5));
-        body.addView(owner);
-        item("Owner Admin Panel", "Content management (owner access)", "⚙", "Admin Panel");
-    }
-
-    private void buildCatalog(String type) {
-        addSearch("Search " + type.toLowerCase(Locale.ROOT) + "...");
-        if (type.equals("Games")) {
-            banner("GAMES ZONE", "Discover games added by OVI X owner", "EXPLORE");
-            section("Categories", "");
-            chips(new String[]{"All", "Action", "Racing", "Adventure"});
-            item("Free Fire", "Battle in Style • Official listing", "🔥", "Games");
-            item("PUBG Mobile", "Battle royale • Official listing", "🎯", "Games");
-            item("Call of Duty", "Action • Official listing", "🎮", "Games");
-            item("eFootball", "Sports • Official listing", "⚽", "Games");
-            item("Minecraft", "Adventure • Official listing", "🧱", "Games");
-            item("Roblox", "Create and play • Official listing", "🟦", "Games");
-        } else {
-            banner("APPS COLLECTION", "Useful apps selected for you", "EXPLORE");
-            chips(new String[]{"All", "Tools", "Social", "Media"});
-            item("WhatsApp", "Communication • Official listing", "☎", "Apps");
-            item("Telegram", "Messaging • Official listing", "➤", "Apps");
-            item("TikTok", "Short videos • Official listing", "♪", "Apps");
-            item("CapCut", "Video editor • Official listing", "✂", "Apps");
-            item("Instagram", "Social • Official listing", "◎", "Apps");
-            item("YouTube", "Watch videos • Official listing", "▶", "Apps");
-        }
+    private void addSearchable(View v, String searchable) {
+        searchableCards.add(v);
+        searchableText.add(searchable);
     }
 
     private void chips(String[] values) {
         LinearLayout r = row();
         for (String value : values) {
-            TextView c = text(value, 11, WHITE, true);
+            TextView c = text(value, 10, WHITE, true);
             c.setGravity(Gravity.CENTER);
-            c.setBackground(shape(PANEL2, PURPLE, 18));
+            c.setBackground(shape(value.equals(activeFilter) ? PURPLE2 : PANEL2,
+                    value.equals(activeFilter) ? Color.rgb(225,130,255) : PURPLE, 18));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(34), 1);
-            p.setMargins(dp(2), dp(3), dp(2), dp(10));
+            p.setMargins(dp(2), dp(2), dp(2), dp(9));
             r.addView(c, p);
+            c.setOnClickListener(v -> {
+                activeFilter = value;
+                for (int i=0; i<r.getChildCount(); i++) {
+                    TextView child = (TextView)r.getChildAt(i);
+                    String label = child.getText().toString();
+                    child.setBackground(shape(label.equals(activeFilter) ? PURPLE2 : PANEL2,
+                            label.equals(activeFilter) ? Color.rgb(225,130,255) : PURPLE, 18));
+                }
+                if (searchBox != null) filterVisible(searchBox.getText().toString());
+                else filterVisible("");
+            });
         }
         body.addView(r);
     }
 
-    private void item(String title, String desc, String icon, String category) {
-        LinearLayout r = row();
-        r.setTag("catalog_item");
-        r.setContentDescription(title + " " + desc + " " + category);
-        pad(r, 10, 9, 10, 9);
-        r.setBackground(shape(PANEL, PURPLE2, 15));
-        TextView ic = text(icon, 24, WHITE, true);
-        ic.setGravity(Gravity.CENTER);
-        ic.setBackground(shape(PANEL2, 0, 12));
-        r.addView(ic, lp(48, 48));
+    private int imageId(String name) {
+        return getResources().getIdentifier(name, "drawable", getPackageName());
+    }
+
+    private void addCard(Entry e, String button) {
+        LinearLayout card = row();
+        pad(card, 9, 8, 9, 8);
+        card.setBackground(shape(PANEL, PURPLE2, 15));
+
+        int id = imageId(e.icon);
+        if (id != 0) {
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(id);
+            icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            icon.setBackground(shape(PANEL2, PURPLE, 12));
+            icon.setClipToOutline(true);
+            card.addView(icon, lp(49, 49));
+        } else {
+            TextView icon = text(e.action, 23, WHITE, true);
+            icon.setGravity(Gravity.CENTER);
+            icon.setBackground(shape(PANEL2, PURPLE, 12));
+            card.addView(icon, lp(49, 49));
+        }
+
         LinearLayout mid = column();
-        pad(mid, 10, 0, 4, 0);
-        mid.addView(text(title, 14, WHITE, true));
-        mid.addView(text(desc, 11, MUTED, false));
-        r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView btn = text(category.equals("Files") ? "Open" : "View", 11, WHITE, true);
+        pad(mid, 9, 0, 4, 0);
+        mid.addView(text(e.name, 13, WHITE, true));
+        mid.addView(text(e.desc, 10, MUTED, false));
+        card.addView(mid, new LinearLayout.LayoutParams(0, -2, 1));
+
+        TextView btn = text(button, 10, WHITE, true);
         btn.setGravity(Gravity.CENTER);
-        btn.setBackground(shape(PURPLE2, 0, 18));
-        r.addView(btn, lp(58, 34));
+        btn.setBackground(shape(PURPLE2, PURPLE, 17));
+        card.addView(btn, lp(button.length() > 7 ? 76 : 62, 34));
+
         LinearLayout.LayoutParams p = lp(-1, -2);
-        p.bottomMargin = dp(8);
-        body.addView(r, p);
-        r.setOnClickListener(v -> {
-            if (category.equals("Games") || category.equals("Apps")) {
-                String q = Uri.encode(title);
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW,
+        p.bottomMargin = dp(7);
+        body.addView(card, p);
+        addSearchable(card, e.name + " " + e.desc + " " + e.category + " filter:" + e.filter);
+        View.OnClickListener listener = v -> handleEntry(e);
+        card.setOnClickListener(listener);
+        btn.setOnClickListener(listener);
+    }
+
+    private void handleEntry(Entry e) {
+        if (e.category.equals("Games") || e.category.equals("Apps")) {
+            try {
+                String q = Uri.encode(e.name);
+                startActivity(new Intent(Intent.ACTION_VIEW,
                         Uri.parse("https://play.google.com/store/search?q=" + q + "&c=apps")));
-                } catch (Exception ignored) { }
-            } else if (category.equals("Education")) {
-                showPage("Education");
-            } else if (category.equals("Admin Panel")) {
-                showPage("Admin Panel");
-            } else {
-                Toast.makeText(this, title + " — কনটেন্ট সার্ভার যুক্ত হলে পাওয়া যাবে", Toast.LENGTH_SHORT).show();
+            } catch (Exception ex) {
+                Toast.makeText(this, "Play Store link খুলতে পারেনি", Toast.LENGTH_SHORT).show();
             }
-        });
+        } else if (e.category.equals("Education")) {
+            Toast.makeText(this, "এই শিক্ষা কনটেন্ট সার্ভারে যোগ হলে খুলবে", Toast.LENGTH_SHORT).show();
+        } else if (e.category.equals("Files")) {
+            Toast.makeText(this, "ফাইল আপলোড/ডাউনলোড সার্ভার এখনো যুক্ত হয়নি", Toast.LENGTH_SHORT).show();
+        } else if (e.category.equals("Online")) {
+            openOnline(e.name);
+        } else if (e.category.equals("VIP Zone")) {
+            Toast.makeText(this, "VIP সদস্যতা Backend যুক্ত হলে চালু হবে", Toast.LENGTH_SHORT).show();
+        } else if (e.category.equals("Profile")) {
+            if (e.name.contains("Google")) showPage("Login");
+            else Toast.makeText(this, e.name + " অ্যাকাউন্ট সেটআপের পর চালু হবে", Toast.LENGTH_SHORT).show();
+        } else if (e.category.equals("Admin Panel")) {
+            Toast.makeText(this, "Owner verification ও Backend যুক্ত হলে চালু হবে", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openOnline(String name) {
+        String url = "https://www.google.com";
+        if (name.contains("YouTube")) url = "https://www.youtube.com";
+        else if (name.contains("Translate")) url = "https://translate.google.com";
+        else if (name.contains("PDF")) url = "https://www.ilovepdf.com";
+        else if (name.contains("Image")) url = "https://www.canva.com";
+        else if (name.contains("Browser")) url = "https://www.google.com";
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (Exception e) { Toast.makeText(this, "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void buildHome() {
+        addImageBanner(imageId("home_banner_reference"), 155);
+        addSearch("Search anything...");
+        String[] names = {"Games", "Apps", "Files", "Education", "Online", "VIP Zone"};
+        String[] icons = {"🎮", "▣", "📁", "🎓", "◎", "◆"};
+        for (int i=0; i<names.length; i+=3) {
+            LinearLayout r = row();
+            for (int j=i; j<Math.min(i+3, names.length); j++) {
+                final String page = names[j];
+                LinearLayout tile = column();
+                tile.setGravity(Gravity.CENTER);
+                pad(tile, 4, 10, 4, 10);
+                tile.setBackground(shape(PANEL, PURPLE, 15));
+                TextView ic = text(icons[j], 25, WHITE, true);
+                ic.setGravity(Gravity.CENTER);
+                tile.addView(ic);
+                TextView label = text(page.equals("VIP Zone") ? "VIP" : page, 11, WHITE, true);
+                label.setGravity(Gravity.CENTER);
+                tile.addView(label);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(77), 1);
+                p.setMargins(dp(3), dp(3), dp(3), dp(3));
+                r.addView(tile, p);
+                tile.setOnClickListener(v -> showPage(page));
+            }
+            body.addView(r);
+        }
+        banner("Join Our Channel", "Get latest updates from OVI X", "TELEGRAM",
+                () -> openUrl("https://t.me/"));
+        section("Popular Now", "See All", () -> showPage("Games"));
+        addCard(new Entry("Free Fire", "Battle in Style", "game_free_fire", "Games", "Action", ""), "View");
+        addCard(new Entry("PUBG Mobile", "Fight for Glory", "game_pubg_mobile", "Games", "Action", ""), "View");
+        addCard(new Entry("CapCut", "Video Editor", "app_capcut", "Apps", "Tools", ""), "View");
+        section("Owner Social Links", "", null);
+        socialRow();
+        banner("Owner Admin Panel", "Manage OVI X content and updates", "OPEN PANEL",
+                () -> showPage("Admin Panel"));
+    }
+
+    private void buildCatalog(String type) {
+        boolean games = type.equals("Games");
+        addSearch(games ? "Search games..." : "Search apps...");
+        banner(games ? "GAMES ZONE" : "APPS COLLECTION",
+                games ? "Discover your favourite games" : "Useful apps selected for you",
+                "EXPLORE", null);
+
+        if (games) {
+            chips(new String[]{"All", "Action", "Racing", "Adventure", "Sports"});
+            addCard(new Entry("Free Fire", "Battle in Style", "game_free_fire", type, "Action", ""), "Download");
+            addCard(new Entry("PUBG Mobile", "Fight for Glory", "game_pubg_mobile", type, "Action", ""), "Download");
+            addCard(new Entry("Call of Duty", "Ultimate Edition", "game_call_of_duty", type, "Action", ""), "Download");
+            addCard(new Entry("eFootball", "Play the Game", "game_efootball", type, "Sports", ""), "Download");
+            addCard(new Entry("Minecraft", "Build & Explore", "game_minecraft", type, "Adventure", ""), "Download");
+            addCard(new Entry("Roblox", "Join the Fun", "game_roblox", type, "Adventure", ""), "Download");
+            addCard(new Entry("Asphalt 9", "High speed racing", "", type, "Racing", "🏎"), "Download");
+            addCard(new Entry("Subway Surfers", "Endless running", "", type, "Adventure", "🏃"), "Download");
+            addCard(new Entry("Hill Climb Racing", "Drive and race", "", type, "Racing", "🚗"), "Download");
+        } else {
+            chips(new String[]{"All", "Tools", "Social", "Entertainment"});
+            addCard(new Entry("WhatsApp", "Fast & Secure", "app_whatsapp", type, "Social", ""), "Download");
+            addCard(new Entry("Telegram", "Super Fast", "app_telegram", type, "Social", ""), "Download");
+            addCard(new Entry("TikTok", "Short Videos", "app_tiktok", type, "Entertainment", ""), "Download");
+            addCard(new Entry("CapCut", "Video Editor", "app_capcut", type, "Tools", ""), "Download");
+            addCard(new Entry("Instagram", "Share Moment", "app_instagram", type, "Social", ""), "Download");
+            addCard(new Entry("YouTube", "Watch Videos", "app_youtube", type, "Entertainment", ""), "Download");
+            addCard(new Entry("Google", "Search & More", "", type, "Tools", "G"), "Download");
+            addCard(new Entry("Google Maps", "Maps & Navigation", "", type, "Tools", "📍"), "Download");
+            addCard(new Entry("Gmail", "Email service", "", type, "Tools", "✉"), "Download");
+        }
+        banner(games ? "More Games Coming Soon..." : "Top Apps For You",
+                "New content will appear when published by OVI X", "DISCOVER", null);
     }
 
     private void buildFiles() {
         addSearch("Search files...");
-        banner("MY FILE LIBRARY", "Browse documents and media shared by OVI X", "BROWSE");
         chips(new String[]{"All", "PDF", "ZIP", "APK"});
-        item("PDF Files", "Study and documents", "📕", "Files");
-        item("ZIP Archive", "Compressed files", "🗜", "Files");
-        item("APK Files", "Android application packages", "📦", "Files");
-        item("Images", "Photo collection", "🖼", "Files");
-        item("Videos", "Watch and enjoy", "🎬", "Files");
-        item("Music", "Audio collection", "♫", "Files");
-        item("Recent Files", "Your recently added content", "🕘", "Files");
+        addCard(new Entry("PDF Files", "Study & More • Files", "", "Files", "PDF", "📕"), "↓");
+        addCard(new Entry("ZIP Archive", "Compressed files", "", "Files", "ZIP", "🗜"), "↓");
+        addCard(new Entry("APK Files", "Apps & Games", "", "Files", "APK", "📦"), "↓");
+        addCard(new Entry("Images", "Photo Gallery", "", "Files", "All", "🖼"), "↓");
+        addCard(new Entry("Videos", "Watch & Enjoy", "", "Files", "All", "🎬"), "↓");
+        addCard(new Entry("Music", "Listen Now", "", "Files", "All", "♫"), "↓");
+        banner("Manage Your Files Easily", "Your shared files will appear here", "BROWSE", null);
     }
 
     private void buildEducation() {
-        addSearch("Search study materials...");
-        banner("STUDY SMART", "Learn • Prepare • Achieve", "LEARN MORE");
-        item("Admission Guide", "University and college information", "🎓", "Education");
-        item("Books", "PDF books and learning resources", "📚", "Education");
-        item("Class Notes", "Study notes and summaries", "📝", "Education");
-        item("Question Papers", "Exam practice resources", "📄", "Education");
-        item("Study Tips", "Learning guides", "💡", "Education");
+        addSearch("Search study...");
+        addCard(new Entry("Admission Guide", "University Info", "", "Education", "All", "🎓"), "›");
+        addCard(new Entry("Books", "PDF Books", "", "Education", "All", "📕"), "›");
+        addCard(new Entry("Class Notes", "Study Notes", "", "Education", "All", "📝"), "›");
+        addCard(new Entry("Question Papers", "Exam Papers", "", "Education", "All", "📄"), "›");
+        addCard(new Entry("Study Tips", "Be Successful", "", "Education", "All", "💡"), "›");
+        banner("Learn More • Grow More", "Study resources from OVI X", "LEARN MORE", null);
     }
 
     private void buildOnline() {
         addSearch("Search online tools...");
-        banner("ONLINE ZONE", "Useful websites and tools in one place", "EXPLORE");
-        item("Browser", "Open websites on the internet", "◎", "Online");
-        item("YouTube", "Video platform", "▶", "Online");
-        item("Google Search", "Search the web", "G", "Online");
-        item("Translate", "Language tools", "文", "Online");
-        item("PDF Tools", "Online document tools", "📄", "Online");
-        item("Image Tools", "Image utilities", "🖼", "Online");
+        addCard(new Entry("Browser", "Fast Browsing", "", "Online", "All", "◎"), "›");
+        addCard(new Entry("YouTube", "Watch Videos", "", "Online", "All", "▶"), "›");
+        addCard(new Entry("Google", "Search & More", "", "Online", "All", "G"), "›");
+        addCard(new Entry("Translate", "Language Tool", "", "Online", "All", "文"), "›");
+        addCard(new Entry("Converter", "File Converter", "", "Online", "All", "◉"), "›");
+        addCard(new Entry("Tools", "Useful Tools", "", "Online", "All", "⚒"), "›");
+        banner("Online Tools • All in One", "Useful websites in one place", "OPEN TOOLS", null);
     }
 
     private void buildVip() {
-        banner("OVI X VIP ZONE", "Exclusive resources and premium content", "VIP ACCESS");
-        item("Exclusive Content", "Members-only resources", "◆", "VIP Zone");
-        item("Premium Files", "Special downloadable resources", "📁", "VIP Zone");
-        item("Premium Games", "Curated game listings", "🎮", "VIP Zone");
-        item("Special Support", "Owner support information", "✉", "VIP Zone");
-        TextView note = text("VIP access will be enabled after secure account and membership setup.", 12, MUTED, false);
-        body.addView(note);
+        addImageBanner(imageId("vip_banner_reference"), 170);
+        String[] perks = {"Exclusive Content", "No Ads", "Premium Files", "Special Support"};
+        for (String s : perks) {
+            LinearLayout r = row();
+            TextView check = text("●", 18, Color.YELLOW, true);
+            r.addView(check, lp(30, 38));
+            r.addView(text(s, 14, WHITE, true));
+            body.addView(r);
+        }
+        banner("Go VIP Now", "VIP membership will be enabled after secure setup", "VIP ACCESS",
+                () -> Toast.makeText(this, "VIP membership is not connected yet", Toast.LENGTH_SHORT).show());
     }
 
     private void buildProfile() {
-        banner("OVI X USER", "Your account and personal library", "EDIT PROFILE");
-        item("My Downloads", "Downloaded content", "⬇", "Profile");
-        item("Saved Files", "Your saved resources", "♡", "Profile");
-        item("History", "Recently viewed items", "◷", "Profile");
-        item("Google Account", "Google sign-in setup required", "G", "Profile");
-        item("Settings", "App preferences", "⚙", "Profile");
-        item("About OVI X", "Version and information", "ⓘ", "Profile");
-        item("Help & Support", "Contact the owner", "✉", "Profile");
-        section("Follow Our Owner", "");
-        socialRow();
+        LinearLayout avatarBox = column();
+        avatarBox.setGravity(Gravity.CENTER);
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(imageId("profile_avatar_reference"));
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setBackground(shape(PANEL2, PURPLE, 70));
+        avatar.setClipToOutline(true);
+        avatarBox.addView(avatar, lp(112, 112));
+        TextView name = text("OVI X User  VIP", 16, WHITE, true);
+        name.setGravity(Gravity.CENTER);
+        avatarBox.addView(name);
+        TextView id = text("ID: Guest Account", 11, MUTED, false);
+        id.setGravity(Gravity.CENTER);
+        avatarBox.addView(id);
+        body.addView(avatarBox);
+        space(12);
+        addCard(new Entry("My Downloads", "Downloaded content", "", "Profile", "All", "⬇"), "›");
+        addCard(new Entry("Saved Files", "Your saved resources", "", "Profile", "All", "♡"), "›");
+        addCard(new Entry("History", "Recently viewed", "", "Profile", "All", "◷"), "›");
+        addCard(new Entry("Google Account", "Sign in to your account", "", "Profile", "All", "G"), "›");
+        addCard(new Entry("Settings", "App preferences", "", "Profile", "All", "⚙"), "›");
+        addCard(new Entry("About App", "Version and information", "", "Profile", "All", "ⓘ"), "›");
+        addCard(new Entry("Contact Us", "Help and support", "", "Profile", "All", "✉"), "›");
+        banner("Login / Register", "Sign in to access your account", "LOGIN",
+                () -> showPage("Login"));
     }
 
     private void buildAdmin() {
-        banner("OWNER ACCESS ONLY", "Admin features will be connected to verified owner login.", "OWNER PANEL");
-        item("Add Content", "Publish new app, game, file or post", "+", "Admin Panel");
-        item("Manage Files", "Edit and remove uploaded content", "📁", "Admin Panel");
-        item("View Users", "User management after backend setup", "♙", "Admin Panel");
-        item("Send Notice", "Announcements after backend setup", "✉", "Admin Panel");
-        item("Bot Settings", "Telegram integration setup required", "⚙", "Admin Panel");
-        TextView warning = text("This is a visual admin preview. Owner authentication and server actions are not active yet.", 12, MUTED, false);
-        body.addView(warning);
+        banner("OWNER ACCESS ONLY", "No unauthorized access • OVI X System", "OWNER LOGIN",
+                () -> showPage("Login"));
+        String[][] actions = {
+            {"＋", "Add Content"}, {"📁", "Manage Files"},
+            {"♙", "View Users"}, {"✉", "Send Notice"},
+            {"⚙", "Bot Settings"}, {"▥", "Statistics"}
+        };
+        for (int i=0; i<actions.length; i+=2) {
+            LinearLayout r = row();
+            for (int j=i; j<Math.min(i+2, actions.length); j++) {
+                LinearLayout tile = column();
+                tile.setGravity(Gravity.CENTER);
+                pad(tile, 6, 14, 6, 14);
+                tile.setBackground(shape(PANEL, PURPLE, 16));
+                TextView ic = text(actions[j][0], 24, WHITE, true);
+                ic.setGravity(Gravity.CENTER);
+                tile.addView(ic);
+                TextView label = text(actions[j][1], 12, WHITE, true);
+                label.setGravity(Gravity.CENTER);
+                tile.addView(label);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(88), 1);
+                p.setMargins(dp(4), dp(4), dp(4), dp(4));
+                r.addView(tile, p);
+                tile.setOnClickListener(v -> Toast.makeText(this,
+                        "নিরাপদ Owner Login ও Backend যুক্ত হলে এই ফিচার চালু হবে",
+                        Toast.LENGTH_SHORT).show());
+            }
+            body.addView(r);
+        }
+        TextView footer = text("OVI X System", 11, MUTED, false);
+        footer.setGravity(Gravity.CENTER);
+        body.addView(footer);
+    }
+
+    private void buildLogin() {
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        space(35);
+        TextView logo = text("OVI X APP", 30, WHITE, true);
+        logo.setGravity(Gravity.CENTER);
+        body.addView(logo);
+        TextView welcome = text("Welcome Back!", 19, WHITE, true);
+        welcome.setGravity(Gravity.CENTER);
+        body.addView(welcome);
+        TextView sub = text("Login with Google to continue", 12, MUTED, false);
+        sub.setGravity(Gravity.CENTER);
+        body.addView(sub);
+        space(25);
+        banner("Continue with Google", "Google authentication needs secure backend setup", "GOOGLE LOGIN",
+                () -> Toast.makeText(this, "Google Sign-In এখনো সংযুক্ত হয়নি", Toast.LENGTH_SHORT).show());
+        banner("Guest Access", "Continue without signing in", "CONTINUE",
+                () -> showPage("Home"));
+        TextView foot = text("Powered by OVI X", 11, MUTED, false);
+        foot.setGravity(Gravity.CENTER);
+        body.addView(foot);
     }
 
     private void socialRow() {
         LinearLayout r = row();
         String[] names = {"WhatsApp", "Telegram", "TikTok"};
         String[] icons = {"◉", "➤", "♪"};
-        for (int i = 0; i < names.length; i++) {
+        for (int i=0; i<names.length; i++) {
             final String name = names[i];
             LinearLayout c = column();
             c.setGravity(Gravity.CENTER);
-            TextView circle = text(icons[i], 22, WHITE, true);
-            circle.setGravity(Gravity.CENTER);
-            circle.setBackground(shape(i == 0 ? Color.rgb(20,150,80) :
-                i == 1 ? Color.rgb(20,130,210) : Color.BLACK, PURPLE, 50));
-            c.addView(circle, lp(48, 48));
-            TextView label = text(name, 11, WHITE, true);
+            TextView ic = text(icons[i], 22, WHITE, true);
+            ic.setGravity(Gravity.CENTER);
+            ic.setBackground(shape(PURPLE2, PURPLE, 40));
+            c.addView(ic, lp(45, 45));
+            TextView label = text(name, 10, WHITE, true);
             label.setGravity(Gravity.CENTER);
             c.addView(label);
             r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
-            c.setOnClickListener(v -> Toast.makeText(this, name + " link যোগ করা হয়নি", Toast.LENGTH_SHORT).show());
+            c.setOnClickListener(v -> Toast.makeText(this, name + " link এখনো সেট করা হয়নি", Toast.LENGTH_SHORT).show());
         }
         body.addView(r);
+    }
+
+    private void openUrl(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (Exception e) { Toast.makeText(this, "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
     }
 
     private void buildBottom() {
         bottom = row();
         bottom.setBackground(shape(PANEL, PURPLE2, 18));
-        pad(bottom, 4, 7, 4, 7);
+        pad(bottom, 3, 5, 3, 5);
         String[] pages = {"Home", "Games", "VIP Zone", "Profile"};
-        String[] icons = {"⌂", "🎮", "♛", "♙"};
-        for (int i = 0; i < pages.length; i++) {
-            final String p = pages[i];
+        String[] icons = {"⌂", "🎮", "◆", "♙"};
+        for (int i=0; i<pages.length; i++) {
+            final String page = pages[i];
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
-            TextView ic = text(icons[i], 19, currentPage.equals(p) ? Color.rgb(220,130,255) : MUTED, true);
+            int color = currentPage.equals(page) ? Color.rgb(225,130,255) : MUTED;
+            TextView ic = text(icons[i], 19, color, true);
             ic.setGravity(Gravity.CENTER);
             item.addView(ic);
-            TextView label = text(p.equals("VIP Zone") ? "VIP" : p, 10,
-                currentPage.equals(p) ? WHITE : MUTED, true);
+            TextView label = text(page.equals("VIP Zone") ? "VIP" : page, 9, color, true);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
             bottom.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
-            item.setOnClickListener(v -> showPage(p));
+            item.setOnClickListener(v -> showPage(page));
         }
-        LinearLayout.LayoutParams p = lp(-1, 58);
-        p.setMargins(dp(12), dp(5), dp(12), dp(8));
+        LinearLayout.LayoutParams p = lp(-1, 56);
+        p.setMargins(dp(10), dp(4), dp(10), dp(7));
         root.addView(bottom, p);
     }
 }

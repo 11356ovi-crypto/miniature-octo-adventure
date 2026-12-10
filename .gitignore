@@ -2,3 +2,11 @@
 build/
 local.properties
 *.iml
+
+# Firebase configuration
+app/google-services.json
+
+# Local backups and logs
+*.backup
+MainActivity_backup.java
+build.log
