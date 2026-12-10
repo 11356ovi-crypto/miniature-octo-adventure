@@ -26,31 +26,6 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Create Firebase config
-        env:
-          FIREBASE_CONFIG_B64: ${{ secrets.FIREBASE_CONFIG }}
-        run: |
-          test -n "$FIREBASE_CONFIG_B64"
-          python - <<'PY'
-          import base64, json, os, pathlib
-          value = os.environ["FIREBASE_CONFIG_B64"].strip().lstrip("\\ufeff")
-          try:
-              json.loads(value)
-              data = value
-              source = "raw JSON"
-          except json.JSONDecodeError:
-              try:
-                  decoded = base64.b64decode(value, validate=True).decode("utf-8-sig")
-                  json.loads(decoded)
-                  data = decoded
-                  source = "Base64 JSON"
-              except Exception as exc:
-                  raise SystemExit("FIREBASE_CONFIG must contain valid raw JSON or Base64-encoded UTF-8 JSON.") from exc
-          pathlib.Path("app/google-services.json").write_text(data, encoding="utf-8")
-          print("Firebase config loaded from:", source)
-          PY
-          python -m json.tool app/google-services.json > /dev/null
-
       - name: Configure Owner UID
         env:
           OWNER_UID: ${{ secrets.OWNER_UID }}
