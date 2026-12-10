@@ -890,9 +890,11 @@ public class MainActivity extends Activity {
         banner("OWNER ACCESS VERIFIED", "OVI X Management • Secure Firestore", "REFRESH",
                 () -> showPage("Admin Panel"));
         String[][] actions = {
-            {"＋", "Add Content"}, {"📁", "Manage Files"},
+            {"＋", "Add Content"}, {"▤", "Manage Content"},
+            {"📁", "Add File"}, {"▣", "Manage Files"},
             {"♙", "View Users"}, {"✉", "Send Notice"},
-            {"⚙", "Bot Settings"}, {"▥", "Statistics"}
+            {"▧", "Manage Notices"}, {"⚙", "Bot Settings"},
+            {"▥", "Statistics"}
         };
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
@@ -936,7 +938,13 @@ public class MainActivity extends Activity {
     }
 
     private void openAdminAction(String action) {
-        if (action.equals("Add Content")) {
+        if (action.equals("Manage Content")) {
+            manageCollection("content", "Manage Content");
+        } else if (action.equals("Manage Files")) {
+            manageCollection("files", "Manage Files");
+        } else if (action.equals("Manage Notices")) {
+            manageCollection("notices", "Manage Notices");
+        } else if (action.equals("Add Content")) {
             EditText title = adminField("Content title", false);
             EditText description = adminField("Short description", true);
             EditText category = adminField("Category (Games / Apps / Education)", false);
@@ -967,7 +975,7 @@ public class MainActivity extends Activity {
                         .addOnSuccessListener(ref -> Toast.makeText(this,"Content যোগ হয়েছে",Toast.LENGTH_SHORT).show())
                         .addOnFailureListener(e -> adminError(e));
                 }).show();
-        } else if (action.equals("Manage Files")) {
+        } else if (action.equals("Add File")) {
             EditText title=adminField("File title",false);
             EditText type=adminField("Type (PDF / ZIP / APK / Image / Video)",false);
             EditText description=adminField("Description",true);
@@ -1051,6 +1059,86 @@ public class MainActivity extends Activity {
                 }).addOnFailureListener(e->adminError(e));
             }
         }
+    }
+
+    private void manageCollection(String collection, String heading) {
+        FirebaseFirestore.getInstance().collection(collection)
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(100).get()
+            .addOnSuccessListener(snapshot -> {
+                if(snapshot.isEmpty()) {
+                    new android.app.AlertDialog.Builder(this).setTitle(heading)
+                        .setMessage("এখনো কোনো তথ্য যোগ করা হয়নি।")
+                        .setPositiveButton("OK",null).show();
+                    return;
+                }
+                java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs =
+                    new java.util.ArrayList<>(snapshot.getDocuments());
+                String[] labels=new String[docs.size()];
+                for(int i=0;i<docs.size();i++) {
+                    String name=docs.get(i).getString("title");
+                    labels[i]=(name==null || name.isEmpty()?"Untitled":name);
+                }
+                new android.app.AlertDialog.Builder(this).setTitle(heading)
+                    .setItems(labels,(dialog,which)->editManagedDocument(collection,docs.get(which)))
+                    .setNegativeButton("Close",null).show();
+            }).addOnFailureListener(this::adminError);
+    }
+
+    private void editManagedDocument(String collection,
+            com.google.firebase.firestore.DocumentSnapshot doc) {
+        EditText title=adminField("Title",false);
+        EditText description=adminField("Description / Message",true);
+        EditText type=adminField(collection.equals("content")?"Category":"Type",false);
+        EditText url=adminField(collection.equals("files")?"HTTPS download URL":"Optional HTTPS URL",false);
+        EditText image=adminField("Optional cover image HTTPS URL",false);
+        title.setText(doc.getString("title"));
+        description.setText(collection.equals("notices")?doc.getString("message"):doc.getString("description"));
+        type.setText(collection.equals("content")?doc.getString("category"):doc.getString("type"));
+        url.setText(collection.equals("files")?doc.getString("downloadUrl"):doc.getString("url"));
+        image.setText(doc.getString("imageUrl"));
+        LinearLayout form=column();
+        form.addView(title); form.addView(description);
+        if(!collection.equals("notices")) { form.addView(type); form.addView(url); }
+        if(collection.equals("content")) form.addView(image);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
+            .setTitle("Edit "+(doc.getString("title")==null?"Item":doc.getString("title")))
+            .setView(form)
+            .setNegativeButton("Close",null)
+            .setNeutralButton("Delete",(d,w)->new android.app.AlertDialog.Builder(this)
+                .setTitle("Delete permanently?")
+                .setMessage("এই তথ্যটি মুছে ফেললে আর ফিরিয়ে আনা যাবে না।")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Delete",(dd,ww)->doc.getReference().delete()
+                    .addOnSuccessListener(x->Toast.makeText(this,"মুছে ফেলা হয়েছে",Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(this::adminError)).show())
+            .setPositiveButton("Save",(d,w)->{
+                String t=title.getText().toString().trim();
+                String u=url.getText().toString().trim();
+                String im=image.getText().toString().trim();
+                if(t.isEmpty() || (collection.equals("files") && !u.startsWith("https://")) ||
+                    (!u.isEmpty() && !u.startsWith("https://")) ||
+                    (!im.isEmpty() && !im.startsWith("https://"))) {
+                    Toast.makeText(this,"Title এবং সঠিক HTTPS link দাও",Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Map<String,Object> update=new HashMap<>();
+                update.put("title",t);
+                if(collection.equals("notices")) update.put("message",description.getText().toString().trim());
+                else update.put("description",description.getText().toString().trim());
+                if(collection.equals("content")) {
+                    update.put("category",type.getText().toString().trim());
+                    update.put("url",u); update.put("imageUrl",im);
+                } else if(collection.equals("files")) {
+                    update.put("type",type.getText().toString().trim());
+                    update.put("downloadUrl",u);
+                }
+                update.put("updatedAt",System.currentTimeMillis());
+                doc.getReference().update(update)
+                    .addOnSuccessListener(x->Toast.makeText(this,"পরিবর্তন সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(this::adminError);
+            }).create();
+        dialog.show();
     }
 
     private void adminError(Exception error) {
