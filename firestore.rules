@@ -1,33 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner() {
+      let adminPath = /databases/$(database)/documents/admins/$(request.auth.uid);
+      return signedIn() &&
+        exists(adminPath) &&
+        get(adminPath).data.enabled == true;
+    }
+
     match /users/{userId} {
-      allow read: if request.auth != null
-                  && request.auth.uid == userId;
-
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.keys().hasOnly([
-                      'displayName', 'email', 'photoUrl',
-                      'createdAt', 'updatedAt'
-                    ]);
-
-      allow update: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.diff(resource.data)
-                       .affectedKeys().hasOnly([
-                         'displayName', 'photoUrl', 'updatedAt', 'email'
-                       ]);
+      allow read: if signedIn() && (request.auth.uid == userId || isOwner());
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if isOwner() ||
+        (signedIn() && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'photoUrl', 'updatedAt', 'email']));
+      allow delete: if isOwner();
     }
 
-    match /notices/{noticeId} {
-      allow read: if request.auth != null;
-      allow write: if false;
+    match /content/{document=**} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+    match /files/{document=**} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+    match /notices/{document=**} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+    match /settings/{document=**} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+    match /admins/{adminId} {
+      allow read, write: if false;
     }
 
-    match /content/{contentId} {
-      allow read: if request.auth != null;
-      allow write: if false;
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

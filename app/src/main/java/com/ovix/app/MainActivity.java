@@ -130,7 +130,21 @@ public class MainActivity extends Activity {
         body.addView(v, lp(1, h));
     }
 
+    private boolean isOwnerAccount() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return user != null
+                && !user.isAnonymous()
+                && !BuildConfig.OWNER_UID.isEmpty()
+                && BuildConfig.OWNER_UID.equals(user.getUid());
+    }
+
     private void showPage(String page) {
+        if ("Admin Panel".equals(page) && !isOwnerAccount()) {
+            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+            Toast.makeText(this, "Owner access required", Toast.LENGTH_SHORT).show();
+            showPage(user == null || user.isAnonymous() ? "Login" : "Home");
+            return;
+        }
         currentPage = page;
         activeFilter = "All";
         searchableCards.clear();
@@ -154,10 +168,12 @@ public class MainActivity extends Activity {
             titleBox.addView(title);
             if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
             header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView action = text(page.equals("Home") ? "♧" : "⋯", 23, WHITE, true);
-            action.setGravity(Gravity.CENTER);
-            header.addView(action, lp(40, 44));
-            action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : "Home"));
+            if (!page.equals("Home") || isOwnerAccount()) {
+                TextView action = text(page.equals("Home") ? "♧" : "⋯", 23, WHITE, true);
+                action.setGravity(Gravity.CENTER);
+                header.addView(action, lp(40, 44));
+                action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : "Home"));
+            }
             root.addView(header);
         }
 
@@ -860,6 +876,11 @@ public class MainActivity extends Activity {
     }
 
     private void buildAdmin() {
+        if (!isOwnerAccount()) {
+            Toast.makeText(this, "Owner access required", Toast.LENGTH_SHORT).show();
+            showPage("Home");
+            return;
+        }
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null || user.isAnonymous()) {
             banner("OWNER LOGIN REQUIRED", "Admin Panel ব্যবহার করতে Google Login করো", "LOGIN",

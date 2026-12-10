@@ -34,26 +34,17 @@ jobs:
           printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > app/google-services.json
           python -m json.tool app/google-services.json > /dev/null
 
-      - name: Restore signing keystore
+      - name: Configure Owner UID
         env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          OWNER_UID: ${{ secrets.OWNER_UID }}
         run: |
-          test -n "$KEYSTORE_B64"
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > app/ovi-x-release.jks
-          test -s app/ovi-x-release.jks
+          test -n "$OWNER_UID"
+          printf '%s' "$OWNER_UID" > .owner_uid
 
-      - name: Build APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - name: Build Debug APK
         run: |
-          test -n "$KEYSTORE_PASSWORD"
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-
-      - name: Show APK signing SHA-1
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon signingReport
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

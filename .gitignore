@@ -14,3 +14,4 @@ build.log
 # Private signing key
 *.jks
 *.keystore
+.owner_uid

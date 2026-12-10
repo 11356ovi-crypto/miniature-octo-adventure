@@ -3,26 +3,32 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
+def ownerUid = System.getenv("OWNER_UID")
+if (ownerUid == null || ownerUid.trim().isEmpty()) {
+    def ownerFile = rootProject.file(".owner_uid")
+    if (ownerFile.exists()) ownerUid = ownerFile.text.trim()
+}
+if (ownerUid == null) ownerUid = ""
+if (ownerUid && !(ownerUid ==~ /[A-Za-z0-9_-]{10,128}/)) {
+    throw new GradleException("Invalid OWNER_UID configuration")
+}
+
 android {
     namespace 'com.ovix.app'
     compileSdk 35
 
-    signingConfigs {
-        stable {
-            storeFile file("ovi-x-release.jks")
-            storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias "ovix"
-            keyPassword System.getenv("KEYSTORE_PASSWORD")
+    buildTypes {
+        debug {
+            // Use Android's automatic debug signing.
         }
     }
 
-    buildTypes {
-        debug {
-            signingConfig signingConfigs.stable
-        }
+    buildFeatures {
+        buildConfig true
     }
 
     defaultConfig {
+        buildConfigField "String", "OWNER_UID", "\"${ownerUid}\""
         applicationId 'com.ovix.app'
         minSdk 24
         targetSdk 35
