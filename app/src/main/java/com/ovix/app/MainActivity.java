@@ -5,6 +5,13 @@ import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.animation.ValueAnimator;
+import android.view.animation.LinearInterpolator;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -107,6 +114,84 @@ public class MainActivity extends Activity {
         view.setScaleX(0.97f);
         view.setScaleY(0.97f);
         view.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+    }
+
+    // Locally animated original anime-inspired artwork; no paid API required.
+    private class AnimeHeroView extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final ValueAnimator motion;
+        private float phase;
+        AnimeHeroView() {
+            super(MainActivity.this);
+            motion = ValueAnimator.ofFloat(0f, 1f);
+            motion.setDuration(5200);
+            motion.setRepeatCount(ValueAnimator.INFINITE);
+            motion.setInterpolator(new LinearInterpolator());
+            motion.addUpdateListener(a -> { phase=(Float)a.getAnimatedValue(); invalidate(); });
+        }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            float w=getWidth(), h=getHeight();
+            p.setShader(new LinearGradient(0,0,w,h,new int[]{Color.rgb(62,18,105),Color.rgb(22,10,45),Color.rgb(7,5,20)},null,Shader.TileMode.CLAMP));
+            c.drawRoundRect(0,0,w,h,dp(22),dp(22),p); p.setShader(null);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
+            p.setColor(Color.argb(65,220,145,255));
+            for(int i=0;i<3;i++) c.drawCircle(w*.72f,h*.44f,dp(38+i*23)+(float)Math.sin(phase*6.28f+i)*dp(5),p);
+            p.setStyle(Paint.Style.FILL);
+            for(int i=0;i<10;i++) {
+                float x=((i*43f+phase*w*.16f)%w), y=(i*29f)%h+(float)Math.sin(phase*6.28f+i)*dp(5);
+                p.setColor(Color.argb(90+(i%3)*45,220,165,255)); c.drawCircle(x,y,dp(i%3==0?2:1),p);
+            }
+            c.save(); c.translate(w*.72f,h*.43f+(float)Math.sin(phase*6.28f)*dp(4));
+            float scale=Math.min(w/330f,h/170f); c.scale(scale,scale);
+            p.setColor(Color.argb(65,190,90,255)); c.drawCircle(0,0,76,p);
+            p.setColor(Color.rgb(31,15,55)); c.drawRoundRect(-49,35,49,118,26,26,p);
+            p.setShader(new LinearGradient(-35,40,35,115,Color.rgb(125,48,190),Color.rgb(22,12,48),Shader.TileMode.CLAMP));
+            c.drawRoundRect(-49,35,49,118,26,26,p); p.setShader(null);
+            p.setColor(Color.rgb(239,198,187)); c.drawOval(new RectF(-30,-48,30,30),p);
+            p.setColor(Color.rgb(29,13,48));
+            p.setStyle(Paint.Style.FILL);
+            c.drawOval(new RectF(-36,-68,35,-15),p);
+            c.drawOval(new RectF(-39,-40,-23,5),p); c.drawOval(new RectF(22,-43,39,3),p);
+            p.setColor(Color.rgb(194,126,255)); c.drawOval(new RectF(-20,-7,-8,1),p); c.drawOval(new RectF(8,-7,20,1),p);
+            p.setColor(Color.rgb(68,29,75)); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2);
+            c.drawArc(new RectF(-8,2,8,15),15,150,false,p); p.setStyle(Paint.Style.FILL);
+            c.restore();
+            p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD)); p.setTextSize(dp(19)); p.setColor(Color.WHITE);
+            c.drawText("OVI X",dp(17),dp(35),p);
+            p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(dp(10)); p.setColor(Color.rgb(225,194,255));
+            c.drawText("ANIME  •  GAMES  •  APPS",dp(18),dp(54),p);
+            p.setTypeface(Typeface.DEFAULT); p.setTextSize(dp(9)); p.setColor(Color.rgb(205,190,225));
+            c.drawText("Discover your next world",dp(18),dp(72),p);
+            p.setColor(Color.rgb(226,205,247)); c.drawRoundRect(dp(17),dp(88),dp(112),dp(119),dp(16),dp(16),p);
+            p.setColor(Color.rgb(79,27,119)); p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(dp(9));
+            c.drawText("EXPLORE  >",dp(31),dp(107),p);
+        }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if(!motion.isStarted()) motion.start(); }
+        @Override protected void onDetachedFromWindow() { motion.cancel(); super.onDetachedFromWindow(); }
+    }
+
+    private void addAnimeHero() {
+        AnimeHeroView hero=new AnimeHeroView();
+        LinearLayout.LayoutParams p=lp(-1,158);
+        p.setMargins(dp(1),dp(2),dp(1),dp(13));
+        body.addView(hero,p);
+        hero.setOnClickListener(v->{animatePress(hero);showPage("Games");});
+    }
+
+    private void addPlayStoreSearch() {
+        LinearLayout panel=column(); pad(panel,12,10,12,10);
+        panel.setBackground(gradient(18,Color.rgb(44,20,75),Color.rgb(20,11,39)));
+        panel.addView(text("GOOGLE PLAY DISCOVERY",12,WHITE,true));
+        EditText query=new EditText(this);
+        query.setSingleLine(true); query.setTextColor(WHITE); query.setHintTextColor(MUTED);
+        query.setHint("অ্যাপের নাম লিখে Play Store-এ খুঁজুন");
+        panel.addView(query,lp(-1,44));
+        TextView go=text("SEARCH PLAY STORE  >",11,WHITE,true);
+        go.setGravity(Gravity.CENTER); go.setBackground(shape(PURPLE2,0,18));
+        LinearLayout.LayoutParams bp=lp(-1,38); bp.topMargin=dp(7); panel.addView(go,bp);
+        go.setOnClickListener(v->{String q=query.getText().toString().trim();openAppSearch(q.isEmpty()?"popular apps":q);});
+        LinearLayout.LayoutParams pp=lp(-1,-2); pp.bottomMargin=dp(12); body.addView(panel,pp);
     }
 
     private TextView text(String s, int size, int color, boolean bold) {
@@ -477,8 +562,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams welcomeParams = lp(-1, 28);
         welcomeParams.leftMargin = dp(4);
         body.addView(welcome, welcomeParams);
-        banner("OVI X", "Your apps, games, files and learning space", "EXPLORE",
-                () -> showPage("Games"));
+        addAnimeHero();
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Files", "Education", "Online", "VIP Zone"};
         String[] icons = {"🎮", "▣", "📁", "🎓", "◎", "◆"};
@@ -568,6 +652,7 @@ public class MainActivity extends Activity {
         banner(games ? "GAMES" : "APPS",
                 "কনটেন্ট Owner Admin Panel থেকে প্রকাশ করা হবে", "REFRESH",
                 () -> showPage(type));
+        if (!games) addPlayStoreSearch();
         loadFirestoreEntries("content", type, 100);
     }
 
