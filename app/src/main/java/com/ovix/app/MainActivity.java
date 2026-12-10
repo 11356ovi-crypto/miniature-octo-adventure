@@ -2006,20 +2006,22 @@ public class MainActivity extends Activity {
             Color.rgb(19, 10, 36)));
         bottom.setElevation(dp(10));
         pad(bottom, 3, 5, 3, 5);
-        String[] pages = {"Home", "Games", "VIP Zone", "Profile"};
-        String[] icons = {"⌂", "🎮", "◆", "♙"};
+        String[] pages = {"Home", "Games", "Community", "Messenger", "Profile"};
+        String[] labels = {"Home", "Explore", "Community", "Inbox", "Profile"};
+        String[] icons = {"⌂", "◈", "◉", "✉", "♙"};
         for (int i=0; i<pages.length; i++) {
             final String page = pages[i];
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
-            item.setBackground(currentPage.equals(page)
+            item.setBackground(currentPage.equals(page) || (page.equals("Games") && currentPage.equals("Apps"))
                 ? shape(Color.rgb(76, 29, 112), Color.rgb(203, 118, 255), 14)
                 : shape(Color.TRANSPARENT, 0, 14));
-            int color = currentPage.equals(page) ? Color.rgb(235,190,255) : MUTED;
+            int color = currentPage.equals(page) || (page.equals("Games") && currentPage.equals("Apps"))
+                ? Color.rgb(235,190,255) : MUTED;
             TextView ic = text(icons[i], 19, color, true);
             ic.setGravity(Gravity.CENTER);
             item.addView(ic);
-            TextView label = text(page.equals("VIP Zone") ? "VIP" : page, 9, color, true);
+            TextView label = text(labels[i], 8, color, true);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
             bottom.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
