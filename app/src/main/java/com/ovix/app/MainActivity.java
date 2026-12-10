@@ -787,8 +787,8 @@ public class MainActivity extends Activity {
                     });
                     share.setOnClickListener(v->{Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,(title==null?"OVI X Reel":title)+"\n"+url);startActivity(Intent.createChooser(send,"Share Reel"));});
                     if(me!=null) FirebaseFirestore.getInstance().collection("reel_likes")
-                        .whereEqualTo("reelId",doc.getId()).whereEqualTo("userUid",me.getUid()).limit(1).get()
-                        .addOnSuccessListener(q->{if(!q.isEmpty())like.setText("♥  LIKED");});
+                        .document(doc.getId()+"_"+me.getUid()).get()
+                        .addOnSuccessListener(q->{if(q.exists())like.setText("♥  LIKED");});
                     LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(12);feed.addView(card,cp);added++;
                 }
                 if(added==0)feed.addView(text("এখনো চালানোর মতো Reels ভিডিও নেই।",11,MUTED,false));
