@@ -15,6 +15,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import java.util.ArrayList;
 import java.util.Locale;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class MainActivity extends Activity {
     private final int BG = Color.rgb(7, 4, 19);
@@ -555,8 +556,20 @@ public class MainActivity extends Activity {
         space(25);
         banner("Continue with Google", "Google authentication needs secure backend setup", "GOOGLE LOGIN",
                 () -> Toast.makeText(this, "Google Sign-In এখনো সংযুক্ত হয়নি", Toast.LENGTH_SHORT).show());
-        banner("Guest Access", "Continue without signing in", "CONTINUE",
-                () -> showPage("Home"));
+        banner("Guest Access", "Continue without signing in", "CONTINUE", () -> {
+            Toast.makeText(this, "Guest account তৈরি হচ্ছে...", Toast.LENGTH_SHORT).show();
+            FirebaseAuth.getInstance().signInAnonymously()
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        Toast.makeText(this, "Guest Login Successful!", Toast.LENGTH_SHORT).show();
+                        showPage("Home");
+                    } else {
+                        String error = task.getException() != null
+                            ? task.getException().getMessage() : "Unknown error";
+                        Toast.makeText(this, "Login হয়নি: " + error, Toast.LENGTH_LONG).show();
+                    }
+                });
+        });
         TextView foot = text("Powered by OVI X", 11, MUTED, false);
         foot.setGravity(Gravity.CENTER);
         body.addView(foot);
