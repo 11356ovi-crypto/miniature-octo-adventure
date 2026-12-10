@@ -179,6 +179,32 @@ public class MainActivity extends Activity {
         hero.setOnClickListener(v->{animatePress(hero);showPage("Games");});
     }
 
+    private void addLiveStatus() {
+        LinearLayout status = row();
+        pad(status, 12, 7, 12, 7);
+        status.setBackground(shape(Color.rgb(31, 17, 49),
+            Color.rgb(91, 47, 126), 16));
+        TextView dot = text("●", 12, Color.rgb(92, 255, 177), true);
+        dot.setGravity(Gravity.CENTER);
+        status.addView(dot, lp(22, 24));
+        ValueAnimator pulse = ValueAnimator.ofFloat(0.35f, 1f);
+        pulse.setDuration(950);
+        pulse.setRepeatMode(ValueAnimator.REVERSE);
+        pulse.setRepeatCount(ValueAnimator.INFINITE);
+        pulse.addUpdateListener(a -> dot.setAlpha((Float)a.getAnimatedValue()));
+        dot.setTag(pulse);
+        pulse.start();
+
+        TextView label = text("OVI X EXPERIENCE", 10, WHITE, true);
+        label.setLetterSpacing(0.09f);
+        status.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView state = text("LIVE UI", 9, Color.rgb(152, 255, 206), true);
+        status.addView(state);
+        LinearLayout.LayoutParams p = lp(-1, 38);
+        p.bottomMargin = dp(12);
+        body.addView(status, p);
+    }
+
     private void addPlayStoreSearch() {
         LinearLayout panel=column(); pad(panel,12,10,12,10);
         panel.setBackground(gradient(18,Color.rgb(44,20,75),Color.rgb(20,11,39)));
@@ -563,6 +589,7 @@ public class MainActivity extends Activity {
         welcomeParams.leftMargin = dp(4);
         body.addView(welcome, welcomeParams);
         addAnimeHero();
+        addLiveStatus();
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Files", "Education", "Online", "VIP Zone"};
         String[] icons = {"🎮", "▣", "📁", "🎓", "◎", "◆"};
@@ -1301,19 +1328,70 @@ public class MainActivity extends Activity {
 
     private void buildLogin() {
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        space(35);
-        TextView logo = text("OVI X APP", 30, WHITE, true);
-        logo.setGravity(Gravity.CENTER);
-        body.addView(logo);
-        TextView welcome = text("Welcome Back!", 19, WHITE, true);
+        space(12);
+
+        // Premium login artwork reuses the original locally-rendered animated hero.
+        AnimeHeroView hero = new AnimeHeroView();
+        LinearLayout.LayoutParams heroParams = lp(-1, 174);
+        heroParams.bottomMargin = dp(20);
+        body.addView(hero, heroParams);
+
+        TextView eyebrow = text("SECURE ACCOUNT ACCESS", 10,
+            Color.rgb(218, 166, 255), true);
+        eyebrow.setGravity(Gravity.CENTER);
+        eyebrow.setLetterSpacing(0.16f);
+        body.addView(eyebrow);
+
+        TextView welcome = text("Welcome to OVI X", 25, WHITE, true);
         welcome.setGravity(Gravity.CENTER);
-        body.addView(welcome);
-        TextView sub = text("Login with Google to continue", 12, MUTED, false);
+        LinearLayout.LayoutParams wp = lp(-1, 42);
+        wp.topMargin = dp(5);
+        body.addView(welcome, wp);
+
+        TextView sub = text("Your digital world, all in one place.", 12, MUTED, false);
         sub.setGravity(Gravity.CENTER);
         body.addView(sub);
-        space(25);
-        banner("Continue with Google", "Sign in securely with your Google account", "GOOGLE LOGIN", () -> startGoogleLogin());
-        banner("Guest Access", "Continue without signing in", "CONTINUE", () -> {
+        space(22);
+
+        LinearLayout loginPanel = column();
+        pad(loginPanel, 14, 15, 14, 15);
+        loginPanel.setBackground(gradient(22, Color.rgb(48, 22, 78),
+            Color.rgb(25, 12, 47), Color.rgb(17, 9, 33)));
+        loginPanel.setElevation(dp(8));
+
+        TextView googleTitle = text("Continue with Google", 17, WHITE, true);
+        loginPanel.addView(googleTitle);
+        TextView googleDesc = text("দ্রুত ও নিরাপদে Google account দিয়ে প্রবেশ করো", 11, MUTED, false);
+        LinearLayout.LayoutParams gd = lp(-1, -2);
+        gd.topMargin = dp(5);
+        loginPanel.addView(googleDesc, gd);
+
+        TextView googleButton = text("G     CONTINUE WITH GOOGLE     ›", 12, WHITE, true);
+        googleButton.setGravity(Gravity.CENTER);
+        googleButton.setBackground(gradient(18, Color.rgb(126, 42, 204),
+            Color.rgb(82, 26, 151)));
+        googleButton.setElevation(dp(4));
+        LinearLayout.LayoutParams gb = lp(-1, 49);
+        gb.topMargin = dp(16);
+        loginPanel.addView(googleButton, gb);
+        googleButton.setOnClickListener(v -> {
+            animatePress(googleButton);
+            startGoogleLogin();
+        });
+
+        TextView guestTitle = text("Or explore as a guest", 11, MUTED, true);
+        guestTitle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams gt = lp(-1, 38);
+        gt.topMargin = dp(12);
+        loginPanel.addView(guestTitle, gt);
+
+        TextView guestButton = text("CONTINUE AS GUEST", 11, WHITE, true);
+        guestButton.setGravity(Gravity.CENTER);
+        guestButton.setBackground(shape(Color.rgb(40, 24, 60),
+            Color.rgb(112, 66, 151), 18));
+        loginPanel.addView(guestButton, lp(-1, 44));
+        guestButton.setOnClickListener(v -> {
+            animatePress(guestButton);
             Toast.makeText(this, "Guest account তৈরি হচ্ছে...", Toast.LENGTH_SHORT).show();
             FirebaseAuth.getInstance().signInAnonymously()
                 .addOnCompleteListener(this, task -> {
@@ -1327,7 +1405,18 @@ public class MainActivity extends Activity {
                     }
                 });
         });
-        TextView foot = text("Powered by OVI X", 11, MUTED, false);
+
+        LinearLayout.LayoutParams panelParams = lp(-1, -2);
+        panelParams.bottomMargin = dp(16);
+        body.addView(loginPanel, panelParams);
+
+        TextView privacy = text("Your account is protected by Google Firebase Authentication",
+            10, MUTED, false);
+        privacy.setGravity(Gravity.CENTER);
+        body.addView(privacy);
+        space(12);
+        TextView foot = text("POWERED BY OVI X  •  VERSION 1.0", 10,
+            Color.rgb(177, 145, 205), true);
         foot.setGravity(Gravity.CENTER);
         body.addView(foot);
     }
