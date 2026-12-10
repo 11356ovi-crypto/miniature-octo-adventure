@@ -637,8 +637,35 @@ public class MainActivity extends Activity {
     }
 
     private void buildAdmin() {
-        banner("OWNER ACCESS ONLY", "No unauthorized access • OVI X System", "OWNER LOGIN",
-                () -> showPage("Login"));
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.isAnonymous()) {
+            banner("OWNER LOGIN REQUIRED", "Admin Panel ব্যবহার করতে Google Login করো", "LOGIN",
+                    () -> showPage("Login"));
+            return;
+        }
+
+        TextView loading = text("Owner permission যাচাই হচ্ছে...", 13, MUTED, false);
+        loading.setGravity(Gravity.CENTER);
+        body.addView(loading, lp(-1, 70));
+
+        // Firestore rules allow an owner to read the users collection.
+        // A normal signed-in user cannot perform this collection query.
+        FirebaseFirestore.getInstance().collection("users").limit(1).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!currentPage.equals("Admin Panel")) return;
+                body.removeView(loading);
+                renderAdminActions();
+            })
+            .addOnFailureListener(error -> {
+                if (!currentPage.equals("Admin Panel")) return;
+                loading.setText("⛔ Owner access পাওয়া যায়নি।\nশুধু অনুমোদিত Owner এই Panel ব্যবহার করতে পারবে।");
+                Toast.makeText(this, "Admin access denied", Toast.LENGTH_LONG).show();
+            });
+    }
+
+    private void renderAdminActions() {
+        banner("OWNER ACCESS VERIFIED", "OVI X Management • Secure Firestore", "REFRESH",
+                () -> showPage("Admin Panel"));
         String[][] actions = {
             {"＋", "Add Content"}, {"📁", "Manage Files"},
             {"♙", "View Users"}, {"✉", "Send Notice"},
@@ -647,6 +674,7 @@ public class MainActivity extends Activity {
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+2, actions.length); j++) {
+                final String action = actions[j][1];
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER);
                 pad(tile, 6, 14, 6, 14);
@@ -654,21 +682,153 @@ public class MainActivity extends Activity {
                 TextView ic = text(actions[j][0], 24, WHITE, true);
                 ic.setGravity(Gravity.CENTER);
                 tile.addView(ic);
-                TextView label = text(actions[j][1], 12, WHITE, true);
+                TextView label = text(action, 12, WHITE, true);
                 label.setGravity(Gravity.CENTER);
                 tile.addView(label);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(88), 1);
                 p.setMargins(dp(4), dp(4), dp(4), dp(4));
                 r.addView(tile, p);
-                tile.setOnClickListener(v -> Toast.makeText(this,
-                        "নিরাপদ Owner Login ও Backend যুক্ত হলে এই ফিচার চালু হবে",
-                        Toast.LENGTH_SHORT).show());
+                tile.setOnClickListener(v -> openAdminAction(action));
             }
             body.addView(r);
         }
-        TextView footer = text("OVI X System", 11, MUTED, false);
+        TextView footer = text("Owner-only • Changes are protected by Firestore Rules", 10, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         body.addView(footer);
+    }
+
+    private EditText adminField(String hint, boolean multiline) {
+        EditText field = new EditText(this);
+        field.setHint(hint);
+        field.setTextColor(WHITE);
+        field.setHintTextColor(MUTED);
+        field.setTextSize(14);
+        if (multiline) {
+            field.setMinLines(2);
+            field.setGravity(Gravity.TOP);
+        } else {
+            field.setSingleLine(true);
+        }
+        return field;
+    }
+
+    private void openAdminAction(String action) {
+        if (action.equals("Add Content")) {
+            EditText title = adminField("Content title", false);
+            EditText description = adminField("Short description", true);
+            EditText category = adminField("Category (Games / Apps / Education)", false);
+            EditText url = adminField("Optional HTTPS link", false);
+            LinearLayout form = column();
+            form.addView(title); form.addView(description);
+            form.addView(category); form.addView(url);
+            new android.app.AlertDialog.Builder(this).setTitle("Add OVI X Content")
+                .setView(form).setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> {
+                    String t=title.getText().toString().trim();
+                    String link=url.getText().toString().trim();
+                    if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://"))) {
+                        Toast.makeText(this, "Title দাও; link হলে HTTPS হতে হবে", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Map<String,Object> data=new HashMap<>();
+                    data.put("title",t);
+                    data.put("description",description.getText().toString().trim());
+                    data.put("category",category.getText().toString().trim());
+                    data.put("url",link);
+                    data.put("createdAt",System.currentTimeMillis());
+                    FirebaseFirestore.getInstance().collection("content").add(data)
+                        .addOnSuccessListener(ref -> Toast.makeText(this,"Content যোগ হয়েছে",Toast.LENGTH_SHORT).show())
+                        .addOnFailureListener(e -> adminError(e));
+                }).show();
+        } else if (action.equals("Manage Files")) {
+            EditText title=adminField("File title",false);
+            EditText type=adminField("Type (PDF / ZIP / APK / Image / Video)",false);
+            EditText description=adminField("Description",true);
+            EditText link=adminField("Public HTTPS download link",false);
+            LinearLayout form=column();
+            form.addView(title); form.addView(type); form.addView(description); form.addView(link);
+            new android.app.AlertDialog.Builder(this).setTitle("Add File Link")
+                .setMessage("ফাইলটি GitHub Releases বা অন্য public HTTPS link-এ থাকতে হবে। এখানে ফাইল upload হয় না।")
+                .setView(form).setNegativeButton("Cancel",null)
+                .setPositiveButton("Save",(d,w)->{
+                    String t=title.getText().toString().trim(), u=link.getText().toString().trim();
+                    if(t.isEmpty() || !u.startsWith("https://")) {
+                        Toast.makeText(this,"Title এবং HTTPS link প্রয়োজন",Toast.LENGTH_LONG).show(); return;
+                    }
+                    Map<String,Object> data=new HashMap<>();
+                    data.put("title",t); data.put("type",type.getText().toString().trim());
+                    data.put("description",description.getText().toString().trim());
+                    data.put("downloadUrl",u); data.put("createdAt",System.currentTimeMillis());
+                    FirebaseFirestore.getInstance().collection("files").add(data)
+                        .addOnSuccessListener(ref->Toast.makeText(this,"File link যোগ হয়েছে",Toast.LENGTH_SHORT).show())
+                        .addOnFailureListener(e->adminError(e));
+                }).show();
+        } else if (action.equals("Send Notice")) {
+            EditText title=adminField("Notice title",false);
+            EditText message=adminField("Notice message",true);
+            LinearLayout form=column(); form.addView(title); form.addView(message);
+            new android.app.AlertDialog.Builder(this).setTitle("Publish Notice").setView(form)
+                .setNegativeButton("Cancel",null).setPositiveButton("Publish",(d,w)->{
+                    String t=title.getText().toString().trim(), m=message.getText().toString().trim();
+                    if(t.isEmpty() || m.isEmpty()) { Toast.makeText(this,"Title ও message দাও",Toast.LENGTH_SHORT).show(); return; }
+                    Map<String,Object> data=new HashMap<>();
+                    data.put("title",t); data.put("message",m); data.put("createdAt",System.currentTimeMillis());
+                    FirebaseFirestore.getInstance().collection("notices").add(data)
+                        .addOnSuccessListener(ref->Toast.makeText(this,"Notice publish হয়েছে",Toast.LENGTH_SHORT).show())
+                        .addOnFailureListener(e->adminError(e));
+                }).show();
+        } else if (action.equals("View Users")) {
+            FirebaseFirestore.getInstance().collection("users").limit(100).get()
+                .addOnSuccessListener(snapshot->{
+                    StringBuilder out=new StringBuilder();
+                    for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()) {
+                        String name=doc.getString("displayName");
+                        out.append(name==null?"OVI X User":name).append("\\n")
+                           .append(doc.getId()).append("\\n\\n");
+                    }
+                    if(out.length()==0) out.append("এখনো কোনো user profile নেই।");
+                    new android.app.AlertDialog.Builder(this).setTitle("Users ("+snapshot.size()+")")
+                        .setMessage(out.toString()).setPositiveButton("Close",null).show();
+                }).addOnFailureListener(e->adminError(e));
+        } else if (action.equals("Bot Settings")) {
+            EditText key=adminField("Setting name",false);
+            EditText value=adminField("Setting value",true);
+            LinearLayout form=column(); form.addView(key); form.addView(value);
+            new android.app.AlertDialog.Builder(this).setTitle("Save App Setting").setView(form)
+                .setMessage("এটি settings/app ডকুমেন্টে একটি সাধারণ setting সংরক্ষণ করবে।")
+                .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{
+                    String k=key.getText().toString().trim(), v=value.getText().toString().trim();
+                    if(k.isEmpty() || k.equals("owner") || k.equals("admin")) {
+                        Toast.makeText(this,"এই setting name ব্যবহার করা যাবে না",Toast.LENGTH_SHORT).show(); return;
+                    }
+                    Map<String,Object> data=new HashMap<>(); data.put(k,v); data.put("updatedAt",System.currentTimeMillis());
+                    FirebaseFirestore.getInstance().collection("settings").document("app")
+                        .set(data,com.google.firebase.firestore.SetOptions.merge())
+                        .addOnSuccessListener(x->Toast.makeText(this,"Setting save হয়েছে",Toast.LENGTH_SHORT).show())
+                        .addOnFailureListener(e->adminError(e));
+                }).show();
+        } else if (action.equals("Statistics")) {
+            TextView result=text("Statistics লোড হচ্ছে...",13,WHITE,false);
+            new android.app.AlertDialog.Builder(this).setTitle("OVI X Statistics")
+                .setView(result).setPositiveButton("Close",null).show();
+            FirebaseFirestore db=FirebaseFirestore.getInstance();
+            final int[] counts=new int[4];
+            final String[] names={"Users","Content","Files","Notices"};
+            final String[] cols={"users","content","files","notices"};
+            final int[] done={0};
+            for(int i=0;i<cols.length;i++) {
+                final int index=i;
+                db.collection(cols[i]).get().addOnSuccessListener(q->{
+                    counts[index]=q.size(); done[0]++;
+                    if(done[0]==4) result.setText(names[0]+": "+counts[0]+"\\n"+names[1]+": "+counts[1]+"\\n"+names[2]+": "+counts[2]+"\\n"+names[3]+": "+counts[3]);
+                }).addOnFailureListener(e->adminError(e));
+            }
+        }
+    }
+
+    private void adminError(Exception error) {
+        Toast.makeText(this,"কাজটি হয়নি: "+(error.getMessage()==null?"Permission বা network সমস্যা":error.getMessage()),
+            Toast.LENGTH_LONG).show();
     }
 
     private void buildLogin() {
