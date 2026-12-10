@@ -3,6 +3,15 @@ package com.ovix.app;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.Intent;
@@ -35,6 +44,8 @@ public class MainActivity extends Activity {
 
     private LinearLayout root, body, bottom;
     private static final int RC_GOOGLE_SIGN_IN = 9001;
+    private ImageView profileAvatarView;
+    private TextView profileNameView, profileIdView;
     private GoogleSignInClient googleSignInClient;
     private String currentPage = "Home";
     private String activeFilter = "All";
@@ -487,22 +498,47 @@ public class MainActivity extends Activity {
     }
 
     private void buildProfile() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         LinearLayout avatarBox = column();
         avatarBox.setGravity(Gravity.CENTER);
-        ImageView avatar = new ImageView(this);
-        avatar.setImageResource(imageId("profile_avatar_reference"));
-        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        avatar.setBackground(shape(PANEL2, PURPLE, 70));
-        avatar.setClipToOutline(true);
-        avatarBox.addView(avatar, lp(112, 112));
-        TextView name = text("OVI X User  VIP", 16, WHITE, true);
-        name.setGravity(Gravity.CENTER);
-        avatarBox.addView(name);
-        TextView id = text("ID: Guest Account", 11, MUTED, false);
-        id.setGravity(Gravity.CENTER);
-        avatarBox.addView(id);
+
+        profileAvatarView = new ImageView(this);
+        profileAvatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        profileAvatarView.setBackground(shape(PANEL2, PURPLE, 70));
+        profileAvatarView.setClipToOutline(true);
+        if (user != null && user.getPhotoUrl() != null) {
+            loadProfileImage(user.getPhotoUrl().toString());
+        } else {
+            profileAvatarView.setImageResource(imageId("profile_avatar_reference"));
+        }
+        avatarBox.addView(profileAvatarView, lp(112, 112));
+
+
+        String initialName = user == null ? "Guest Account" :
+            (user.getDisplayName() == null ? "OVI X User" : user.getDisplayName());
+
+        profileNameView = text(initialName, 17, WHITE, true);
+        profileNameView.setGravity(Gravity.CENTER);
+        avatarBox.addView(profileNameView);
+
+        profileIdView = text(user == null ? "ID: Not logged in" :
+            "ID: " + user.getUid(), 10, MUTED, false);
+        profileIdView.setGravity(Gravity.CENTER);
+        profileIdView.setTextIsSelectable(true);
+        avatarBox.addView(profileIdView);
+
         body.addView(avatarBox);
         space(12);
+
+        if (user != null && !user.isAnonymous()) {
+            banner("Edit Profile Name", "নিজের পছন্দের নাম সেট করো",
+                "EDIT NAME", () -> editProfileName());
+                loadSavedProfile(user);
+        } else {
+            banner("Login with Google", "প্রোফাইল কাস্টমাইজ করতে Google Login করো",
+                "LOGIN", () -> showPage("Login"));
+        }
+
         addCard(new Entry("My Downloads", "Downloaded content", "", "Profile", "All", "⬇"), "›");
         addCard(new Entry("Saved Files", "Your saved resources", "", "Profile", "All", "♡"), "›");
         addCard(new Entry("History", "Recently viewed", "", "Profile", "All", "◷"), "›");
@@ -510,8 +546,94 @@ public class MainActivity extends Activity {
         addCard(new Entry("Settings", "App preferences", "", "Profile", "All", "⚙"), "›");
         addCard(new Entry("About App", "Version and information", "", "Profile", "All", "ⓘ"), "›");
         addCard(new Entry("Contact Us", "Help and support", "", "Profile", "All", "✉"), "›");
-        banner("Login / Register", "Sign in to access your account", "LOGIN",
-                () -> showPage("Login"));
+    }
+
+    private void editProfileName() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.isAnonymous()) {
+            Toast.makeText(this, "আগে Google Login করো", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(profileNameView.getText().toString());
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("তোমার Profile Name")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save", (dialog, which) -> {
+                String name = input.getText().toString().trim();
+                if (name.isEmpty() || name.length() > 30) {
+                    Toast.makeText(this, "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও",
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
+
+                Map<String, Object> data = new HashMap<>();
+                data.put("displayName", name);
+                data.put("updatedAt", System.currentTimeMillis());
+
+                FirebaseFirestore.getInstance().collection("users")
+                    .document(user.getUid()).set(data,
+                        com.google.firebase.firestore.SetOptions.merge())
+                    .addOnSuccessListener(v -> {
+                        profileNameView.setText(name);
+                        com.google.firebase.auth.UserProfileChangeRequest request =
+                            new com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                                .setDisplayName(name).build();
+                        user.updateProfile(request);
+                        Toast.makeText(this, "Profile Name Saved",
+                            Toast.LENGTH_SHORT).show();
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this,
+                        "Save হয়নি: Firebase Rules পরীক্ষা করতে হবে",
+                        Toast.LENGTH_LONG).show());
+            }).show();
+    }
+
+    private void loadSavedProfile(FirebaseUser user) {
+        FirebaseFirestore.getInstance().collection("users")
+            .document(user.getUid()).get()
+            .addOnSuccessListener(doc -> {
+                if (!doc.exists()) {
+                    Map<String, Object> data = new HashMap<>();
+                    data.put("displayName", user.getDisplayName() == null ?
+                        "OVI X User" : user.getDisplayName());
+                    data.put("email", user.getEmail() == null ? "" : user.getEmail());
+                    data.put("createdAt", System.currentTimeMillis());
+                    FirebaseFirestore.getInstance().collection("users")
+                        .document(user.getUid()).set(data,
+                            com.google.firebase.firestore.SetOptions.merge());
+                    return;
+                }
+
+                String name = doc.getString("displayName");
+                        if (name != null && profileNameView != null)
+                    profileNameView.setText(name);
+                    });
+    }
+
+    private void loadProfileImage(String imageUrl) {
+        if (imageUrl == null || imageUrl.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                HttpURLConnection connection =
+                    (HttpURLConnection) new URL(imageUrl).openConnection();
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.connect();
+                InputStream stream = connection.getInputStream();
+                Bitmap bitmap = BitmapFactory.decodeStream(stream);
+                stream.close();
+                connection.disconnect();
+                if (bitmap != null) runOnUiThread(() -> {
+                    if (profileAvatarView != null)
+                        profileAvatarView.setImageBitmap(bitmap);
+                });
+            } catch (Exception ignored) { }
+        }).start();
     }
 
     private void buildAdmin() {

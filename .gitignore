@@ -10,3 +10,7 @@ app/google-services.json
 *.backup
 MainActivity_backup.java
 build.log
+
+# Private signing key
+*.jks
+*.keystore
