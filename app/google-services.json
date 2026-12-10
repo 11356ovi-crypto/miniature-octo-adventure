@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1003586586587320-9flefvu9u6iom8dis0j1sj47a8rm203v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ovix.app",
+            "certificate_hash": "f1927197f7705b9b462df1bce5ed1d434f1e3bc9"
+          }
+        },
+        {
           "client_id": "1003586587320-a6lqhrhdnjj76lvevu6rlpguccpape0s.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
