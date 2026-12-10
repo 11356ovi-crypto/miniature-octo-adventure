@@ -15,6 +15,12 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.app.DownloadManager;
+import android.os.Environment;
+import android.database.Cursor;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
@@ -44,6 +50,8 @@ public class MainActivity extends Activity {
 
     private LinearLayout root, body, bottom;
     private static final int RC_GOOGLE_SIGN_IN = 9001;
+    private static final int RC_PICK_AVATAR = 9002;
+    private static final String PREFS = "ovix_local_data";
     private ImageView profileAvatarView;
     private TextView profileNameView, profileIdView;
     private GoogleSignInClient googleSignInClient;
@@ -170,6 +178,8 @@ public class MainActivity extends Activity {
             case "Online": buildOnline(); break;
             case "VIP Zone": buildVip(); break;
             case "Admin Panel": buildAdmin(); break;
+            case "Saved Items": buildSavedItems(false); break;
+            case "Download History": buildSavedItems(true); break;
             case "Login": buildLogin(); break;
             default: buildHome();
         }
@@ -243,12 +253,8 @@ public class MainActivity extends Activity {
             public void afterTextChanged(Editable e) {}
         });
         e.setOnEditorActionListener((v, actionId, event) -> {
-            String query = e.getText().toString().trim();
-            if (!query.isEmpty()) {
-                openAppSearch(query);
-                return true;
-            }
-            return false;
+            filterVisible(e.getText().toString());
+            return true;
         });
     }
 
@@ -346,14 +352,27 @@ public class MainActivity extends Activity {
         body.addView(card, p);
         card.animate().alpha(1f).translationY(0f).setDuration(280).start();
         addSearchable(card, e.name + " " + e.desc + " " + e.category + " filter:" + e.filter);
-        View.OnClickListener listener = v -> handleEntry(e);
+        TextView save = text(isSaved(e) ? "♥" : "♡", 20, WHITE, true);
+        save.setGravity(Gravity.CENTER);
+        card.addView(save, lp(34, 40));
+        save.setOnClickListener(v -> {
+            boolean nowSaved = toggleSaved(e);
+            save.setText(nowSaved ? "♥" : "♡");
+            Toast.makeText(this, nowSaved ? "Saved Items-এ যোগ হয়েছে" : "Saved Items থেকে সরানো হয়েছে",
+                Toast.LENGTH_SHORT).show();
+        });
+        View.OnClickListener listener = v -> {
+            recordHistory(e);
+            handleEntry(e);
+        };
         card.setOnClickListener(listener);
         btn.setOnClickListener(listener);
     }
 
     private void handleEntry(Entry e) {
         if (e.targetUrl != null && !e.targetUrl.trim().isEmpty()) {
-            openUrl(e.targetUrl);
+            if (e.category.equals("Files")) downloadFile(e);
+            else openUrl(e.targetUrl);
             return;
         }
         if (e.category.equals("Games") || e.category.equals("Apps")) {
@@ -377,8 +396,12 @@ public class MainActivity extends Activity {
                 .setMessage(e.desc).setPositiveButton("Close", null).show();
         } else if (e.category.equals("Profile")) {
             if (e.name.contains("Google")) showPage("Login");
-            else if (e.name.equals("Sign Out")) FirebaseAuth.getInstance().signOut();
-            else Toast.makeText(this, e.desc, Toast.LENGTH_SHORT).show();
+            else if (e.name.equals("Saved Items")) showPage("Saved Items");
+            else if (e.name.equals("Download History")) showPage("Download History");
+            else if (e.name.equals("Sign Out")) {
+                FirebaseAuth.getInstance().signOut();
+                showPage("Home");
+            } else Toast.makeText(this, e.desc, Toast.LENGTH_SHORT).show();
         } else if (e.category.equals("Admin Panel")) {
             Toast.makeText(this, "Owner verification ও Backend যুক্ত হলে চালু হবে", Toast.LENGTH_SHORT).show();
         }
@@ -553,7 +576,11 @@ public class MainActivity extends Activity {
         profileAvatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         profileAvatarView.setBackground(shape(PANEL2, PURPLE, 70));
         profileAvatarView.setClipToOutline(true);
-        if (user != null && user.getPhotoUrl() != null) {
+        String localPhoto=localPrefs().getString("profile_photo_uri","");
+        if(!localPhoto.isEmpty()) {
+            try { profileAvatarView.setImageURI(Uri.parse(localPhoto)); }
+            catch(Exception ignored) { profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces); }
+        } else if (user != null && user.getPhotoUrl() != null) {
             loadProfileImage(user.getPhotoUrl().toString());
         } else {
             profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces);
@@ -587,7 +614,13 @@ public class MainActivity extends Activity {
         }
 
         addCard(new Entry("Google Account", "Account sign-in and profile", "", "Profile", "All", "G"), "›");
+        addCard(new Entry("Saved Items", "Your bookmarked content", "", "Profile", "All", "♡"), "›");
+        addCard(new Entry("Download History", "Files opened or downloaded", "", "Profile", "All", "↓"), "›");
         addCard(new Entry("App Version", "OVI X • Version 1.0", "", "Profile", "All", "ⓘ"), "›");
+        if (user != null && !user.isAnonymous()) {
+            banner("Profile Photo", "ডিভাইস থেকে নিজের ছবি বেছে নাও", "CHOOSE PHOTO",
+                () -> chooseProfilePhoto());
+        }
         addCard(new Entry("Sign Out", "Sign out of this account", "", "Profile", "All", "↪"), "›");
         if (user != null) {
             TextView signOut = text("SIGN OUT", 12, WHITE, true);
@@ -674,6 +707,118 @@ public class MainActivity extends Activity {
                         if (name != null && profileNameView != null)
                     profileNameView.setText(name);
                     });
+    }
+
+    private SharedPreferences localPrefs() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE);
+    }
+
+    private String entryKey(Entry e) {
+        return e.category + "|" + e.name + "|" + (e.targetUrl == null ? "" : e.targetUrl);
+    }
+
+    private JSONArray readArray(String key) {
+        try { return new JSONArray(localPrefs().getString(key, "[]")); }
+        catch (Exception ignored) { return new JSONArray(); }
+    }
+
+    private boolean isSaved(Entry e) {
+        JSONArray arr=readArray("saved");
+        String k=entryKey(e);
+        for(int i=0;i<arr.length();i++) if(k.equals(arr.optJSONObject(i)==null?"":arr.optJSONObject(i).optString("key"))) return true;
+        return false;
+    }
+
+    private boolean toggleSaved(Entry e) {
+        JSONArray old=readArray("saved"), next=new JSONArray();
+        String k=entryKey(e);
+        boolean found=false;
+        for(int i=0;i<old.length();i++) {
+            JSONObject item=old.optJSONObject(i);
+            if(item==null) continue;
+            if(k.equals(item.optString("key"))) found=true;
+            else next.put(item);
+        }
+        if(!found) next.put(entryJson(e));
+        localPrefs().edit().putString("saved",next.toString()).apply();
+        return !found;
+    }
+
+    private JSONObject entryJson(Entry e) {
+        JSONObject o=new JSONObject();
+        try {
+            o.put("key",entryKey(e)); o.put("name",e.name); o.put("desc",e.desc);
+            o.put("category",e.category); o.put("filter",e.filter);
+            o.put("url",e.targetUrl==null?"":e.targetUrl);
+            o.put("image",e.imageUrl==null?"":e.imageUrl);
+        } catch(Exception ignored) {}
+        return o;
+    }
+
+    private void recordHistory(Entry e) {
+        JSONArray old=readArray("history"), next=new JSONArray();
+        String k=entryKey(e);
+        next.put(entryJson(e));
+        for(int i=0;i<old.length() && next.length()<50;i++) {
+            JSONObject item=old.optJSONObject(i);
+            if(item!=null && !k.equals(item.optString("key"))) next.put(item);
+        }
+        localPrefs().edit().putString("history",next.toString()).apply();
+    }
+
+    private void buildSavedItems(boolean history) {
+        String key=history?"history":"saved";
+        addSearch(history?"Search history...":"Search saved items...");
+        section(history?"Download & View History":"Saved Items",
+            "Clear", () -> new android.app.AlertDialog.Builder(this)
+                .setTitle("Clear list?")
+                .setMessage("এই তালিকার সব তথ্য মুছে যাবে।")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Clear",(d,w)->{
+                    localPrefs().edit().putString(key,"[]").apply();
+                    showPage(history?"Download History":"Saved Items");
+                }).show());
+        JSONArray arr=readArray(key);
+        if(arr.length()==0) {
+            body.addView(text(history?"এখনো কোনো History নেই।":"এখনো কোনো Saved Item নেই।",13,MUTED,false));
+            return;
+        }
+        for(int i=0;i<arr.length();i++) {
+            JSONObject o=arr.optJSONObject(i);
+            if(o==null) continue;
+            addCard(new Entry(o.optString("name","Item"),o.optString("desc",""),
+                "",o.optString("category","Content"),o.optString("filter","All"),"›",
+                o.optString("url",""),o.optString("image","")), "OPEN");
+        }
+    }
+
+    private void downloadFile(Entry e) {
+        try {
+            if(e.targetUrl==null || !e.targetUrl.startsWith("https://")) {
+                Toast.makeText(this,"নিরাপদ HTTPS download link নেই",Toast.LENGTH_LONG).show();
+                return;
+            }
+            DownloadManager.Request request=new DownloadManager.Request(Uri.parse(e.targetUrl));
+            request.setTitle(e.name);
+            request.setDescription("Downloading from OVI X");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
+                Uri.parse(e.targetUrl).getLastPathSegment()==null?"ovix_download":Uri.parse(e.targetUrl).getLastPathSegment());
+            DownloadManager manager=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+            if(manager==null) throw new IllegalStateException("Download service unavailable");
+            manager.enqueue(request);
+            Toast.makeText(this,"Download শুরু হয়েছে। Notification দেখো।",Toast.LENGTH_LONG).show();
+        } catch(Exception ex) {
+            Toast.makeText(this,"Download শুরু হয়নি: "+ex.getMessage(),Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void chooseProfilePhoto() {
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent,RC_PICK_AVATAR);
     }
 
     private void loadCardImage(ImageView target, String imageUrl) {
@@ -972,6 +1117,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==RC_PICK_AVATAR) {
+            if(resultCode==RESULT_OK && data!=null && data.getData()!=null) {
+                Uri uri=data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    localPrefs().edit().putString("profile_photo_uri",uri.toString()).apply();
+                    if(profileAvatarView!=null) profileAvatarView.setImageURI(uri);
+                    Toast.makeText(this,"Profile photo সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show();
+                } catch(Exception e) {
+                    Toast.makeText(this,"ছবি সংরক্ষণ করা যায়নি",Toast.LENGTH_LONG).show();
+                }
+            }
+            return;
+        }
         if (requestCode != RC_GOOGLE_SIGN_IN) return;
         try {
             GoogleSignInAccount account =
