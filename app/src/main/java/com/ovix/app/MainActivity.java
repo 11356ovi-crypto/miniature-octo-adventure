@@ -214,6 +214,24 @@ public class MainActivity extends Activity {
             }
             public void afterTextChanged(Editable e) {}
         });
+        e.setOnEditorActionListener((v, actionId, event) -> {
+            String query = e.getText().toString().trim();
+            if (!query.isEmpty()) {
+                openAppSearch(query);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void openAppSearch(String query) {
+        String encoded = Uri.encode(query);
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("market://search?q=" + encoded + "&c=apps")));
+        } catch (Exception ex) {
+            openUrl("https://play.google.com/store/search?q=" + encoded + "&c=apps");
+        }
     }
 
     private void filterVisible(String query) {
@@ -294,7 +312,10 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams p = lp(-1, -2);
         p.bottomMargin = dp(7);
+        card.setAlpha(0f);
+        card.setTranslationY(dp(10));
         body.addView(card, p);
+        card.animate().alpha(1f).translationY(0f).setDuration(280).start();
         addSearchable(card, e.name + " " + e.desc + " " + e.category + " filter:" + e.filter);
         View.OnClickListener listener = v -> handleEntry(e);
         card.setOnClickListener(listener);
