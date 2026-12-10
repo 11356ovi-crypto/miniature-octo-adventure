@@ -661,7 +661,8 @@ public class MainActivity extends Activity {
                 "https://t.me/panelapkmods",
                 "https://www.tiktok.com/@your_ovi10"
             };
-            c.setOnClickListener(v -> openUrl(urls[i]));
+            final String url = urls[i];
+            c.setOnClickListener(v -> openUrl(url));
         }
         body.addView(r);
     }
