@@ -773,8 +773,58 @@ public class MainActivity extends Activity {
         LinearLayout card = column();
         pad(card, 12, 11, 12, 11);
         card.setBackground(gradient(17, Color.rgb(37,19,65), Color.rgb(21,11,40)));
+        LinearLayout authorRow = row();
         TextView name = text("●  " + author, 12, Color.rgb(224,190,255), true);
-        card.addView(name);
+        authorRow.addView(name, new LinearLayout.LayoutParams(0, dp(34), 1));
+        FirebaseUser viewer = FirebaseAuth.getInstance().getCurrentUser();
+        if (viewer != null && !ownerUid.isEmpty() && !viewer.getUid().equals(ownerUid)) {
+            String followId = viewer.getUid() + "_" + ownerUid;
+            TextView follow = text("FOLLOW", 10, WHITE, true);
+            follow.setGravity(Gravity.CENTER);
+            follow.setPadding(dp(12), 0, dp(12), 0);
+            follow.setBackground(shape(PURPLE2, PURPLE, 14));
+            authorRow.addView(follow, lp(-2, 30));
+            com.google.firebase.firestore.DocumentReference followRef =
+                FirebaseFirestore.getInstance().collection("community_follows").document(followId);
+            followRef.get().addOnSuccessListener(snapshot -> {
+                if (snapshot.exists()) follow.setText("FOLLOWING");
+            });
+            follow.setOnClickListener(v -> {
+                FirebaseUser active = FirebaseAuth.getInstance().getCurrentUser();
+                if (active == null) {
+                    Toast.makeText(this, "Follow করতে Login করো", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                follow.setEnabled(false);
+                followRef.get().addOnSuccessListener(snapshot -> {
+                    if (snapshot.exists()) {
+                        followRef.delete().addOnSuccessListener(done -> {
+                            follow.setText("FOLLOW");
+                            follow.setEnabled(true);
+                        }).addOnFailureListener(err -> {
+                            follow.setEnabled(true);
+                            Toast.makeText(this, "Unfollow হয়নি", Toast.LENGTH_SHORT).show();
+                        });
+                    } else {
+                        Map<String,Object> edge = new HashMap<>();
+                        edge.put("followerUid", active.getUid());
+                        edge.put("targetUid", ownerUid);
+                        edge.put("createdAt", System.currentTimeMillis());
+                        followRef.set(edge).addOnSuccessListener(done -> {
+                            follow.setText("FOLLOWING");
+                            follow.setEnabled(true);
+                        }).addOnFailureListener(err -> {
+                            follow.setEnabled(true);
+                            Toast.makeText(this, "Follow হয়নি: Firestore Rules প্রকাশ হয়েছে কি না দেখো", Toast.LENGTH_LONG).show();
+                        });
+                    }
+                }).addOnFailureListener(err -> {
+                    follow.setEnabled(true);
+                    Toast.makeText(this, "Follow status লোড হয়নি", Toast.LENGTH_SHORT).show();
+                });
+            });
+        }
+        card.addView(authorRow);
         TextView content = text(message, 13, WHITE, false);
         content.setGravity(Gravity.TOP);
         LinearLayout.LayoutParams mp = lp(-1, -2); mp.topMargin = dp(8); mp.bottomMargin = dp(10);
