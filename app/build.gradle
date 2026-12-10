@@ -7,6 +7,21 @@ android {
     namespace 'com.ovix.app'
     compileSdk 35
 
+    signingConfigs {
+        stable {
+            storeFile file("ovi-x-release.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias "ovix"
+            keyPassword System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.stable
+        }
+    }
+
     defaultConfig {
         applicationId 'com.ovix.app'
         minSdk 24
