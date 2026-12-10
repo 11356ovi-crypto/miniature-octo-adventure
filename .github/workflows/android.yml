@@ -35,8 +35,6 @@ jobs:
 
       - name: Diagnose Google Sign-In configuration
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:signingReport > signing-report.txt
           python - <<'PY'
           import json, pathlib
           cfg = json.loads(pathlib.Path("app/google-services.json").read_text())
@@ -63,21 +61,25 @@ jobs:
           print("Android OAuth client configured:", android_oauth > 0)
           print("Android certificate fingerprints in Firebase config:", len(certs))
           if "com.ovix.app" not in packages or web_clients == 0 or android_oauth == 0:
-              print("WARNING: Firebase OAuth configuration is incomplete. APK build will continue, but Google Sign-In will not work until Firebase OAuth clients and SHA fingerprints are configured.")
+              print("WARNING: Firebase OAuth configuration is incomplete. APK build will continue, but Google Sign-In may not work until Firebase OAuth clients and SHA fingerprints are configured.")
           PY
-          {
-            echo "### Google Sign-In diagnostics"
-            echo 'Firebase JSON package: com.ovix.app'
-            echo 'OAuth client presence checked (client IDs not printed).'
-            echo '#### Android debug signing fingerprints'
-            grep -A8 -B2 'Variant: debug' signing-report.txt | grep -E 'Variant:|Config:|Store:|Alias:|SHA-1:|SHA-256:' || true
-          } >> "$GITHUB_STEP_SUMMARY"
-          grep -E 'Variant: debug|SHA-1:|SHA-256:' signing-report.txt || true
 
       - name: Build Debug APK
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
+
+      - name: Read actual APK signing fingerprints
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -f "$APK"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK" | tee apk-signing.txt
+          {
+            echo "### Actual APK signing certificate"
+            grep -E 'Signer #1 certificate SHA-1 digest:|Signer #1 certificate SHA-256 digest:' apk-signing.txt
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
