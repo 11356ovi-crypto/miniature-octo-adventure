@@ -14,6 +14,7 @@ import android.view.animation.TranslateAnimation;
 import android.widget.*;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -127,6 +128,22 @@ public class MainActivity extends Activity {
         animateIn(body);
     }
 
+    private void filterItems(String query) {
+        if (body == null) return;
+        String q = query.toLowerCase(Locale.ROOT).trim();
+
+        for (int i = 0; i < body.getChildCount(); i++) {
+            View child = body.getChildAt(i);
+            Object tag = child.getTag();
+
+            if (tag instanceof String && "catalog_item".equals(tag)) {
+                String searchable = String.valueOf(child.getContentDescription());
+                child.setVisibility(q.isEmpty() || searchable.toLowerCase(Locale.ROOT).contains(q)
+                        ? View.VISIBLE : View.GONE);
+            }
+        }
+    }
+
     private void addSearch(String hint) {
         EditText e = new EditText(this);
         e.setSingleLine(true);
@@ -140,6 +157,13 @@ public class MainActivity extends Activity {
         p.bottomMargin = dp(12);
         body.addView(e, p);
         searchBox = e;
+        e.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                filterItems(s.toString());
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
     }
 
     private void section(String title, String right) {
@@ -263,6 +287,8 @@ public class MainActivity extends Activity {
 
     private void item(String title, String desc, String icon, String category) {
         LinearLayout r = row();
+        r.setTag("catalog_item");
+        r.setContentDescription(title + " " + desc + " " + category);
         pad(r, 10, 9, 10, 9);
         r.setBackground(shape(PANEL, PURPLE2, 15));
         TextView ic = text(icon, 24, WHITE, true);
