@@ -168,6 +168,21 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Likes on owner-published OVI X Reels.
+    match /reel_likes/{likeId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reelId', 'userUid', 'createdAt'])
+        && request.resource.data.reelId is string
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.createdAt is int
+        && likeId == request.resource.data.reelId + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/content/$(request.resource.data.reelId))
+        && get(/databases/$(database)/documents/content/$(request.resource.data.reelId)).data.category == 'Reels';
+      allow delete: if signedIn() && resource.data.userUid == request.auth.uid;
+      allow update: if false;
+    }
+
     match /admins/{adminId} {
       allow read, write: if false;
     }
