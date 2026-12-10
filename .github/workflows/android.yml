@@ -41,6 +41,47 @@ jobs:
           test -n "$OWNER_UID"
           printf '%s' "$OWNER_UID" > .owner_uid
 
+      - name: Diagnose Google Sign-In configuration
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:signingReport > signing-report.txt
+          python - <<'PY'
+          import json, pathlib, re
+          cfg = json.loads(pathlib.Path("app/google-services.json").read_text())
+          print("Firebase project configured:", bool(cfg.get("project_info", {}).get("project_id")))
+          clients = cfg.get("client", [])
+          packages = []
+          web_clients = 0
+          android_oauth = 0
+          certs = []
+          for client in clients:
+              pkg = client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              if pkg:
+                  packages.append(pkg)
+              for oauth in client.get("oauth_client", []):
+                  if oauth.get("client_type") == 1:
+                      web_clients += 1
+                  elif oauth.get("client_type") == 2:
+                      android_oauth += 1
+                      cert = oauth.get("android_info", {}).get("certificate_hash")
+                      if cert:
+                          certs.append(cert)
+          print("Expected package com.ovix.app present:", "com.ovix.app" in packages)
+          print("Web OAuth client configured:", web_clients > 0)
+          print("Android OAuth client configured:", android_oauth > 0)
+          print("Android certificate fingerprints in Firebase config:", len(certs))
+          if "com.ovix.app" not in packages or web_clients == 0:
+              raise SystemExit("Firebase OAuth configuration is incomplete for this Android app.")
+          PY
+          {
+            echo "### Google Sign-In diagnostics"
+            echo 'Firebase JSON package: com.ovix.app'
+            echo 'OAuth client presence checked (client IDs not printed).'
+            echo '#### Android debug signing fingerprints'
+            sed -n '/Variant: debug/,/Variant: release/p' signing-report.txt | grep -E 'Variant:|Config:|Store:|Alias:|SHA1:|SHA-256:' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat signing-report.txt | grep -E 'Variant: debug|SHA1:|SHA-256:' || true
+
       - name: Build Debug APK
         run: |
           chmod +x gradlew
