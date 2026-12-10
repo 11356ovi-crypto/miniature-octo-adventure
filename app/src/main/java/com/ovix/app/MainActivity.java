@@ -371,6 +371,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Community": buildCommunity(); break;
             case "Games": buildCatalog("Games"); break;
             case "Apps": buildCatalog("Apps"); break;
             case "Files": buildFiles(); break;
@@ -645,8 +646,8 @@ public class MainActivity extends Activity {
         addAnimeHero();
         addLiveStatus();
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Files", "Education", "Online", "VIP Zone"};
-        String[] icons = {"🎮", "▣", "📁", "🎓", "◎", "◆"};
+        String[] names = {"Games", "Apps", "Community", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
+        String[] icons = {"🎮", "▣", "◉", "📁", "🎓", "◎", "◆", "♙", "♡"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
@@ -680,6 +681,157 @@ public class MainActivity extends Activity {
         loadFirestoreEntries("content", "Apps", 3);
         banner("OVI X Community", "Follow the official Telegram channel for updates",
                 "OPEN CHANNEL", () -> openUrl("https://t.me/panelapkmods"));
+    }
+
+    // OVI X Community: real Firestore text posts, likes and comments.
+    private void buildCommunity() {
+        section("OVI X COMMUNITY", "Refresh", () -> showPage("Community"));
+        TextView intro = text("নিজের পোস্ট শেয়ার করো, অন্যদের পোস্টে মতামত দাও।", 11, MUTED, false);
+        LinearLayout.LayoutParams ip = lp(-1, -2); ip.bottomMargin = dp(10); body.addView(intro, ip);
+
+        LinearLayout composer = column();
+        pad(composer, 12, 12, 12, 12);
+        composer.setBackground(gradient(18, Color.rgb(43,20,73), Color.rgb(22,11,41)));
+        EditText postInput = new EditText(this);
+        postInput.setTextColor(WHITE); postInput.setHintTextColor(MUTED);
+        postInput.setHint("আজ কী শেয়ার করতে চাও?");
+        postInput.setMinLines(2); postInput.setMaxLines(5);
+        postInput.setGravity(Gravity.TOP);
+        postInput.setBackground(shape(Color.rgb(35,20,55), Color.rgb(105,55,145), 12));
+        pad(postInput, 10, 8, 10, 8);
+        composer.addView(postInput, lp(-1, 104));
+        TextView publish = text("POST  ›", 12, WHITE, true);
+        publish.setGravity(Gravity.CENTER);
+        publish.setBackground(shape(PURPLE2, PURPLE, 16));
+        LinearLayout.LayoutParams pp = lp(-1, 40); pp.topMargin = dp(8);
+        composer.addView(publish, pp);
+        publish.setOnClickListener(v -> {
+            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+            String message = postInput.getText().toString().trim();
+            if (user == null || message.isEmpty()) {
+                Toast.makeText(this, user == null ? "পোস্ট করতে Login করো" : "আগে কিছু লিখো", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (message.length() > 1000) {
+                Toast.makeText(this, "পোস্ট ১০০০ অক্ষরের মধ্যে রাখো", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            publish.setEnabled(false);
+            Map<String,Object> data = new HashMap<>();
+            data.put("uid", user.getUid());
+            data.put("authorName", user.getDisplayName() == null ? "OVI X Member" : user.getDisplayName());
+            data.put("text", message);
+            data.put("createdAt", System.currentTimeMillis());
+            data.put("likedBy", new ArrayList<String>());
+            FirebaseFirestore.getInstance().collection("community_posts").add(data)
+                .addOnSuccessListener(ref -> {
+                    if (!"Community".equals(currentPage)) return;
+                    postInput.setText("");
+                    Toast.makeText(this, "পোস্ট প্রকাশ হয়েছে", Toast.LENGTH_SHORT).show();
+                    showPage("Community");
+                })
+                .addOnFailureListener(e -> {
+                    publish.setEnabled(true);
+                    Toast.makeText(this, "পোস্ট হয়নি: Firestore Rules বা Internet পরীক্ষা করো", Toast.LENGTH_LONG).show();
+                });
+        });
+        LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(14); body.addView(composer, cp);
+
+        TextView feedTitle = text("LATEST POSTS", 13, WHITE, true);
+        LinearLayout.LayoutParams fp = lp(-1, 34); body.addView(feedTitle, fp);
+        FirebaseFirestore.getInstance().collection("community_posts")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(30).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!"Community".equals(currentPage)) return;
+                if (snapshot.isEmpty()) {
+                    body.addView(text("এখনো কোনো পোস্ট নেই। প্রথম পোস্টটি তুমি করো!", 12, MUTED, false));
+                    return;
+                }
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String author = doc.getString("authorName");
+                    String message = doc.getString("text");
+                    String uid = doc.getString("uid");
+                    if (message == null) continue;
+                    Object rawLikes = doc.get("likedBy");
+                    ArrayList<String> likedBy = new ArrayList<>();
+                    if (rawLikes instanceof java.util.List) {
+                        for (Object item : (java.util.List<?>)rawLikes) if (item instanceof String) likedBy.add((String)item);
+                    }
+                    addCommunityPost(doc.getId(), author == null ? "OVI X Member" : author,
+                        message, uid == null ? "" : uid, likedBy);
+                }
+            })
+            .addOnFailureListener(e -> {
+                if ("Community".equals(currentPage))
+                    body.addView(text("পোস্ট লোড হয়নি। Firestore Rules বা Internet পরীক্ষা করো।", 11, MUTED, false));
+            });
+    }
+
+    private void addCommunityPost(String postId, String author, String message,
+            String ownerUid, ArrayList<String> likedBy) {
+        LinearLayout card = column();
+        pad(card, 12, 11, 12, 11);
+        card.setBackground(gradient(17, Color.rgb(37,19,65), Color.rgb(21,11,40)));
+        TextView name = text("●  " + author, 12, Color.rgb(224,190,255), true);
+        card.addView(name);
+        TextView content = text(message, 13, WHITE, false);
+        content.setGravity(Gravity.TOP);
+        LinearLayout.LayoutParams mp = lp(-1, -2); mp.topMargin = dp(8); mp.bottomMargin = dp(10);
+        card.addView(content, mp);
+        LinearLayout actions = row();
+        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+        String myUid = current == null ? "" : current.getUid();
+        boolean alreadyLiked = likedBy.contains(myUid);
+        TextView like = text((alreadyLiked ? "♥  " : "♡  ") + likedBy.size() + " Like", 11,
+            alreadyLiked ? Color.rgb(255,130,190) : WHITE, true);
+        TextView comment = text("  Comment  ›", 11, WHITE, true);
+        actions.addView(like, new LinearLayout.LayoutParams(0, dp(34), 1));
+        actions.addView(comment);
+        card.addView(actions);
+        like.setOnClickListener(v -> {
+            FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+            if (u == null) { Toast.makeText(this, "Like দিতে Login করো", Toast.LENGTH_SHORT).show(); return; }
+            com.google.firebase.firestore.FieldValue change = likedBy.contains(u.getUid())
+                ? com.google.firebase.firestore.FieldValue.arrayRemove(u.getUid())
+                : com.google.firebase.firestore.FieldValue.arrayUnion(u.getUid());
+            FirebaseFirestore.getInstance().collection("community_posts").document(postId)
+                .update("likedBy", change)
+                .addOnSuccessListener(x -> showPage("Community"))
+                .addOnFailureListener(e -> Toast.makeText(this, "Like হয়নি: Firestore Rules পরীক্ষা করো", Toast.LENGTH_SHORT).show());
+        });
+        comment.setOnClickListener(v -> openCommunityComments(postId));
+        LinearLayout.LayoutParams p = lp(-1, -2); p.bottomMargin = dp(9);
+        body.addView(card, p);
+    }
+
+    private void openCommunityComments(String postId) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        EditText input = new EditText(this);
+        input.setHint("তোমার মন্তব্য লিখো");
+        new android.app.AlertDialog.Builder(this).setTitle("Comments")
+            .setView(input)
+            .setNegativeButton("Close", null)
+            .setPositiveButton("Send", (d,w) -> {
+                String message = input.getText().toString().trim();
+                if (user == null || message.isEmpty()) {
+                    Toast.makeText(this, "মন্তব্য করতে Login করো এবং কিছু লিখো", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (message.length() > 500) {
+                    Toast.makeText(this, "মন্তব্য ৫০০ অক্ষরের মধ্যে রাখো", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Map<String,Object> data = new HashMap<>();
+                data.put("uid", user.getUid());
+                data.put("authorName", user.getDisplayName() == null ? "OVI X Member" : user.getDisplayName());
+                data.put("text", message);
+                data.put("createdAt", System.currentTimeMillis());
+                FirebaseFirestore.getInstance().collection("community_posts").document(postId)
+                    .collection("comments").add(data)
+                    .addOnSuccessListener(x -> Toast.makeText(this, "মন্তব্য যোগ হয়েছে", Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(e -> Toast.makeText(this, "মন্তব্য হয়নি: Firestore Rules পরীক্ষা করো", Toast.LENGTH_LONG).show());
+            }).show();
     }
 
     private void loadNoticeCards() {
