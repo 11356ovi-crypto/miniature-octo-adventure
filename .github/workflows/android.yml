@@ -67,9 +67,9 @@ jobs:
               if pkg:
                   packages.append(pkg)
               for oauth in client.get("oauth_client", []):
-                  if oauth.get("client_type") == 1:
+                  if oauth.get("client_type") == 3:
                       web_clients += 1
-                  elif oauth.get("client_type") == 2:
+                  elif oauth.get("client_type") == 1:
                       android_oauth += 1
                       cert = oauth.get("android_info", {}).get("certificate_hash")
                       if cert:
