@@ -38,7 +38,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:signingReport > signing-report.txt
           python - <<'PY'
-          import json, pathlib, re
+          import json, pathlib
           cfg = json.loads(pathlib.Path("app/google-services.json").read_text())
           print("Firebase project configured:", bool(cfg.get("project_info", {}).get("project_id")))
           clients = cfg.get("client", [])
@@ -70,9 +70,9 @@ jobs:
             echo 'Firebase JSON package: com.ovix.app'
             echo 'OAuth client presence checked (client IDs not printed).'
             echo '#### Android debug signing fingerprints'
-            sed -n '/Variant: debug/,/Variant: release/p' signing-report.txt | grep -E 'Variant:|Config:|Store:|Alias:|SHA1:|SHA-256:' || true
+            grep -A8 -B2 'Variant: debug' signing-report.txt | grep -E 'Variant:|Config:|Store:|Alias:|SHA-1:|SHA-256:' || true
           } >> "$GITHUB_STEP_SUMMARY"
-          cat signing-report.txt | grep -E 'Variant: debug|SHA1:|SHA-256:' || true
+          grep -E 'Variant: debug|SHA-1:|SHA-256:' signing-report.txt || true
 
       - name: Build Debug APK
         run: |
