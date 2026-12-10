@@ -31,7 +31,15 @@ jobs:
           FIREBASE_CONFIG_B64: ${{ secrets.FIREBASE_CONFIG }}
         run: |
           test -n "$FIREBASE_CONFIG_B64"
-          printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > app/google-services.json
+          python - <<'PY'
+          import base64, os, pathlib
+          value = os.environ["FIREBASE_CONFIG_B64"].strip()
+          if value.startswith("{"):
+              data = value
+          else:
+              data = base64.b64decode(value, validate=True).decode("utf-8")
+          pathlib.Path("app/google-services.json").write_text(data)
+          PY
           python -m json.tool app/google-services.json > /dev/null
 
       - name: Configure Owner UID
