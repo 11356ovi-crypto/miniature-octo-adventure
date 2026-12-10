@@ -134,15 +134,28 @@ public class MainActivity extends Activity {
             float w=getWidth(), h=getHeight();
             p.setShader(new LinearGradient(0,0,w,h,new int[]{Color.rgb(62,18,105),Color.rgb(22,10,45),Color.rgb(7,5,20)},null,Shader.TileMode.CLAMP));
             c.drawRoundRect(0,0,w,h,dp(22),dp(22),p); p.setShader(null);
+            float cx=w*.72f, cy=h*.44f;
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
-            p.setColor(Color.argb(65,220,145,255));
-            for(int i=0;i<3;i++) c.drawCircle(w*.72f,h*.44f,dp(38+i*23)+(float)Math.sin(phase*6.28f+i)*dp(5),p);
+            p.setColor(Color.argb(70,220,145,255));
+            for(int i=0;i<3;i++) c.drawCircle(cx,cy,dp(38+i*23)+(float)Math.sin(phase*6.28f+i)*dp(5),p);
+            c.save(); c.rotate(phase*360f,cx,cy);
+            p.setStrokeWidth(dp(2)); p.setColor(Color.argb(155,220,160,255));
+            c.drawOval(new RectF(cx-dp(77),cy-dp(35),cx+dp(77),cy+dp(35)),p);
+            p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(255,224,255));
+            c.drawCircle(cx+dp(77),cy,dp(3),p); c.restore();
+            c.save(); c.rotate(-phase*260f,cx,cy);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1));
+            p.setColor(Color.argb(105,145,90,255));
+            c.drawOval(new RectF(cx-dp(61),cy-dp(52),cx+dp(61),cy+dp(52)),p);
+            p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(177,110,255));
+            c.drawCircle(cx,cy-dp(52),dp(2),p); c.restore();
             p.setStyle(Paint.Style.FILL);
             for(int i=0;i<10;i++) {
                 float x=((i*43f+phase*w*.16f)%w), y=(i*29f)%h+(float)Math.sin(phase*6.28f+i)*dp(5);
                 p.setColor(Color.argb(90+(i%3)*45,220,165,255)); c.drawCircle(x,y,dp(i%3==0?2:1),p);
             }
-            c.save(); c.translate(w*.72f,h*.43f+(float)Math.sin(phase*6.28f)*dp(4));
+            c.save(); c.translate(cx,cy+(float)Math.sin(phase*6.28f)*dp(4));
+            c.rotate((float)Math.sin(phase*6.28f)*2.2f);
             float scale=Math.min(w/330f,h/170f); c.scale(scale,scale);
             p.setColor(Color.argb(65,190,90,255)); c.drawCircle(0,0,76,p);
             p.setColor(Color.rgb(31,15,55)); c.drawRoundRect(-49,35,49,118,26,26,p);
@@ -240,7 +253,25 @@ public class MainActivity extends Activity {
 
     private void addStoreEntry(String name, String description, String packageName, boolean game) {
         String url="https://play.google.com/store/apps/details?id="+packageName;
-        addCard(new Entry(name,description,"",game?"Games":"Apps","All","›",url),"OPEN");
+        String domain;
+        if (packageName.equals("com.whatsapp")) domain="whatsapp.com";
+        else if (packageName.equals("com.instagram.android")) domain="instagram.com";
+        else if (packageName.equals("com.facebook.katana")) domain="facebook.com";
+        else if (packageName.equals("com.zhiliaoapp.musically")) domain="tiktok.com";
+        else if (packageName.equals("com.google.android.youtube")) domain="youtube.com";
+        else if (packageName.equals("org.telegram.messenger")) domain="telegram.org";
+        else if (packageName.equals("com.android.chrome")) domain="google.com";
+        else if (packageName.equals("com.spotify.music")) domain="spotify.com";
+        else if (packageName.equals("com.google.android.apps.maps")) domain="google.com";
+        else if (packageName.equals("com.google.android.gm")) domain="gmail.com";
+        else if (packageName.equals("com.kiloo.subwaysurf")) domain="sybogames.com";
+        else if (packageName.equals("com.roblox.client")) domain="roblox.com";
+        else if (packageName.equals("com.dts.freefireth")) domain="ff.garena.com";
+        else if (packageName.equals("com.tencent.ig")) domain="pubgmobile.com";
+        else if (packageName.equals("com.mobile.legends")) domain="mobilelegends.com";
+        else domain="play.google.com";
+        String iconUrl="https://www.google.com/s2/favicons?domain="+domain+"&sz=128";
+        addCard(new Entry(name,description,"",game?"Games":"Apps","All","›",url,iconUrl),"OPEN");
     }
 
     private TextView text(String s, int size, int color, boolean bold) {
@@ -1531,8 +1562,15 @@ public class MainActivity extends Activity {
                     }
                 });
         } catch (ApiException e) {
-            Toast.makeText(this, "Google Sign-In Error: " + e.getStatusCode(),
-                Toast.LENGTH_LONG).show();
+            String detail;
+            switch(e.getStatusCode()) {
+                case 10: detail="Error 10: APK signing SHA-1 এবং Firebase Android OAuth certificate মিলছে না।"; break;
+                case 12500: detail="Google Sign-In configuration বা Google Play services সমস্যা।"; break;
+                case 7: detail="ইন্টারনেট সংযোগ পাওয়া যায়নি।"; break;
+                case 12501: detail="Google Login বাতিল করা হয়েছে।"; break;
+                default: detail="Google Sign-In সমস্যা (code "+e.getStatusCode()+")";
+            }
+            Toast.makeText(this, detail, Toast.LENGTH_LONG).show();
         }
     }
 
