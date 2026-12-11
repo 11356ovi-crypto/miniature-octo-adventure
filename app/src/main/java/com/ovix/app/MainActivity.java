@@ -37,6 +37,7 @@ import android.widget.*;
 import android.text.Editable;
 import android.text.TextWatcher;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.AuthCredential;
