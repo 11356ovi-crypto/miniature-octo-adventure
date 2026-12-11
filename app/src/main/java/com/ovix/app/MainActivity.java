@@ -816,9 +816,13 @@ public class MainActivity extends Activity {
 
         if (!page.equals("Login")) buildBottom();
         root.setAlpha(0f);
-        root.setTranslationY(dp(8));
+        root.setTranslationY(dp(14));
+        root.setScaleX(0.985f);
+        root.setScaleY(0.985f);
+        root.setRotationX(1.2f);
         setContentView(root);
-        root.animate().alpha(1f).translationY(0f).setDuration(220)
+        root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .rotationX(0f).setDuration(320)
             .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
@@ -986,9 +990,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = lp(-1, -2);
         p.bottomMargin = dp(7);
         card.setAlpha(0f);
+        card.setScaleX(0.965f);
+        card.setScaleY(0.965f);
+        card.setTranslationY(dp(12));
         body.addView(card, p);
-        card.animate().alpha(1f).setDuration(210)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+            .setDuration(300)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(0.55f)).start();
         addSearchable(card, e.name + " " + e.desc + " " + e.category + " filter:" + e.filter);
         TextView save = text(isSaved(e) ? "♥" : "♡", 20, WHITE, true);
         save.setGravity(Gravity.CENTER);
