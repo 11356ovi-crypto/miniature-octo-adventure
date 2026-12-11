@@ -1180,10 +1180,78 @@ public class MainActivity extends Activity {
             }).addOnFailureListener(e->{if("Groups".equals(currentPage))body.addView(text("গ্রুপগুলো এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false));});
     }
 
+    private void manageActiveGroup(FirebaseUser me) {
+        if (me == null || activeGroupId.isEmpty()) return;
+        com.google.firebase.firestore.DocumentReference ref =
+            FirebaseFirestore.getInstance().collection("group_rooms").document(activeGroupId);
+        ref.get().addOnSuccessListener(doc -> {
+            if (!doc.exists()) {
+                Toast.makeText(this, "গ্রুপটি আর নেই", Toast.LENGTH_SHORT).show();
+                showPage("Groups");
+                return;
+            }
+            String owner = doc.getString("ownerUid");
+            boolean isOwner = me.getUid().equals(owner);
+            ArrayList<String> actions = new ArrayList<>();
+            if (isOwner) actions.add("গ্রুপের নাম পরিবর্তন");
+            else actions.add("এই গ্রুপ থেকে Leave");
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Group Management")
+                .setItems(actions.toArray(new String[0]), (dialog, which) -> {
+                    if (isOwner) {
+                        EditText name = new EditText(this);
+                        name.setSingleLine(true);
+                        name.setText(doc.getString("name") == null ? activeGroupName : doc.getString("name"));
+                        new android.app.AlertDialog.Builder(this)
+                            .setTitle("নতুন গ্রুপের নাম")
+                            .setView(name)
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Save", (d,w) -> {
+                                String value = name.getText().toString().trim();
+                                if (value.isEmpty() || value.length() > 50) {
+                                    Toast.makeText(this, "নাম ১-৫০ অক্ষরের মধ্যে দাও", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                ref.update("name", value)
+                                    .addOnSuccessListener(done -> {
+                                        activeGroupName = value;
+                                        Toast.makeText(this, "গ্রুপের নাম পরিবর্তন হয়েছে", Toast.LENGTH_SHORT).show();
+                                        showPage("Group Chat");
+                                    })
+                                    .addOnFailureListener(error -> Toast.makeText(this,
+                                        "নাম পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করো।",
+                                        Toast.LENGTH_LONG).show());
+                            }).show();
+                    } else {
+                        new android.app.AlertDialog.Builder(this)
+                            .setTitle("গ্রুপ Leave করবে?")
+                            .setMessage("Leave করলে এই গ্রুপের মেসেজ আর দেখতে বা পাঠাতে পারবে না।")
+                            .setNegativeButton("থাক", null)
+                            .setPositiveButton("Leave", (d,w) ->
+                                ref.update("members",
+                                    com.google.firebase.firestore.FieldValue.arrayRemove(me.getUid()))
+                                    .addOnSuccessListener(done -> {
+                                        activeGroupId = "";
+                                        activeGroupName = "";
+                                        Toast.makeText(this, "গ্রুপ থেকে বের হয়েছো", Toast.LENGTH_SHORT).show();
+                                        showPage("Groups");
+                                    })
+                                    .addOnFailureListener(error -> Toast.makeText(this,
+                                        "Leave করা যায়নি। Firestore Rules পরীক্ষা করো।",
+                                        Toast.LENGTH_LONG).show()))
+                            .show();
+                    }
+                }).setNegativeButton("বন্ধ", null).show();
+        }).addOnFailureListener(error -> Toast.makeText(this,
+            "Group settings খোলা যায়নি", Toast.LENGTH_SHORT).show());
+    }
+
     private void buildGroupChat() {
         FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
-        section(activeGroupName.isEmpty()?"GROUP CHAT":activeGroupName, "Groups", () -> showPage("Groups"));
+        section(activeGroupName.isEmpty()?"GROUP CHAT":activeGroupName, "Manage", () -> manageActiveGroup(me));
         if(me==null || activeGroupId.isEmpty()){body.addView(text("গ্রুপ পাওয়া যায়নি।",12,MUTED,false));return;}
+        TextView groupInfo=text("গ্রুপের সেটিংস ও সদস্যপদ Manage থেকে নিয়ন্ত্রণ করো।",10,MUTED,false);
+        LinearLayout.LayoutParams gip=lp(-1,-2);gip.bottomMargin=dp(8);body.addView(groupInfo,gip);
         LinearLayout composer=column();pad(composer,10,10,10,10);
         composer.setBackground(gradient(17,Color.rgb(39,30,45),Color.rgb(17,21,33)));
         EditText input=new EditText(this);input.setTextColor(WHITE);input.setHintTextColor(MUTED);
