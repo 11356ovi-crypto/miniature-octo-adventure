@@ -58,10 +58,12 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update: if signedIn()
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['displayName', 'memberId', 'updatedAt'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 30
+        && request.resource.data.memberId is string
+        && request.resource.data.memberId.matches('[0-9]{9}')
         && request.resource.data.updatedAt is int;
       allow delete: if signedIn() && request.auth.uid == userId;
     }
