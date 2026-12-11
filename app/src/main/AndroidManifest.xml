@@ -22,6 +22,18 @@
         <package android:name="com.spotify.music" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.google.android.gm" />
+        <package android:name="com.google.android.apps.docs" />
+        <package android:name="com.google.android.apps.meetings" />
+        <package android:name="com.google.android.apps.docs.editors.docs" />
+        <package android:name="com.google.android.apps.docs.editors.sheets" />
+        <package android:name="com.google.android.apps.photos" />
+        <package android:name="com.google.android.apps.nbu.files" />
+        <package android:name="us.zoom.videomeetings" />
+        <package android:name="com.microsoft.office.officehubrow" />
+        <package android:name="org.videolan.vlc" />
+        <package android:name="org.mozilla.firefox" />
+        <package android:name="com.adobe.reader" />
+        <package android:name="com.niksoftware.snapseed" />
     </queries>
 
     <application
