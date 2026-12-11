@@ -1170,44 +1170,73 @@ public class MainActivity extends Activity {
 
     private void buildCommunity() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
-        section("OVI X COMMUNITY CHAT", "Refresh", () -> showPage("Community"));
-        body.addView(text("সবাই একসাথে কথা বলো — OVI X-এর সবার জন্য একটি কমিউনিটি চ্যাট।",
-            11, MUTED, false));
+        section("OVI X COMMUNITY", "Refresh", () -> showPage("Community"));
+
+        LinearLayout intro = column();
+        pad(intro, 14, 12, 14, 12);
+        intro.setBackground(gradient(18, Color.rgb(48,31,54), Color.rgb(17,22,35)));
+        intro.addView(text("ONE COMMUNITY. EVERY OVI X MEMBER.", 11, Color.rgb(255,174,193), true));
+        TextView introText = text("সবার সঙ্গে কথা বলো, নতুন আলোচনা পড়ো এবং সম্মানজনক পরিবেশ বজায় রাখো।",
+            11, MUTED, false);
+        LinearLayout.LayoutParams introTextParams = lp(-1,-2);
+        introTextParams.topMargin = dp(5);
+        intro.addView(introText, introTextParams);
+        LinearLayout.LayoutParams introParams = lp(-1,-2);
+        introParams.bottomMargin = dp(12);
+        body.addView(intro, introParams);
+
         if (me == null) {
             TextView login = text("LOGIN TO JOIN CHAT  ›", 12, WHITE, true);
             login.setGravity(Gravity.CENTER);
-            login.setBackground(shape(PURPLE2, PURPLE, 16));
+            login.setBackground(gradient(15, PURPLE, PURPLE2));
             LinearLayout.LayoutParams loginParams = lp(-1, 44);
-            loginParams.topMargin = dp(12);
+            loginParams.topMargin = dp(5);
             body.addView(login, loginParams);
             login.setOnClickListener(v -> showPage("Login"));
             return;
         }
 
         LinearLayout chatPanel = column();
-        pad(chatPanel, 11, 10, 11, 10);
+        pad(chatPanel, 12, 12, 12, 12);
         chatPanel.setBackground(gradient(18, Color.rgb(34,30,45), Color.rgb(15,20,31)));
-        LinearLayout.LayoutParams panelParams = lp(-1, -2);
-        panelParams.topMargin = dp(12);
-        body.addView(chatPanel, panelParams);
+        chatPanel.addView(text("WRITE TO THE COMMUNITY", 11, WHITE, true));
+        TextView rules = text("ভদ্র ভাষা ব্যবহার করো • ব্যক্তিগত তথ্য শেয়ার কোরো না", 9, MUTED, false);
+        LinearLayout.LayoutParams rulesParams = lp(-1,-2);
+        rulesParams.topMargin = dp(4);
+        chatPanel.addView(rules, rulesParams);
 
         EditText messageInput = new EditText(this);
         messageInput.setTextColor(WHITE);
         messageInput.setHintTextColor(MUTED);
-        messageInput.setHint("কমিউনিটিতে মেসেজ লিখো...");
+        messageInput.setTextSize(13);
+        messageInput.setHint("তোমার মেসেজ লিখো…");
         messageInput.setMinLines(2);
         messageInput.setMaxLines(4);
         messageInput.setGravity(Gravity.TOP);
         messageInput.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
         pad(messageInput, 11, 9, 11, 9);
-        chatPanel.addView(messageInput, lp(-1, 78));
+        LinearLayout.LayoutParams inputParams = lp(-1,78);
+        inputParams.topMargin = dp(9);
+        chatPanel.addView(messageInput, inputParams);
 
-        TextView send = text("SEND MESSAGE  ›", 12, WHITE, true);
+        LinearLayout sendRow = row();
+        TextView count = text("0 / 1000", 9, MUTED, false);
+        sendRow.addView(count, new LinearLayout.LayoutParams(0,dp(40),1));
+        TextView send = text("POST MESSAGE  ›", 11, WHITE, true);
         send.setGravity(Gravity.CENTER);
-        send.setBackground(shape(PURPLE2, PURPLE, 15));
-        LinearLayout.LayoutParams sendParams = lp(-1, 42);
-        sendParams.topMargin = dp(8);
-        chatPanel.addView(send, sendParams);
+        send.setBackground(gradient(14, PURPLE, PURPLE2));
+        sendRow.addView(send, lp(145,40));
+        LinearLayout.LayoutParams sendParams = lp(-1,-2);
+        sendParams.topMargin = dp(7);
+        chatPanel.addView(sendRow, sendParams);
+        messageInput.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int countValue) {
+                count.setText(s.length() + " / 1000");
+                count.setTextColor(s.length() > 1000 ? Color.rgb(255,110,110) : MUTED);
+            }
+            public void afterTextChanged(Editable e) {}
+        });
         send.setOnClickListener(v -> {
             String value = messageInput.getText().toString().trim();
             if (value.isEmpty() || value.length() > 1000) {
@@ -1233,10 +1262,12 @@ public class MainActivity extends Activity {
                 });
         });
 
-        TextView chatHeading = text("LIVE COMMUNITY CONVERSATION", 12, WHITE, true);
-        LinearLayout.LayoutParams headingParams = lp(-1, 38);
-        headingParams.topMargin = dp(14);
-        body.addView(chatHeading, headingParams);
+        LinearLayout.LayoutParams panelParams = lp(-1,-2);
+        panelParams.topMargin = dp(2);
+        panelParams.bottomMargin = dp(14);
+        body.addView(chatPanel, panelParams);
+
+        section("LIVE DISCUSSION", "Refresh", () -> showPage("Community"));
         LinearLayout chatFeed = column();
         body.addView(chatFeed, lp(-1, -2));
 
@@ -1251,7 +1282,17 @@ public class MainActivity extends Activity {
                     return;
                 }
                 if (snapshot == null || snapshot.isEmpty()) {
-                    chatFeed.addView(text("এখনো কোনো মেসেজ নেই। প্রথম মেসেজটি পাঠাও।", 11, MUTED, false));
+                    LinearLayout empty = column();
+                    empty.setGravity(Gravity.CENTER);
+                    pad(empty, 14, 20, 14, 20);
+                    empty.setBackground(shape(PANEL, Color.rgb(76,53,70), 16));
+                    TextView emptyTitle = text("এখনো কোনো আলোচনা নেই",12,WHITE,true);
+                    emptyTitle.setGravity(Gravity.CENTER);
+                    empty.addView(emptyTitle);
+                    TextView emptySub = text("প্রথম মেসেজটি দিয়ে শুরু করো।",10,MUTED,false);
+                    emptySub.setGravity(Gravity.CENTER);
+                    empty.addView(emptySub);
+                    chatFeed.addView(empty,lp(-1,-2));
                     return;
                 }
                 for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
@@ -1265,14 +1306,17 @@ public class MainActivity extends Activity {
                     LinearLayout bubble = column();
                     pad(bubble, 12, 9, 12, 9);
                     bubble.setBackground(shape(
-                        mine ? Color.rgb(92, 42, 72) : Color.rgb(31, 30, 43),
-                        mine ? Color.rgb(185, 79, 125) : Color.rgb(91, 54, 77), 16));
+                        mine ? Color.rgb(61,35,57) : Color.rgb(27,30,43),
+                        mine ? Color.rgb(164,67,112) : Color.rgb(74,82,117), 16));
                     LinearLayout header = row();
-                    header.addView(text(author == null ? "OVI X Member" : author, 10,
-                        Color.rgb(255,174,193), true), new LinearLayout.LayoutParams(0, dp(22), 1));
+                    TextView authorView = text((mine ? "YOU" : (author == null ? "OVI X MEMBER" : author)),
+                        9, mine ? Color.rgb(255,174,193) : Color.rgb(173,190,255), true);
+                    authorView.setMaxLines(1);
+                    authorView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    header.addView(authorView, new LinearLayout.LayoutParams(0,dp(22),1));
                     Long createdAt = doc.getLong("createdAt");
                     String timeLabel = createdAt == null ? "" :
-                        new java.text.SimpleDateFormat("hh:mm a", Locale.getDefault())
+                        new java.text.SimpleDateFormat("dd MMM • hh:mm a", Locale.getDefault())
                             .format(new java.util.Date(createdAt));
                     header.addView(text(timeLabel, 9, MUTED, false));
                     if (mine || isOwnerAccount()) {
@@ -1290,18 +1334,16 @@ public class MainActivity extends Activity {
                     TextView content = text(value, 12, WHITE, false);
                     content.setGravity(Gravity.TOP);
                     LinearLayout.LayoutParams contentParams = lp(-1, -2);
-                    contentParams.topMargin = dp(3);
+                    contentParams.topMargin = dp(4);
                     bubble.addView(content, contentParams);
-                    LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(0, -2, 0.88f);
+                    LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(0, -2, 0.90f);
                     messageRow.addView(bubble, bubbleParams);
                     LinearLayout.LayoutParams rowParams = lp(-1, -2);
-                    rowParams.bottomMargin = dp(7);
+                    rowParams.bottomMargin = dp(8);
                     chatFeed.addView(messageRow, rowParams);
                 }
             });
     }
-
-
 
     private void loadNoticeCards() {
         FirebaseFirestore.getInstance().collection("notices")
