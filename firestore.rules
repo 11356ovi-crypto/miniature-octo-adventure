@@ -120,6 +120,12 @@ service cloud.firestore {
       allow create, update, delete: if isOwner();
     }
 
+    // Public read-only release metadata; only the app owner can publish versions.
+    match /app_config/{configId} {
+      allow read: if configId == 'version';
+      allow write: if isOwner();
+    }
+
     match /admins/{adminId} {
       allow read, write: if false;
     }
