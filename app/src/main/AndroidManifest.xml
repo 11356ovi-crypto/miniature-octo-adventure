@@ -21,7 +21,7 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="OVI X APP"
+        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="𝐎𝐕𝐈 𝐗 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 〘𝐕𝐈𝐏〙"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
 
