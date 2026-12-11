@@ -2730,6 +2730,34 @@ public class MainActivity extends Activity {
         addWebEntry("Google Translate", "Translate languages", "https://translate.google.com", "Online", "More");
         addWebEntry("Google Drive", "Cloud files and documents", "https://drive.google.com", "Online", "More");
         addWebEntry("Google Maps", "Maps and directions", "https://maps.google.com", "Online", "More");
+
+        section("BANGLADESH • PUBLIC SERVICES", "সরকারি তথ্য ও নাগরিক সেবা", null);
+        addWebEntry("বাংলাদেশ জাতীয় তথ্য বাতায়ন", "সরকারি দপ্তর, তথ্য ও নাগরিক সেবার প্রবেশদ্বার", "https://bangladesh.gov.bd", "Online", "More");
+        addWebEntry("জাতীয় পরিচয়পত্র (NID)", "NID সংক্রান্ত সরকারি তথ্য ও সেবা", "https://services.nidw.gov.bd", "Online", "More");
+        addWebEntry("জন্ম ও মৃত্যু নিবন্ধন", "জন্ম-মৃত্যু নিবন্ধনের সরকারি পোর্টাল", "https://bdris.gov.bd", "Online", "More");
+        addWebEntry("সুরক্ষা", "সরকারি স্বাস্থ্যসেবা ও টিকা-সংক্রান্ত তথ্য", "https://surokkha.gov.bd", "Online", "More");
+        addWebEntry("বাংলাদেশ আবহাওয়া অধিদপ্তর", "আবহাওয়ার পূর্বাভাস ও সতর্কবার্তা", "https://www.bmd.gov.bd", "Online", "More");
+
+        section("AI & CREATOR TOOLS", "লেখা, ডিজাইন ও কনটেন্ট তৈরির টুল", null);
+        addWebEntry("ChatGPT", "AI সহকারী—পড়াশোনা, আইডিয়া ও লেখার কাজে", "https://chatgpt.com", "Online", "Create");
+        addWebEntry("Google Gemini", "Google-এর AI সহকারী", "https://gemini.google.com", "Online", "Create");
+        addWebEntry("Microsoft Designer", "AI-সহায়তায় ডিজাইন ও ছবি তৈরি", "https://designer.microsoft.com", "Online", "Design");
+        addWebEntry("Adobe Express", "পোস্টার, ভিডিও ও সোশ্যাল কনটেন্ট ডিজাইন", "https://www.adobe.com/express/", "Online", "Design");
+        addWebEntry("Figma", "ইন্টারফেস ও UI ডিজাইন", "https://www.figma.com", "Online", "Design");
+        addWebEntry("Krita", "ডিজিটাল আঁকা ও ইলাস্ট্রেশন সফটওয়্যার", "https://krita.org", "Online", "Design");
+
+        section("DEVELOPMENT & TECH", "কোডিং, ওয়েবসাইট ও প্রযুক্তি শেখা", null);
+        addWebEntry("GitHub", "কোড সংরক্ষণ ও ওপেন-সোর্স প্রজেক্ট", "https://github.com", "Online", "Productivity");
+        addWebEntry("GitHub Docs", "Git ও GitHub ব্যবহারের নির্দেশিকা", "https://docs.github.com", "Online", "Productivity");
+        addWebEntry("W3Schools", "HTML, CSS, JavaScript ও ওয়েব ডেভেলপমেন্ট শেখা", "https://www.w3schools.com", "Online", "Create");
+        addWebEntry("MDN Web Docs", "ওয়েব প্রযুক্তির নির্ভরযোগ্য ডকুমেন্টেশন", "https://developer.mozilla.org", "Online", "Create");
+        addWebEntry("Replit", "ব্রাউজারে কোড লেখা ও প্রজেক্ট তৈরি", "https://replit.com", "Online", "Productivity");
+
+        section("GAMING • OFFICIAL", "গেমের খবর, সহায়তা ও কমিউনিটি", null);
+        addWebEntry("Roblox", "গেম ও অভিজ্ঞতার অফিসিয়াল প্ল্যাটফর্ম", "https://www.roblox.com", "Online", "More");
+        addWebEntry("Minecraft", "Minecraft-এর অফিসিয়াল সাইট ও তথ্য", "https://www.minecraft.net", "Online", "More");
+        addWebEntry("Riot Games", "গেম, আপডেট ও প্লেয়ার সাপোর্ট", "https://www.riotgames.com", "Online", "More");
+        addWebEntry("Supercell", "Supercell গেম ও অফিসিয়াল খবর", "https://supercell.com", "Online", "More");
     }
 
 
