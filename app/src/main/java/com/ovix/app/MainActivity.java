@@ -2166,6 +2166,10 @@ public class MainActivity extends Activity {
             directMessagesListener.remove();
             directMessagesListener = null;
         }
+        if (communityChatListener != null) {
+            communityChatListener.remove();
+            communityChatListener = null;
+        }
         super.onDestroy();
     }
 
