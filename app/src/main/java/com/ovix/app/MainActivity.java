@@ -495,7 +495,7 @@ public class MainActivity extends Activity {
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
                 String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Saved Items", "Recent Activity", "Support", "Profile"};
+                    "Files", "Education", "Online", "VIP Zone", "Saved Items", "Recent Activity", "Support", "Profile"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -545,7 +545,11 @@ public class MainActivity extends Activity {
             case "Files": buildFiles(); break;
             case "Profile": buildProfile(); break;
             case "Education": buildEducation(); break;
-            case "Online": buildOnline(); break;
+            case "Online": case "Explore": buildOnline(); break;
+            case "VIP Zone": buildVipZone(); break;
+            case "My Account": case "Profile": buildProfile(); break;
+            case "Downloads": buildFiles(); break;
+            case "Saved": buildSavedItems(false); break;
             case "Admin Panel": buildAdmin(); break;
             case "Saved Items": buildSavedItems(false); break;
             case "Recent Activity": buildSavedItems(true); break;
@@ -911,16 +915,23 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams exploreParams = lp(-1, 34); exploreParams.topMargin = dp(4); body.addView(exploreLibrary, exploreParams);
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Community", "Messenger", "Files", "Education", "Online", "Profile"};
-        String[] icons = {"🎮", "📲", "💬", "✉️", "📁", "🎓", "🌐", "👤"};
-        String[] descriptions = {"Discover games", "Explore apps", "Live community chat", "Private messages",
-            "Published downloads", "Learning resources", "Useful websites", "Your account"};
-        int[][] tileColors = {{255,133,65},{72,150,255},{44,190,151},{155,112,255},
-            {238,171,70},{64,178,202},{74,151,210},{225,88,140}};
+        String[] names = {"Games", "Apps", "Tools", "Education", "Video & Editing", "Photo & Design",
+            "Music & Audio", "Social & Communication", "Productivity", "Books & PDF",
+            "Wallpapers & Themes", "Admission & Study", "Digital Files", "VIP Zone"};
+        String[] destinations = {"Games", "Apps", "Apps", "Education", "Online", "Online",
+            "Online", "Online", "Online", "Files", "Files", "Education", "Files", "VIP Zone"};
+        String[] icons = {"🎮", "📲", "🧰", "🎓", "🎬", "🎨", "🎧", "💬", "🗂", "📚", "🖼", "📝", "📁", "◆"};
+        String[] descriptions = {"Discover games", "Explore apps", "Useful utilities", "Study resources",
+            "Video tools", "Design resources", "Music services", "Social platforms", "Work tools",
+            "Books and PDFs", "Themes and wallpapers", "Admission materials", "Published downloads",
+            "Featured collection"};
+        int[][] tileColors = {{255,133,65},{72,150,255},{64,178,202},{44,190,151},
+            {155,112,255},{225,88,140},{80,160,190},{44,190,151},{120,130,190},
+            {238,171,70},{155,112,255},{64,178,202},{238,171,70},{225,88,140}};
         for (int i=0; i<names.length; i+=2) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+2, names.length); j++) {
-                final String page = names[j];
+                final String page = destinations[j];
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER_VERTICAL);
                 pad(tile, 12, 10, 10, 10);
@@ -1669,6 +1680,32 @@ public class MainActivity extends Activity {
         addWebEntry("Google Maps", "Maps and directions", "https://maps.google.com", "Online", "More");
     }
 
+
+    private void buildVipZone() {
+        addSearch("Search featured collection...");
+        banner("OVI X VIP ZONE", "বিশেষভাবে সাজানো রিসোর্স ও জনপ্রিয় সার্ভিসের সংগ্রহ",
+            "REFRESH", () -> showPage("VIP Zone"));
+        TextView notice=text("এই সংগ্রহটি এখন সবার জন্য উন্মুক্ত। এখানে কোনো পেইড VIP সদস্যপদ বা লক করা পেমেন্ট নেই।",
+            10,MUTED,false);
+        pad(notice,12,10,12,10);
+        notice.setBackground(shape(PANEL,Color.rgb(105,61,88),14));
+        body.addView(notice,lp(-1,-2));
+        section("CREATE & DESIGN","",null);
+        addWebEntry("Canva","ডিজাইন, পোস্টার ও টেমপ্লেট","https://www.canva.com","Online","Create");
+        addWebEntry("CapCut","ভিডিও এডিটিং ও ক্রিয়েটিভ টুল","https://www.capcut.com","Online","Create");
+        addWebEntry("Photopea","ব্রাউজারে ছবি সম্পাদনা","https://www.photopea.com","Online","Create");
+        section("LEARN & DISCOVER","",null);
+        addWebEntry("OpenStax","বিনামূল্যের পাঠ্যবই","https://openstax.org","Education","Books");
+        addWebEntry("MIT OpenCourseWare","প্রকাশিত কোর্স ও লেকচার","https://ocw.mit.edu","Education","Science");
+        addWebEntry("freeCodeCamp","প্রোগ্রামিং শেখা","https://www.freecodecamp.org/learn","Education","Skills");
+        section("MUSIC & PRODUCTIVITY","",null);
+        addWebEntry("Spotify","মিউজিক ও পডকাস্ট","https://open.spotify.com","Online","More");
+        addWebEntry("Notion","নোট ও ওয়ার্কস্পেস","https://www.notion.so","Online","Create");
+        addWebEntry("Trello","কাজ ও প্রজেক্ট পরিকল্পনা","https://trello.com","Online","Create");
+        section("OVI X PUBLISHED PICKS","",null);
+        loadFirestoreEntries("content","Apps",20);
+        loadFirestoreEntries("content","Education",20);
+    }
 
     private void buildProfile() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -2624,9 +2661,9 @@ public class MainActivity extends Activity {
             Color.rgb(17, 20, 31)));
         bottom.setElevation(dp(10));
         pad(bottom, 3, 5, 3, 5);
-        String[] pages = {"Home", "Games", "Community", "Messenger", "Profile"};
-        String[] labels = {"Home", "Games", "Community", "Inbox", "Profile"};
-        String[] icons = {"⌂", "▣", "◉", "✉", "♙"};
+        String[] pages = {"Home", "Explore", "Downloads", "Saved", "Profile"};
+        String[] labels = {"Home", "Explore", "Files", "Saved", "Profile"};
+        String[] icons = {"⌂", "⌕", "↓", "♡", "♙"};
         for (int i=0; i<pages.length; i++) {
             final String page = pages[i];
             LinearLayout item = column();
