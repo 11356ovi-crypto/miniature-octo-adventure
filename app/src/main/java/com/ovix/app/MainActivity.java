@@ -929,6 +929,11 @@ public class MainActivity extends Activity {
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X MESSENGER", "Refresh", () -> showPage("Messenger"));
+        TextView privacyNote = text("🔒 PRIVATE CHAT  •  শুধু নির্দিষ্ট OVI X User ID-তে মেসেজ যায়", 10,
+            Color.rgb(255,174,193), true);
+        LinearLayout.LayoutParams privacyParams = lp(-1, 30);
+        privacyParams.topMargin = dp(3);
+        body.addView(privacyNote, privacyParams);
         if (me == null || me.isAnonymous()) {
             body.addView(text("ব্যক্তিগত মেসেজ পাঠাতে Google Account দিয়ে Login করো।", 12, MUTED, false));
             TextView login = text("LOGIN NOW  ›", 12, WHITE, true);
@@ -1004,7 +1009,16 @@ public class MainActivity extends Activity {
                     String peer=mine?receiver:sender;
                     LinearLayout card=column(); pad(card,11,9,11,9);
                     card.setBackground(shape(Color.rgb(31,30,43),Color.rgb(91,54,77),14));
-                    card.addView(text((mine?"তুমি → ":"থেকে ") + (peer==null?"Unknown":peer),10,Color.rgb(255,174,193),true));
+                    LinearLayout meta = row();
+                    meta.setGravity(Gravity.CENTER_VERTICAL);
+                    meta.addView(text((mine?"তুমি → ":"থেকে ") + (peer==null?"Unknown":peer),
+                        10,Color.rgb(255,174,193),true), new LinearLayout.LayoutParams(0,dp(20),1));
+                    Long sentAt = doc.getLong("createdAt");
+                    String sentLabel = sentAt == null ? "" :
+                        new java.text.SimpleDateFormat("dd MMM • hh:mm a", Locale.getDefault())
+                            .format(new java.util.Date(sentAt));
+                    meta.addView(text(sentLabel,9,MUTED,false));
+                    card.addView(meta);
                     TextView msg=text(txt==null?"":txt,12,WHITE,false);
                     LinearLayout.LayoutParams tx=lp(-1,-2); tx.topMargin=dp(5); card.addView(msg,tx);
                     LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(7); messageFeed.addView(card,cardp);
