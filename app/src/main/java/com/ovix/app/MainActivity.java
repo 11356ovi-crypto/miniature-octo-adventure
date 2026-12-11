@@ -797,7 +797,7 @@ public class MainActivity extends Activity {
                     String accountEmail = account.getEmail() == null ? "Email not available" : account.getEmail();
                     new android.app.AlertDialog.Builder(this)
                         .setTitle("Google Account")
-                        .setMessage(accountName + "\\n" + accountEmail)
+                        .setMessage(accountName + "\n" + accountEmail)
                         .setPositiveButton("Close", null).show();
                 }
             } else if (e.name.equals("Saved Items")) showPage("Saved Items");
@@ -805,7 +805,7 @@ public class MainActivity extends Activity {
             else if (e.name.equals("App Version")) {
                 new android.app.AlertDialog.Builder(this)
                     .setTitle("OVI X APP")
-                    .setMessage("Version " + BuildConfig.VERSION_NAME + "\\nYour Digital World")
+                    .setMessage("Version " + BuildConfig.VERSION_NAME + "\nYour Digital World")
                     .setPositiveButton("OK", null).show();
             }
         }
@@ -2140,8 +2140,8 @@ public class MainActivity extends Activity {
                     StringBuilder out=new StringBuilder();
                     for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()) {
                         String name=doc.getString("displayName");
-                        out.append(name==null?"OVI X User":name).append("\\n")
-                           .append(doc.getId()).append("\\n\\n");
+                        out.append(name==null?"OVI X User":name).append("\n")
+                           .append(doc.getId()).append("\n\n");
                     }
                     if(out.length()==0) out.append("এখনো কোনো user profile নেই।");
                     new android.app.AlertDialog.Builder(this).setTitle("Users ("+snapshot.size()+")")
@@ -2160,7 +2160,7 @@ public class MainActivity extends Activity {
                 final int index=i;
                 db.collection(cols[i]).get().addOnSuccessListener(q->{
                     counts[index]=q.size(); done[0]++;
-                    if(done[0]==4) result.setText(names[0]+": "+counts[0]+"\\n"+names[1]+": "+counts[1]+"\\n"+names[2]+": "+counts[2]+"\\n"+names[3]+": "+counts[3]);
+                    if(done[0]==4) result.setText(names[0]+": "+counts[0]+"\n"+names[1]+": "+counts[1]+"\n"+names[2]+": "+counts[2]+"\n"+names[3]+": "+counts[3]);
                 }).addOnFailureListener(e->adminError(e));
             }
         }
