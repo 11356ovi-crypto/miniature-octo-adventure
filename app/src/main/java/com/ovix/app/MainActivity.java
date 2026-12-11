@@ -293,18 +293,75 @@ public class MainActivity extends Activity {
         int seenVersion = localPrefs().getInt("last_seen_app_version", 0);
         if (seenVersion >= currentVersion || isFinishing()) return;
         localPrefs().edit().putInt("last_seen_app_version", currentVersion).apply();
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("OVI X আপডেট")
-            .setMessage("OVI X-এর নতুন সংস্করণ প্রস্তুত। আপডেট ডাউনলোড করতে GitHub-এর অফিসিয়াল Build পেজে যাও।")
-            .setNeutralButton("TELEGRAM CHANNEL", (dialog, which) -> {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.imem.me/panelapkmods"))); }
-                catch (Exception error) { Toast.makeText(this, "Telegram চ্যানেল খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
-            })
-            .setNegativeButton("পরে", null)
-            .setPositiveButton("UPDATE", (dialog, which) -> {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/11356ovi-crypto/miniature-octo-adventure/actions/workflows/android.yml"))); }
-                catch (Exception error) { Toast.makeText(this, "GitHub পেজ খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
-            }).show();
+
+        LinearLayout card = column();
+        pad(card, 22, 20, 22, 18);
+        card.setBackground(gradient(24, Color.rgb(23, 39, 40),
+                Color.rgb(11, 20, 24)));
+
+        TextView eyebrow = text("OVI X  •  OFFICIAL UPDATE", 9,
+                Color.rgb(139, 232, 211), true);
+        eyebrow.setLetterSpacing(0.14f);
+        eyebrow.setGravity(Gravity.CENTER);
+        card.addView(eyebrow, lp(-1, -2));
+
+        TextView heading = text("আপডেট সেন্টার", 24, WHITE, true);
+        heading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams headingParams = lp(-1, -2);
+        headingParams.topMargin = dp(12);
+        card.addView(heading, headingParams);
+
+        TextView description = text(
+                "OVI X-এর নতুন ফিচার, সংস্করণ ও আপডেটের খবর জানতে আমাদের অফিসিয়াল Telegram চ্যানেলে যুক্ত থাকো।",
+                13, MUTED, false);
+        description.setGravity(Gravity.CENTER);
+        description.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams descriptionParams = lp(-1, -2);
+        descriptionParams.topMargin = dp(9);
+        descriptionParams.bottomMargin = dp(18);
+        card.addView(description, descriptionParams);
+
+        TextView channelButton = text("TELEGRAM CHANNEL  ↗", 12, BG, true);
+        channelButton.setGravity(Gravity.CENTER);
+        channelButton.setBackground(shape(PURPLE, Color.rgb(116, 218, 198), 16));
+        LinearLayout.LayoutParams channelParams = lp(-1, 48);
+        channelParams.bottomMargin = dp(9);
+        card.addView(channelButton, channelParams);
+
+        TextView updateButton = text("TELEGRAM UPDATE  ↗", 12, WHITE, true);
+        updateButton.setGravity(Gravity.CENTER);
+        updateButton.setBackground(shape(Color.rgb(35, 59, 58),
+                Color.rgb(93, 166, 153), 16));
+        card.addView(updateButton, lp(-1, 46));
+
+        TextView later = text("পরে দেখব", 11, MUTED, false);
+        later.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams laterParams = lp(-1, 38);
+        laterParams.topMargin = dp(6);
+        card.addView(later, laterParams);
+
+        android.app.AlertDialog dialog =
+                new android.app.AlertDialog.Builder(this).setView(card).create();
+        View.OnClickListener openTelegram = v -> {
+            dialog.dismiss();
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://t.imem.me/panelapkmods")));
+            } catch (Exception error) {
+                Toast.makeText(this, "Telegram চ্যানেল খোলা যায়নি",
+                        Toast.LENGTH_SHORT).show();
+            }
+        };
+        channelButton.setOnClickListener(openTelegram);
+        updateButton.setOnClickListener(openTelegram);
+        later.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(
+                    Math.min(getResources().getDisplayMetrics().widthPixels - dp(32),
+                            dp(420)), -2);
+        }
     }
 
     private void navigateBack() {
