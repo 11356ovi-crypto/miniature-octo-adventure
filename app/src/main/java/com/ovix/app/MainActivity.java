@@ -547,7 +547,7 @@ public class MainActivity extends Activity {
             case "Education": buildEducation(); break;
             case "Online": case "Explore": buildOnline(); break;
             case "VIP Zone": buildVipZone(); break;
-            case "My Account": case "Profile": buildProfile(); break;
+            case "My Account": buildProfile(); break;
             case "Downloads": buildFiles(); break;
             case "Saved": buildSavedItems(false); break;
             case "Admin Panel": buildAdmin(); break;
