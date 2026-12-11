@@ -180,8 +180,21 @@ public class MainActivity extends Activity {
             c.drawRoundRect(-8,42,8,116,5,5,p);
             // Neck and face.
             p.setColor(Color.rgb(246,205,190)); c.drawRoundRect(-13,20,13,52,8,8,p);
-            p.setColor(Color.rgb(248,216,202)); c.drawOval(new RectF(-34,-57,34,34),p);
+            // Soft face shading, nose highlight and natural skin depth.
+            p.setShader(new LinearGradient(-25,-35,27,28,
+                new int[]{Color.rgb(255,229,216),Color.rgb(239,190,179),Color.rgb(205,143,145)},
+                null,Shader.TileMode.CLAMP));
+            c.drawOval(new RectF(-34,-57,34,34),p); p.setShader(null);
+            p.setColor(Color.argb(38,118,58,74));
+            c.drawOval(new RectF(-31,-1,-15,9),p);
+            c.drawOval(new RectF(15,-1,31,9),p);
+            p.setColor(Color.argb(110,255,244,230));
+            c.drawOval(new RectF(-22,-48,10,-39),p);
             // Hair cap and layered bangs.
+            p.setShader(new LinearGradient(-30,-75,32,-8,
+                new int[]{Color.rgb(54,37,62),Color.rgb(25,20,36),Color.rgb(12,13,25)},
+                null,Shader.TileMode.CLAMP));
+            c.drawOval(new RectF(-39,-76,39,-4),p); p.setShader(null);
             p.setColor(Color.rgb(28,22,39));
             c.drawOval(new RectF(-39,-76,39,-4),p);
             Path hair=new Path();
@@ -193,9 +206,14 @@ public class MainActivity extends Activity {
             // Eyes, brows, nose and smile.
             p.setColor(Color.rgb(55,37,58)); c.drawRoundRect(-24,-15,-7,-11,3,3,p);
             c.drawRoundRect(7,-15,24,-11,3,3,p);
-            p.setColor(Color.rgb(42,37,56)); c.drawOval(new RectF(-21,-10,-10,2),p);
-            c.drawOval(new RectF(10,-10,21,2),p);
+            p.setShader(new LinearGradient(0,-11,0,3,
+                new int[]{Color.rgb(67,91,118),Color.rgb(39,43,72),Color.rgb(20,20,39)},
+                null,Shader.TileMode.CLAMP));
+            c.drawOval(new RectF(-21,-10,-10,2),p);
+            c.drawOval(new RectF(10,-10,21,2),p); p.setShader(null);
             p.setColor(Color.WHITE); c.drawCircle(-14,-6,dp(2),p); c.drawCircle(17,-6,dp(2),p);
+            p.setColor(Color.argb(150,255,255,255));
+            c.drawCircle(-11,-2,dp(1),p); c.drawCircle(20,-2,dp(1),p);
             p.setColor(Color.rgb(213,133,137)); c.drawCircle(-25,8,dp(4),p); c.drawCircle(25,8,dp(4),p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(Color.rgb(135,65,79));
             c.drawArc(new RectF(-9,6,9,20),15,150,false,p); p.setStyle(Paint.Style.FILL);
