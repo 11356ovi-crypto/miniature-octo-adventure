@@ -2641,8 +2641,9 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lcp=lp(-1,-2); lcp.bottomMargin=dp(16);
             body.addView(loginCard,lcp);
         } else {
-            banner("Edit Profile Name","নিজের পছন্দের নাম সেট করো","EDIT",()->editProfileName());
-            banner("Profile Photo","ডিভাইস থেকে নিজের ছবি বেছে নাও","CHANGE",()->chooseProfilePhoto());
+            banner("Edit Profile Name","প্রোফাইলে দেখানো নাম পরিবর্তন করো","EDIT",()->editProfileName());
+            banner("Profile Photo","Google ছবি ব্যবহার করো অথবা ডিভাইস থেকে ছবি বেছে নাও","CHANGE",()->chooseProfilePhoto());
+            banner("Member Discovery","অন্য OVI X সদস্যরা তোমার নাম ও Member ID দিয়ে খুঁজতে পারবে","MANAGE",()->managePublicProfile(user));
             loadSavedProfile(user);
         }
 
