@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
     private String activeGroupName = "";
     private com.google.firebase.firestore.ListenerRegistration directMessagesListener;
     private com.google.firebase.firestore.ListenerRegistration groupMessagesListener;
+    private com.google.firebase.firestore.ListenerRegistration communityChatListener;
     private String activeFilter = "All";
     private EditText searchBox;
     private final ArrayList<View> searchableCards = new ArrayList<>();
@@ -395,6 +396,7 @@ public class MainActivity extends Activity {
     private void showPage(String page) {
         if (directMessagesListener != null) { directMessagesListener.remove(); directMessagesListener = null; }
         if (groupMessagesListener != null) { groupMessagesListener.remove(); groupMessagesListener = null; }
+        if (communityChatListener != null) { communityChatListener.remove(); communityChatListener = null; }
         if ("Admin Panel".equals(page) && !isOwnerAccount()) {
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
             Toast.makeText(this, "Owner access required", Toast.LENGTH_SHORT).show();
@@ -423,7 +425,7 @@ public class MainActivity extends Activity {
                 else showPage("Home");
             });
             LinearLayout titleBox = column();
-            String pageTitle = page.equals("Messenger") ? "OVI X MESSENGER" : page.equals("Community") ? "OVI X COMMUNITY" : page.equals("Reels") ? "OVI X REELS" : page;
+            String pageTitle = page.equals("Messenger") ? "OVI X MESSENGER" : page.equals("Community") ? "OVI X COMMUNITY" : page;
             TextView title = text(page.equals("Home") ? "OVI X APP" : pageTitle, 19, WHITE, true);
             titleBox.addView(title);
             if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
@@ -449,8 +451,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "Home": buildHome(); break;
             case "Support": buildSupport(); break;
-            case "Stories": buildStories(); break;
-            case "Reels": buildReels(); break;
+            
             case "Community": buildCommunity(); break;
             case "Messenger": buildMessenger(); break;
             case "Groups": buildGroups(); break;
@@ -734,12 +735,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams exploreParams = lp(-1, 34); exploreParams.topMargin = dp(4); body.addView(exploreLibrary, exploreParams);
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Chains", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile"};
-        String[] icons = {"🎮", "▣", "◌", "▶", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡", "ⓘ"};
+        String[] names = {"Games", "Apps", "Community", "Messenger", "Files", "Education", "VIP Zone", "Profile"};
+        String[] icons = {"🎮", "▣", "◉", "✉", "📁", "🎓", "◆", "♙"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
-                final String page = names[j].equals("Chains") ? "Groups" : names[j];
+                final String page = names[j];
                 final String tileLabel = names[j];
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER);
@@ -835,153 +836,6 @@ public class MainActivity extends Activity {
     // OVI X Messenger: authenticated, private UID-to-UID text messaging.
     // OVI X Reels: vertical short-video feed with play, likes and native sharing.
     // Owner-published 24-hour Stories. Media must be hosted on an HTTPS URL.
-    private void buildStories() {
-        section("OVI X STORIES", "Refresh", () -> showPage("Stories"));
-        body.addView(text("Stories • ছবি ও ভিডিও • ২৪ ঘণ্টা পর স্বয়ংক্রিয়ভাবে লুকানো হবে",10,MUTED,false));
-        LinearLayout feed=column();
-        body.addView(feed,lp(-1,-2));
-        long cutoff=System.currentTimeMillis()-24L*60L*60L*1000L;
-        FirebaseFirestore.getInstance().collection("content")
-            .whereEqualTo("category","Stories").limit(50).get()
-            .addOnSuccessListener(snapshot->{
-                if(!"Stories".equals(currentPage)) return;
-                int shown=0;
-                ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs=
-                    new ArrayList<>(snapshot.getDocuments());
-                java.util.Collections.sort(docs,(a,b)->Long.compare(
-                    b.getLong("createdAt")==null?0:b.getLong("createdAt"),
-                    a.getLong("createdAt")==null?0:a.getLong("createdAt")));
-                for(com.google.firebase.firestore.DocumentSnapshot doc:docs) {
-                    Long created=doc.getLong("createdAt");
-                    if(created==null || created<cutoff) continue;
-                    String title=doc.getString("title");
-                    String description=doc.getString("description");
-                    String url=doc.getString("url");
-                    String imageUrl=doc.getString("imageUrl");
-                    LinearLayout card=column(); pad(card,10,10,10,10);
-                    card.setBackground(gradient(18,Color.rgb(35,27,42),Color.rgb(17,23,34)));
-                    card.addView(text(title==null?"OVI X Story":title,14,WHITE,true));
-                    boolean video=url!=null && url.startsWith("https://") &&
-                        (url.toLowerCase(Locale.ROOT).contains(".mp4") ||
-                         url.toLowerCase(Locale.ROOT).contains(".m3u8"));
-                    if(video) {
-                        VideoView player=new VideoView(this);
-                        player.setBackground(shape(Color.BLACK,Color.rgb(130,74,97),14));
-                        LinearLayout.LayoutParams vp=lp(-1,260); vp.topMargin=dp(8);
-                        card.addView(player,vp);
-                        MediaController controls=new MediaController(this);
-                        controls.setAnchorView(player); player.setMediaController(controls);
-                        player.setVideoURI(Uri.parse(url));
-                        player.setOnPreparedListener(mp->mp.setLooping(true));
-                        player.setOnErrorListener((mp,what,extra)->{
-                            Toast.makeText(this,"Story ভিডিও চালানো যায়নি",Toast.LENGTH_SHORT).show();
-                            return true;
-                        });
-                    } else {
-                        String picture=(imageUrl!=null && imageUrl.startsWith("https://"))
-                            ? imageUrl : ((url!=null && url.startsWith("https://"))?url:"");
-                        if(!picture.isEmpty()) {
-                            ImageView image=new ImageView(this);
-                            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                            image.setBackground(shape(Color.rgb(29,25,37),Color.rgb(130,74,97),14));
-                            LinearLayout.LayoutParams ip=lp(-1,230); ip.topMargin=dp(8);
-                            card.addView(image,ip);
-                            loadCardImage(image,picture);
-                            image.setOnClickListener(v->openUrl(picture));
-                        } else {
-                            card.addView(text("এই Story-তে কোনো ছবি বা ভিডিও লিংক নেই।",11,MUTED,false));
-                        }
-                    }
-                    if(description!=null && !description.isEmpty()) {
-                        TextView caption=text(description,11,MUTED,false);
-                        LinearLayout.LayoutParams cp=lp(-1,-2); cp.topMargin=dp(7);
-                        card.addView(caption,cp);
-                    }
-                    TextView time=text("Published "+android.text.format.DateUtils.getRelativeTimeSpanString(
-                        created,System.currentTimeMillis(),android.text.format.DateUtils.MINUTE_IN_MILLIS),9,
-                        Color.rgb(255,174,193),false);
-                    LinearLayout.LayoutParams tp=lp(-1,-2); tp.topMargin=dp(6); card.addView(time,tp);
-                    TextView shareStory=text("↗  SHARE STORY",10,WHITE,true);
-                    shareStory.setGravity(Gravity.CENTER);
-                    LinearLayout.LayoutParams shareParams=lp(-1,34); shareParams.topMargin=dp(6);
-                    card.addView(shareStory,shareParams);
-                    shareStory.setOnClickListener(v->{
-                        String shareText=(title==null?"OVI X Story":title)+
-                            (description==null||description.isEmpty()?"":"\n"+description)+
-                            (url!=null&&!url.isEmpty()?"\n"+url:(imageUrl!=null&&!imageUrl.isEmpty()?"\n"+imageUrl:""));
-                        Intent intent=new Intent(Intent.ACTION_SEND); intent.setType("text/plain");
-                        intent.putExtra(Intent.EXTRA_TEXT,shareText);
-                        startActivity(Intent.createChooser(intent,"Share OVI X Story"));
-                    });
-                    LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(10);
-                    feed.addView(card,cardp); shown++;
-                }
-                if(shown==0) feed.addView(text(
-                    "গত ২৪ ঘণ্টায় কোনো Story প্রকাশ হয়নি। Owner Admin → Add Content থেকে Stories category-তে HTTPS ছবি/ভিডিও লিংক যোগ করতে হবে।",
-                    12,MUTED,false));
-            })
-            .addOnFailureListener(e->{
-                if("Stories".equals(currentPage)) feed.addView(text(
-                    "Stories এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false));
-            });
-    }
-
-    private void buildReels() {
-        FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
-        section("OVI X REELS", "Refresh", () -> showPage("Reels"));
-        body.addView(text("Short videos • Play • Like • Share",10,MUTED,false));
-        LinearLayout feed=column(); body.addView(feed,lp(-1,-2));
-        FirebaseFirestore.getInstance().collection("content")
-            .whereEqualTo("category","Reels").limit(30).get()
-            .addOnSuccessListener(snapshot->{
-                if(!"Reels".equals(currentPage))return;
-                if(snapshot.isEmpty()){
-                    feed.addView(text("এখনো কোনো Reels প্রকাশ করা হয়নি। Owner Admin থেকে Reels category-তে অনুমতিপ্রাপ্ত ভিডিও লিংক যোগ করলে এখানে দেখা যাবে।",12,MUTED,false));
-                    return;
-                }
-                int added=0;
-                for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()){
-                    String title=doc.getString("title"),caption=doc.getString("description"),url=doc.getString("url");
-                    if(url==null||!url.startsWith("https://")||!(url.toLowerCase(Locale.ROOT).contains(".mp4")||url.toLowerCase(Locale.ROOT).contains(".m3u8")))continue;
-                    LinearLayout card=column();pad(card,10,10,10,10);
-                    card.setBackground(gradient(20,Color.rgb(35,27,42),Color.rgb(17,23,34)));
-                    card.addView(text(title==null?"OVI X Reel":title,14,WHITE,true));
-                    VideoView video=new VideoView(this);video.setBackground(shape(Color.BLACK,Color.rgb(105,70,88),15));
-                    LinearLayout.LayoutParams vp=lp(-1,460);vp.topMargin=dp(8);card.addView(video,vp);
-                    TextView captionView=text(caption==null?"":caption,11,MUTED,false);
-                    LinearLayout.LayoutParams cap=lp(-1,-2);cap.topMargin=dp(7);card.addView(captionView,cap);
-                    LinearLayout actions=row();
-                    TextView like=text("♡  LIKE",11,Color.rgb(255,174,193),true);
-                    TextView share=text("↗  SHARE",11,WHITE,true);
-                    actions.addView(like,new LinearLayout.LayoutParams(0,dp(40),1));
-                    actions.addView(share,new LinearLayout.LayoutParams(0,dp(40),1));
-                    card.addView(actions);
-                    MediaController controls=new MediaController(this);controls.setAnchorView(video);
-                    video.setMediaController(controls);video.setVideoURI(Uri.parse(url));
-                    video.setOnPreparedListener(mp->mp.setLooping(true));
-                    video.setOnErrorListener((mp,what,extra)->{captionView.setText("ভিডিও চালানো যায়নি। ভিডিও লিংক পরীক্ষা করো।");return true;});
-                    like.setOnClickListener(v->{
-                        if(me==null){Toast.makeText(this,"Like করতে Login করো",Toast.LENGTH_SHORT).show();showPage("Login");return;}
-                        String likeId=doc.getId()+"_"+me.getUid();
-                        com.google.firebase.firestore.DocumentReference ref=FirebaseFirestore.getInstance().collection("reel_likes").document(likeId);
-                        like.setEnabled(false);
-                        ref.get().addOnSuccessListener(existing->{
-                            if(existing.exists()) ref.delete().addOnSuccessListener(x->{like.setText("♡  LIKE");like.setEnabled(true);})
-                                .addOnFailureListener(e->{like.setEnabled(true);Toast.makeText(this,"Like সরানো যায়নি",Toast.LENGTH_SHORT).show();});
-                            else {Map<String,Object> data=new HashMap<>();data.put("reelId",doc.getId());data.put("userUid",me.getUid());data.put("createdAt",System.currentTimeMillis());
-                                ref.set(data).addOnSuccessListener(x->{like.setText("♥  LIKED");like.setEnabled(true);})
-                                    .addOnFailureListener(e->{like.setEnabled(true);Toast.makeText(this,"Like করা যায়নি",Toast.LENGTH_SHORT).show();});}
-                        }).addOnFailureListener(e->{like.setEnabled(true);Toast.makeText(this,"Like status লোড হয়নি",Toast.LENGTH_SHORT).show();});
-                    });
-                    share.setOnClickListener(v->{Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,(title==null?"OVI X Reel":title)+"\n"+url);startActivity(Intent.createChooser(send,"Share Reel"));});
-                    if(me!=null) FirebaseFirestore.getInstance().collection("reel_likes")
-                        .document(doc.getId()+"_"+me.getUid()).get()
-                        .addOnSuccessListener(q->{if(q.exists())like.setText("♥  LIKED");});
-                    LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(12);feed.addView(card,cp);added++;
-                }
-                if(added==0)feed.addView(text("এখনো চালানোর মতো Reels ভিডিও নেই।",11,MUTED,false));
-            }).addOnFailureListener(e->{if("Reels".equals(currentPage))feed.addView(text("Reels এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false));});
-    }
 
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
@@ -1350,306 +1204,127 @@ public class MainActivity extends Activity {
 
     // OVI X Community: real Firestore text posts, likes and comments.
     private void buildCommunity() {
-        section("OVI X COMMUNITY", "Refresh", () -> showPage("Community"));
-        TextView intro = text("নিজের পোস্ট শেয়ার করো, অন্যদের পোস্টে মতামত দাও।", 11, MUTED, false);
-        LinearLayout.LayoutParams ip = lp(-1, -2); ip.bottomMargin = dp(10); body.addView(intro, ip);
+        FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
+        section("OVI X COMMUNITY CHAT", "Refresh", () -> showPage("Community"));
+        body.addView(text("সবাই একসাথে কথা বলো — OVI X-এর সবার জন্য একটি কমিউনিটি চ্যাট।",
+            11, MUTED, false));
+        if (me == null) {
+            TextView login = text("LOGIN TO JOIN CHAT  ›", 12, WHITE, true);
+            login.setGravity(Gravity.CENTER);
+            login.setBackground(shape(PURPLE2, PURPLE, 16));
+            LinearLayout.LayoutParams loginParams = lp(-1, 44);
+            loginParams.topMargin = dp(12);
+            body.addView(login, loginParams);
+            login.setOnClickListener(v -> showPage("Login"));
+            return;
+        }
 
-        LinearLayout composer = column();
-        pad(composer, 12, 12, 12, 12);
-        composer.setBackground(gradient(18, Color.rgb(34,30,45), Color.rgb(15,20,31)));
-        EditText postInput = new EditText(this);
-        postInput.setTextColor(WHITE); postInput.setHintTextColor(MUTED);
-        postInput.setHint("আজ কী শেয়ার করতে চাও?");
-        postInput.setMinLines(2); postInput.setMaxLines(5);
-        postInput.setGravity(Gravity.TOP);
-        postInput.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
-        pad(postInput, 10, 8, 10, 8);
-        composer.addView(postInput, lp(-1, 104));
-        TextView publish = text("POST  ›", 12, WHITE, true);
-        publish.setGravity(Gravity.CENTER);
-        publish.setBackground(shape(PURPLE2, PURPLE, 16));
-        LinearLayout.LayoutParams pp = lp(-1, 40); pp.topMargin = dp(8);
-        composer.addView(publish, pp);
-        publish.setOnClickListener(v -> {
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            String message = postInput.getText().toString().trim();
-            if (user == null || message.isEmpty()) {
-                Toast.makeText(this, user == null ? "পোস্ট করতে Login করো" : "আগে কিছু লিখো", Toast.LENGTH_SHORT).show();
+        LinearLayout chatPanel = column();
+        pad(chatPanel, 11, 10, 11, 10);
+        chatPanel.setBackground(gradient(18, Color.rgb(34,30,45), Color.rgb(15,20,31)));
+        LinearLayout.LayoutParams panelParams = lp(-1, -2);
+        panelParams.topMargin = dp(12);
+        body.addView(chatPanel, panelParams);
+
+        EditText messageInput = new EditText(this);
+        messageInput.setTextColor(WHITE);
+        messageInput.setHintTextColor(MUTED);
+        messageInput.setHint("কমিউনিটিতে মেসেজ লিখো...");
+        messageInput.setMinLines(2);
+        messageInput.setMaxLines(4);
+        messageInput.setGravity(Gravity.TOP);
+        messageInput.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
+        pad(messageInput, 11, 9, 11, 9);
+        chatPanel.addView(messageInput, lp(-1, 78));
+
+        TextView send = text("SEND MESSAGE  ›", 12, WHITE, true);
+        send.setGravity(Gravity.CENTER);
+        send.setBackground(shape(PURPLE2, PURPLE, 15));
+        LinearLayout.LayoutParams sendParams = lp(-1, 42);
+        sendParams.topMargin = dp(8);
+        chatPanel.addView(send, sendParams);
+        send.setOnClickListener(v -> {
+            String value = messageInput.getText().toString().trim();
+            if (value.isEmpty() || value.length() > 1000) {
+                Toast.makeText(this, "মেসেজ ১-১০০০ অক্ষরের মধ্যে লিখো", Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (message.length() > 1000) {
-                Toast.makeText(this, "পোস্ট ১০০০ অক্ষরের মধ্যে রাখো", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            publish.setEnabled(false);
+            send.setEnabled(false);
             Map<String,Object> data = new HashMap<>();
-            data.put("uid", user.getUid());
-            data.put("authorName", user.getDisplayName() == null ? "OVI X Member" : user.getDisplayName());
-            data.put("text", message);
+            data.put("uid", me.getUid());
+            data.put("authorName", me.getDisplayName() == null || me.getDisplayName().trim().isEmpty()
+                ? "OVI X Member" : me.getDisplayName());
+            data.put("text", value);
             data.put("createdAt", System.currentTimeMillis());
-            data.put("likedBy", new ArrayList<String>());
-            FirebaseFirestore.getInstance().collection("community_posts").add(data)
+            FirebaseFirestore.getInstance().collection("community_chat").add(data)
                 .addOnSuccessListener(ref -> {
-                    if (!"Community".equals(currentPage)) return;
-                    postInput.setText("");
-                    Toast.makeText(this, "পোস্ট প্রকাশ হয়েছে", Toast.LENGTH_SHORT).show();
-                    showPage("Community");
+                    messageInput.setText("");
+                    send.setEnabled(true);
                 })
-                .addOnFailureListener(e -> {
-                    publish.setEnabled(true);
-                    Toast.makeText(this, "পোস্ট প্রকাশ করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_LONG).show();
+                .addOnFailureListener(error -> {
+                    send.setEnabled(true);
+                    Toast.makeText(this, "মেসেজ পাঠানো যায়নি। Internet বা Firestore Rules পরীক্ষা করো।",
+                        Toast.LENGTH_LONG).show();
                 });
         });
-        LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(14); body.addView(composer, cp);
 
-        TextView feedTitle = text("LATEST POSTS", 13, WHITE, true);
-        LinearLayout.LayoutParams fp = lp(-1, 34); body.addView(feedTitle, fp);
-        FirebaseFirestore.getInstance().collection("community_posts")
+        TextView chatHeading = text("LIVE COMMUNITY CONVERSATION", 12, WHITE, true);
+        LinearLayout.LayoutParams headingParams = lp(-1, 38);
+        headingParams.topMargin = dp(14);
+        body.addView(chatHeading, headingParams);
+        LinearLayout chatFeed = column();
+        body.addView(chatFeed, lp(-1, -2));
+
+        communityChatListener = FirebaseFirestore.getInstance().collection("community_chat")
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-            .limit(30).get()
-            .addOnSuccessListener(snapshot -> {
-                if (!"Community".equals(currentPage)) return;
-                if (snapshot.isEmpty()) {
-                    body.addView(text("এখনো কোনো পোস্ট নেই। প্রথম পোস্টটি তুমি করো!", 12, MUTED, false));
+            .limit(100).addSnapshotListener((snapshot, error) -> {
+                if (!"Community".equals(currentPage) || chatFeed.getParent() == null) return;
+                chatFeed.removeAllViews();
+                if (error != null) {
+                    chatFeed.addView(text("কমিউনিটি চ্যাট লোড হয়নি। Firestore Rules প্রকাশ করা আছে কি না পরীক্ষা করো.",
+                        11, MUTED, false));
+                    return;
+                }
+                if (snapshot == null || snapshot.isEmpty()) {
+                    chatFeed.addView(text("এখনো কোনো মেসেজ নেই। প্রথম মেসেজটি পাঠাও।", 11, MUTED, false));
                     return;
                 }
                 for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
                     String author = doc.getString("authorName");
-                    String message = doc.getString("text");
+                    String value = doc.getString("text");
                     String uid = doc.getString("uid");
-                    if (message == null) continue;
-                    Object rawLikes = doc.get("likedBy");
-                    ArrayList<String> likedBy = new ArrayList<>();
-                    if (rawLikes instanceof java.util.List) {
-                        for (Object item : (java.util.List<?>)rawLikes) if (item instanceof String) likedBy.add((String)item);
-                    }
-                    addCommunityPost(doc.getId(), author == null ? "OVI X Member" : author,
-                        message, uid == null ? "" : uid, likedBy);
-                }
-            })
-            .addOnFailureListener(e -> {
-                if ("Community".equals(currentPage))
-                    body.addView(text("পোস্টগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।", 11, MUTED, false));
-            });
-    }
-
-    private void addCommunityPost(String postId, String author, String message,
-            String ownerUid, ArrayList<String> likedBy) {
-        LinearLayout card = column();
-        pad(card, 12, 11, 12, 11);
-        card.setBackground(gradient(17, Color.rgb(37,31,46), Color.rgb(17,21,33)));
-        LinearLayout authorRow = row();
-        TextView avatar = text(author == null || author.trim().isEmpty()
-            ? "O" : author.trim().substring(0, 1).toUpperCase(Locale.ROOT),
-            12, WHITE, true);
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setBackground(shape(Color.rgb(105, 42, 72), Color.rgb(225, 58, 122), 24));
-        LinearLayout.LayoutParams avatarParams = lp(34, 34);
-        avatarParams.rightMargin = dp(9);
-        authorRow.addView(avatar, avatarParams);
-        TextView name = text(author, 12, Color.rgb(255,218,226), true);
-        authorRow.addView(name, new LinearLayout.LayoutParams(0, dp(34), 1));
-        FirebaseUser viewer = FirebaseAuth.getInstance().getCurrentUser();
-        if (viewer != null && !ownerUid.isEmpty() && !viewer.getUid().equals(ownerUid)) {
-            String followId = viewer.getUid() + "_" + ownerUid;
-            TextView follow = text("FOLLOW", 10, WHITE, true);
-            follow.setGravity(Gravity.CENTER);
-            follow.setPadding(dp(12), 0, dp(12), 0);
-            follow.setBackground(shape(PURPLE2, PURPLE, 14));
-            authorRow.addView(follow, lp(-2, 30));
-            com.google.firebase.firestore.DocumentReference followRef =
-                FirebaseFirestore.getInstance().collection("community_follows").document(followId);
-            followRef.get().addOnSuccessListener(snapshot -> {
-                if (snapshot.exists()) follow.setText("FOLLOWING");
-            });
-            follow.setOnClickListener(v -> {
-                FirebaseUser active = FirebaseAuth.getInstance().getCurrentUser();
-                if (active == null) {
-                    Toast.makeText(this, "Follow করতে Login করো", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                follow.setEnabled(false);
-                followRef.get().addOnSuccessListener(snapshot -> {
-                    if (snapshot.exists()) {
-                        followRef.delete().addOnSuccessListener(done -> {
-                            follow.setText("FOLLOW");
-                            follow.setEnabled(true);
-                        }).addOnFailureListener(err -> {
-                            follow.setEnabled(true);
-                            Toast.makeText(this, "Unfollow হয়নি", Toast.LENGTH_SHORT).show();
-                        });
-                    } else {
-                        Map<String,Object> edge = new HashMap<>();
-                        edge.put("followerUid", active.getUid());
-                        edge.put("targetUid", ownerUid);
-                        edge.put("createdAt", System.currentTimeMillis());
-                        followRef.set(edge).addOnSuccessListener(done -> {
-                            follow.setText("FOLLOWING");
-                            follow.setEnabled(true);
-                        }).addOnFailureListener(err -> {
-                            follow.setEnabled(true);
-                            Toast.makeText(this, "Follow করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_LONG).show();
-                        });
-                    }
-                }).addOnFailureListener(err -> {
-                    follow.setEnabled(true);
-                    Toast.makeText(this, "Follow status লোড হয়নি", Toast.LENGTH_SHORT).show();
-                });
-            });
-        }
-        if (viewer != null && (viewer.getUid().equals(ownerUid) || isOwnerAccount())) {
-            TextView removePost = text("DELETE", 9, MUTED, true);
-            removePost.setPadding(dp(8), 0, dp(4), 0);
-            authorRow.addView(removePost);
-            removePost.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
-                .setTitle("পোস্ট মুছবে?")
-                .setMessage("এই পোস্ট ও এর মন্তব্য মুছে ফেলা হবে না; শুধু পোস্টটি সরানো হবে।")
-                .setNegativeButton("না", null)
-                .setPositiveButton("মুছো", (d, w) ->
-                    FirebaseFirestore.getInstance().collection("community_posts").document(postId).delete()
-                        .addOnSuccessListener(done -> {
-                            Toast.makeText(this, "পোস্ট মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show();
-                            showPage("Community");
-                        })
-                        .addOnFailureListener(error -> Toast.makeText(this,
-                            "পোস্ট মুছতে পারিনি", Toast.LENGTH_SHORT).show()))
-                .show());
-        }
-        card.addView(authorRow);
-        TextView content = text(message, 13, WHITE, false);
-        content.setGravity(Gravity.TOP);
-        LinearLayout.LayoutParams mp = lp(-1, -2); mp.topMargin = dp(8); mp.bottomMargin = dp(10);
-        card.addView(content, mp);
-        LinearLayout actions = row();
-        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
-        String myUid = current == null ? "" : current.getUid();
-        boolean alreadyLiked = likedBy.contains(myUid);
-        TextView like = text((alreadyLiked ? "♥  " : "♡  ") + likedBy.size() + " Like", 11,
-            alreadyLiked ? Color.rgb(255,130,190) : WHITE, true);
-        TextView comment = text("  Comment  ›", 11, WHITE, true);
-        TextView share = text("  ↗ Share", 11, WHITE, true);
-        actions.addView(like, new LinearLayout.LayoutParams(0, dp(34), 1));
-        actions.addView(comment);
-        actions.addView(share);
-        card.addView(actions);
-        like.setOnClickListener(v -> {
-            FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
-            if (u == null) { Toast.makeText(this, "Like দিতে Login করো", Toast.LENGTH_SHORT).show(); return; }
-            com.google.firebase.firestore.FieldValue change = likedBy.contains(u.getUid())
-                ? com.google.firebase.firestore.FieldValue.arrayRemove(u.getUid())
-                : com.google.firebase.firestore.FieldValue.arrayUnion(u.getUid());
-            FirebaseFirestore.getInstance().collection("community_posts").document(postId)
-                .update("likedBy", change)
-                .addOnSuccessListener(x -> showPage("Community"))
-                .addOnFailureListener(e -> Toast.makeText(this, "Like করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_SHORT).show());
-        });
-        comment.setOnClickListener(v -> openCommunityComments(postId));
-        share.setOnClickListener(v -> {
-            String shareText=author+" on OVI X:\n"+message;
-            Intent intent=new Intent(Intent.ACTION_SEND); intent.setType("text/plain");
-            intent.putExtra(Intent.EXTRA_TEXT,shareText);
-            startActivity(Intent.createChooser(intent,"Share OVI X Post"));
-        });
-        LinearLayout.LayoutParams p = lp(-1, -2); p.bottomMargin = dp(9);
-        body.addView(card, p);
-    }
-
-    private void openCommunityComments(String postId) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        LinearLayout root = column();
-        pad(root, 10, 8, 10, 4);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout list = column();
-        scroll.addView(list);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, dp(300)));
-        EditText input = new EditText(this);
-        input.setHint("তোমার মন্তব্য লিখো (সর্বোচ্চ ৫০০ অক্ষর)");
-        input.setTextColor(WHITE);
-        input.setHintTextColor(MUTED);
-        input.setMaxLines(3);
-        input.setGravity(Gravity.TOP);
-        LinearLayout.LayoutParams ip = lp(-1, 72);
-        ip.topMargin = dp(8);
-        root.addView(input, ip);
-        com.google.firebase.firestore.CollectionReference comments =
-            FirebaseFirestore.getInstance().collection("community_posts")
-                .document(postId).collection("comments");
-        comments.orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-            .limit(50).get().addOnSuccessListener(snapshot -> {
-                if (!list.isAttachedToWindow()) return;
-                list.removeAllViews();
-                if (snapshot.isEmpty()) {
-                    list.addView(text("এখনো কোনো মন্তব্য নেই। প্রথম মন্তব্যটি করো।", 11, MUTED, false));
-                    return;
-                }
-                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
-                    String author = doc.getString("authorName");
-                    String message = doc.getString("text");
-                    String uid = doc.getString("uid");
-                    LinearLayout card = column();
-                    pad(card, 9, 8, 9, 8);
-                    card.setBackground(shape(Color.rgb(31, 30, 43), Color.rgb(82, 54, 73), 12));
+                    if (value == null) continue;
+                    LinearLayout bubble = column();
+                    pad(bubble, 11, 9, 11, 9);
+                    bubble.setBackground(shape(Color.rgb(31,30,43), Color.rgb(91,54,77), 14));
                     LinearLayout header = row();
-                    header.addView(text(author == null ? "OVI X Member" : author, 10,
-                        Color.rgb(255, 174, 193), true), new LinearLayout.LayoutParams(0, dp(28), 1));
-                    if (user != null && (user.getUid().equals(uid) || isOwnerAccount())) {
-                        TextView remove = text("DELETE", 9, MUTED, true);
-                        header.addView(remove);
-                        remove.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
-                            .setTitle("মন্তব্য মুছবে?")
+                    header.addView(text(author == null ? "OVI X Member" : author, 11,
+                        Color.rgb(255,174,193), true), new LinearLayout.LayoutParams(0, dp(25), 1));
+                    if (me.getUid().equals(uid) || isOwnerAccount()) {
+                        TextView delete = text("DELETE", 9, MUTED, true);
+                        header.addView(delete);
+                        delete.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                            .setMessage("এই মেসেজটি মুছে ফেলবে?")
                             .setNegativeButton("না", null)
-                            .setPositiveButton("মুছো", (d, w) -> comments.document(doc.getId()).delete()
-                                .addOnSuccessListener(done -> {
-                                    list.removeView(card);
-                                    Toast.makeText(this, "মন্তব্য মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show();
-                                }).addOnFailureListener(err -> Toast.makeText(this,
-                                    "মন্তব্য মুছতে পারিনি", Toast.LENGTH_SHORT).show()))
+                            .setPositiveButton("মুছো", (dialog, which) ->
+                                FirebaseFirestore.getInstance().collection("community_chat")
+                                    .document(doc.getId()).delete())
                             .show());
                     }
-                    card.addView(header);
-                    card.addView(text(message == null ? "" : message, 12, WHITE, false));
-                    LinearLayout.LayoutParams cp = lp(-1, -2);
-                    cp.bottomMargin = dp(6);
-                    list.addView(card, cp);
+                    bubble.addView(header);
+                    TextView content = text(value, 12, WHITE, false);
+                    content.setGravity(Gravity.TOP);
+                    LinearLayout.LayoutParams contentParams = lp(-1, -2);
+                    contentParams.topMargin = dp(3);
+                    bubble.addView(content, contentParams);
+                    LinearLayout.LayoutParams bubbleParams = lp(-1, -2);
+                    bubbleParams.bottomMargin = dp(7);
+                    chatFeed.addView(bubble, bubbleParams);
                 }
-            }).addOnFailureListener(error -> list.addView(text(
-                "মন্তব্যগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।", 11, MUTED, false)));
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-            .setTitle("POST COMMENTS")
-            .setView(root)
-            .setNegativeButton("বন্ধ", null)
-            .setPositiveButton("SEND", null)
-            .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(-1).setOnClickListener(v -> {
-            FirebaseUser active = FirebaseAuth.getInstance().getCurrentUser();
-            String message = input.getText().toString().trim();
-            if (active == null || active.isAnonymous()) {
-                Toast.makeText(this, "মন্তব্য করতে Login করো", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (message.isEmpty() || message.length() > 500) {
-                Toast.makeText(this, "মন্তব্য ১-৫০০ অক্ষরের মধ্যে লিখো", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            Map<String,Object> data = new HashMap<>();
-            data.put("uid", active.getUid());
-            data.put("authorName", active.getDisplayName() == null ? "OVI X Member" : active.getDisplayName());
-            data.put("text", message);
-            data.put("createdAt", System.currentTimeMillis());
-            dialog.getButton(-1).setEnabled(false);
-            comments.add(data).addOnSuccessListener(ref -> {
-                input.setText("");
-                dialog.getButton(-1).setEnabled(true);
-                Toast.makeText(this, "মন্তব্য প্রকাশ হয়েছে", Toast.LENGTH_SHORT).show();
-                dialog.dismiss();
-                showPage("Community");
-            }).addOnFailureListener(error -> {
-                dialog.getButton(-1).setEnabled(true);
-                Toast.makeText(this, "মন্তব্য প্রকাশ করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_LONG).show();
             });
-        }));
-        dialog.show();
     }
+
+
 
     private void loadNoticeCards() {
         FirebaseFirestore.getInstance().collection("notices")
@@ -2708,9 +2383,9 @@ public class MainActivity extends Activity {
             Color.rgb(17, 20, 31)));
         bottom.setElevation(dp(10));
         pad(bottom, 3, 5, 3, 5);
-        String[] pages = {"Home", "Reels", "Community", "Messenger", "Profile"};
-        String[] labels = {"Home", "Reels", "Community", "Inbox", "Profile"};
-        String[] icons = {"⌂", "▶", "◉", "✉", "♙"};
+        String[] pages = {"Home", "Games", "Community", "Messenger", "Profile"};
+        String[] labels = {"Home", "Games", "Community", "Inbox", "Profile"};
+        String[] icons = {"⌂", "▣", "◉", "✉", "♙"};
         for (int i=0; i<pages.length; i++) {
             final String page = pages[i];
             LinearLayout item = column();
