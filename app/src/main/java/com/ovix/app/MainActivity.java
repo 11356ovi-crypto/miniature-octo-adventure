@@ -812,6 +812,18 @@ public class MainActivity extends Activity {
                         created,System.currentTimeMillis(),android.text.format.DateUtils.MINUTE_IN_MILLIS),9,
                         Color.rgb(255,174,193),false);
                     LinearLayout.LayoutParams tp=lp(-1,-2); tp.topMargin=dp(6); card.addView(time,tp);
+                    TextView shareStory=text("↗  SHARE STORY",10,WHITE,true);
+                    shareStory.setGravity(Gravity.CENTER);
+                    LinearLayout.LayoutParams shareParams=lp(-1,34); shareParams.topMargin=dp(6);
+                    card.addView(shareStory,shareParams);
+                    shareStory.setOnClickListener(v->{
+                        String shareText=(title==null?"OVI X Story":title)+
+                            (description==null||description.isEmpty()?"":"\n"+description)+
+                            (url!=null&&!url.isEmpty()?"\n"+url:(imageUrl!=null&&!imageUrl.isEmpty()?"\n"+imageUrl:""));
+                        Intent intent=new Intent(Intent.ACTION_SEND); intent.setType("text/plain");
+                        intent.putExtra(Intent.EXTRA_TEXT,shareText);
+                        startActivity(Intent.createChooser(intent,"Share OVI X Story"));
+                    });
                     LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(10);
                     feed.addView(card,cardp); shown++;
                 }
@@ -1260,8 +1272,10 @@ public class MainActivity extends Activity {
         TextView like = text((alreadyLiked ? "♥  " : "♡  ") + likedBy.size() + " Like", 11,
             alreadyLiked ? Color.rgb(255,130,190) : WHITE, true);
         TextView comment = text("  Comment  ›", 11, WHITE, true);
+        TextView share = text("  ↗ Share", 11, WHITE, true);
         actions.addView(like, new LinearLayout.LayoutParams(0, dp(34), 1));
         actions.addView(comment);
+        actions.addView(share);
         card.addView(actions);
         like.setOnClickListener(v -> {
             FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
@@ -1275,6 +1289,12 @@ public class MainActivity extends Activity {
                 .addOnFailureListener(e -> Toast.makeText(this, "Like হয়নি: Firestore Rules পরীক্ষা করো", Toast.LENGTH_SHORT).show());
         });
         comment.setOnClickListener(v -> openCommunityComments(postId));
+        share.setOnClickListener(v -> {
+            String shareText=author+" on OVI X:\n"+message;
+            Intent intent=new Intent(Intent.ACTION_SEND); intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TEXT,shareText);
+            startActivity(Intent.createChooser(intent,"Share OVI X Post"));
+        });
         LinearLayout.LayoutParams p = lp(-1, -2); p.bottomMargin = dp(9);
         body.addView(card, p);
     }
