@@ -50,11 +50,11 @@ import com.google.android.gms.common.api.ApiException;
 public class MainActivity extends Activity {
     private final int BG = Color.rgb(8, 10, 18);
     private final int PANEL = Color.rgb(20, 24, 37);
-    private final int PANEL2 = Color.rgb(31, 39, 57);
+    private final int PANEL2 = Color.rgb(30, 25, 37);
     private final int PURPLE = Color.rgb(255, 104, 145);
     private final int PURPLE2 = Color.rgb(207, 65, 112);
     private final int WHITE = Color.WHITE;
-    private final int MUTED = Color.rgb(190, 199, 216);
+    private final int MUTED = Color.rgb(193, 184, 195);
 
     private LinearLayout root, body, bottom;
     private static final int RC_GOOGLE_SIGN_IN = 9001;
@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable(
             GradientDrawable.Orientation.TL_BR, colors);
         d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1), Color.rgb(76, 91, 119));
+        d.setStroke(dp(1), Color.rgb(112, 62, 82));
         return d;
     }
 
@@ -694,7 +694,7 @@ public class MainActivity extends Activity {
     private void buildHome() {
         FirebaseUser activeUser = FirebaseAuth.getInstance().getCurrentUser();
         String greetingName = activeUser != null && activeUser.getDisplayName() != null
-            ? activeUser.getDisplayName() : "there";
+            ? activeUser.getDisplayName() : "CREATOR";
         TextView welcome = text("WELCOME, " + greetingName.toUpperCase(Locale.ROOT),
             10, Color.rgb(255, 174, 193), true);
         welcome.setLetterSpacing(0.08f);
@@ -2368,7 +2368,7 @@ public class MainActivity extends Activity {
                 "https://wa.me/8801400499859",
                 "https://t.me/ovi_vai99",
                 "https://t.me/panelapkmods",
-                "https://www.tiktok.com/@your_ovi10"
+                "https://www.tiktok.com/"
             };
             final String url = urls[i];
             c.setOnClickListener(v -> openUrl(url));
