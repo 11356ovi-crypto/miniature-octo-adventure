@@ -49,11 +49,11 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
-    private final int BG = Color.rgb(8, 10, 18);
-    private final int PANEL = Color.rgb(20, 24, 37);
-    private final int PANEL2 = Color.rgb(30, 25, 37);
-    private final int PURPLE = Color.rgb(255, 104, 145);
-    private final int PURPLE2 = Color.rgb(207, 65, 112);
+    private final int BG = Color.rgb(11, 9, 14);
+    private final int PANEL = Color.rgb(24, 18, 25);
+    private final int PANEL2 = Color.rgb(33, 20, 29);
+    private final int PURPLE = Color.rgb(225, 58, 122);
+    private final int PURPLE2 = Color.rgb(164, 42, 85);
     private final int WHITE = Color.WHITE;
     private final int MUTED = Color.rgb(193, 184, 195);
 
@@ -925,7 +925,7 @@ public class MainActivity extends Activity {
                     card.setBackground(gradient(20,Color.rgb(35,27,42),Color.rgb(17,23,34)));
                     card.addView(text(title==null?"OVI X Reel":title,14,WHITE,true));
                     VideoView video=new VideoView(this);video.setBackground(shape(Color.BLACK,Color.rgb(105,70,88),15));
-                    LinearLayout.LayoutParams vp=lp(-1,330);vp.topMargin=dp(8);card.addView(video,vp);
+                    LinearLayout.LayoutParams vp=lp(-1,460);vp.topMargin=dp(8);card.addView(video,vp);
                     TextView captionView=text(caption==null?"":caption,11,MUTED,false);
                     LinearLayout.LayoutParams cap=lp(-1,-2);cap.topMargin=dp(7);card.addView(captionView,cap);
                     LinearLayout actions=row();
@@ -1417,7 +1417,15 @@ public class MainActivity extends Activity {
         pad(card, 12, 11, 12, 11);
         card.setBackground(gradient(17, Color.rgb(37,31,46), Color.rgb(17,21,33)));
         LinearLayout authorRow = row();
-        TextView name = text("●  " + author, 12, Color.rgb(255,218,226), true);
+        TextView avatar = text(author == null || author.trim().isEmpty()
+            ? "O" : author.trim().substring(0, 1).toUpperCase(Locale.ROOT),
+            12, WHITE, true);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(shape(Color.rgb(105, 42, 72), Color.rgb(225, 58, 122), 24));
+        LinearLayout.LayoutParams avatarParams = lp(34, 34);
+        avatarParams.rightMargin = dp(9);
+        authorRow.addView(avatar, avatarParams);
+        TextView name = text(author, 12, Color.rgb(255,218,226), true);
         authorRow.addView(name, new LinearLayout.LayoutParams(0, dp(34), 1));
         FirebaseUser viewer = FirebaseAuth.getInstance().getCurrentUser();
         if (viewer != null && !ownerUid.isEmpty() && !viewer.getUid().equals(ownerUid)) {
