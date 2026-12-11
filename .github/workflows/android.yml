@@ -93,10 +93,15 @@ jobs:
             echo "Created persistent debug signing key; Actions cache will preserve it."
           fi
 
+      - name: Verify stable debug signing key
+        run: |
+          test -s "$HOME/.android/debug.keystore"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA-256:'
+
       - name: Build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon --stacktrace clean assembleDebug
 
       - name: Read actual APK signing fingerprints
         run: |
