@@ -1975,12 +1975,14 @@ public class MainActivity extends Activity {
     }
 
 
+
     private void buildVipZone() {
+        addVipMembershipCard();
+        addCoinWallet();
         addSearch("Search featured collection...");
         banner("OVI X VIP ZONE", "বিশেষভাবে সাজানো রিসোর্স ও জনপ্রিয় সার্ভিসের সংগ্রহ",
             "REFRESH", () -> showPage("VIP Zone"));
-        TextView notice=text("এই সংগ্রহটি এখন সবার জন্য উন্মুক্ত। এখানে কোনো পেইড VIP সদস্যপদ বা লক করা পেমেন্ট নেই।",
-            10,MUTED,false);
+        TextView notice=text("VIP ডিজাইনটি এখন প্রিভিউ। এখানে বাস্তব টাকা কাটা বা পেইড সদস্যপদ চালু নেই।",10,MUTED,false);
         pad(notice,12,10,12,10);
         notice.setBackground(shape(PANEL,Color.rgb(105,61,88),14));
         body.addView(notice,lp(-1,-2));
@@ -1999,6 +2001,58 @@ public class MainActivity extends Activity {
         section("OVI X PUBLISHED PICKS","",null);
         loadFirestoreEntries("content","Apps",20);
         loadFirestoreEntries("content","Education",20);
+    }
+
+    private void addVipMembershipCard() {
+        LinearLayout card=column();
+        pad(card,16,15,16,15);
+        card.setBackground(gradient(22,Color.rgb(77,24,57),Color.rgb(31,16,34),Color.rgb(13,12,20)));
+        card.setElevation(dp(7));
+        LinearLayout top=row();
+        TextView brand=text("OVI X",25,WHITE,true);
+        top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        top.addView(text("◇",30,Color.rgb(255,125,183),true));
+        card.addView(top);
+        card.addView(text("VIP MEMBER PREVIEW",13,Color.rgb(255,195,215),true));
+        TextView sub=text("Premium look • Personal profile • Member benefits",10,MUTED,false);
+        LinearLayout.LayoutParams sp=lp(-1,-2); sp.topMargin=dp(9); card.addView(sub,sp);
+        TextView status=text("VIP DESIGN PREVIEW",9,Color.rgb(255,210,225),true);
+        status.setGravity(Gravity.CENTER); status.setPadding(dp(12),dp(7),dp(12),dp(7));
+        status.setBackground(shape(Color.rgb(72,27,53),Color.rgb(225,58,122),18));
+        LinearLayout.LayoutParams st=lp(-2,30); st.topMargin=dp(12); card.addView(status,st);
+        LinearLayout.LayoutParams p=lp(-1,-2); p.bottomMargin=dp(12); body.addView(card,p);
+    }
+
+    private void addCoinWallet() {
+        int coins=localPrefs().getInt(localAccountKey("demo_coins"),0);
+        LinearLayout wallet=column();
+        pad(wallet,14,13,14,13);
+        wallet.setBackground(gradient(20,Color.rgb(42,25,43),Color.rgb(17,15,24)));
+        LinearLayout head=row();
+        head.addView(text("COIN WALLET",13,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
+        head.addView(text("◉",22,Color.rgb(255,190,65),true));
+        wallet.addView(head);
+        TextView balance=text(String.format(Locale.US,"%,d",coins),30,WHITE,true);
+        LinearLayout.LayoutParams bp=lp(-1,-2); bp.topMargin=dp(5); wallet.addView(balance,bp);
+        wallet.addView(text("DEMO COINS  •  কোনো বাস্তব মূল্য নেই",9,Color.rgb(255,195,215),true));
+        TextView add=text("+  ADD DEMO COINS",12,WHITE,true);
+        add.setGravity(Gravity.CENTER);
+        add.setBackground(gradient(22,Color.rgb(244,38,132),Color.rgb(174,28,101)));
+        LinearLayout.LayoutParams ap=lp(-1,44); ap.topMargin=dp(12); wallet.addView(add,ap);
+        add.setOnClickListener(v->{
+            String[] packs={"100 Demo Coins","500 Demo Coins","1,000 Demo Coins"};
+            int[] amounts={100,500,1000};
+            new android.app.AlertDialog.Builder(this).setTitle("Demo Coin Wallet")
+                .setItems(packs,(dialog,which)->{
+                    int updated=localPrefs().getInt(localAccountKey("demo_coins"),0)+amounts[which];
+                    localPrefs().edit().putInt(localAccountKey("demo_coins"),updated).apply();
+                    Toast.makeText(this,"Demo coins added: "+amounts[which],Toast.LENGTH_SHORT).show();
+                    showPage(currentPage);
+                }).setNegativeButton("Cancel",null).show();
+        });
+        TextView note=text("এটি শুধু ডিজাইন/পরীক্ষার জন্য। কোনো টাকা জমা বা পেমেন্ট হবে না।",9,MUTED,false);
+        LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(8); wallet.addView(note,np);
+        LinearLayout.LayoutParams wp=lp(-1,-2); wp.bottomMargin=dp(14); body.addView(wallet,wp);
     }
 
     private void buildProfile() {
@@ -2026,8 +2080,10 @@ public class MainActivity extends Activity {
         }
         hero.addView(profileAvatarView,lp(106,106));
 
-        String displayName = signedIn && user.getDisplayName()!=null &&
-            !user.getDisplayName().trim().isEmpty() ? user.getDisplayName() : "Guest Account";
+        String savedDisplayName = localPrefs().getString(localAccountKey("profile_display_name"), "");
+        String displayName = !savedDisplayName.trim().isEmpty() ? savedDisplayName :
+            (signedIn && user.getDisplayName()!=null && !user.getDisplayName().trim().isEmpty()
+                ? user.getDisplayName() : "Guest Account");
         profileNameView = text(displayName,20,WHITE,true);
         profileNameView.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(12);
@@ -2048,6 +2104,8 @@ public class MainActivity extends Activity {
         }
         LinearLayout.LayoutParams hp=lp(-1,-2); hp.bottomMargin=dp(14);
         body.addView(hero,hp);
+        addVipMembershipCard();
+        addCoinWallet();
 
         if (guest) {
             LinearLayout loginCard=column();
@@ -2167,6 +2225,8 @@ public class MainActivity extends Activity {
                     return;
                 }
 
+                localPrefs().edit().putString(localAccountKey("profile_display_name"), name).apply();
+                profileNameView.setText(name);
                 Map<String, Object> data = new HashMap<>();
                 data.put("displayName", name);
                 data.put("updatedAt", System.currentTimeMillis());
@@ -2175,7 +2235,6 @@ public class MainActivity extends Activity {
                     .document(user.getUid()).set(data,
                         com.google.firebase.firestore.SetOptions.merge())
                     .addOnSuccessListener(v -> {
-                        profileNameView.setText(name);
                         syncPublicProfile(user, name);
                         com.google.firebase.auth.UserProfileChangeRequest request =
                             new com.google.firebase.auth.UserProfileChangeRequest.Builder()
