@@ -462,7 +462,7 @@ public class MainActivity extends Activity {
             case "VIP Zone": buildVip(); break;
             case "Admin Panel": buildAdmin(); break;
             case "Saved Items": buildSavedItems(false); break;
-            case "Download History": buildSavedItems(true); break;
+            case "Recent Activity": buildSavedItems(true); break;
             case "Login": buildLogin(); break;
             default: buildHome();
         }
@@ -693,7 +693,7 @@ public class MainActivity extends Activity {
         } else if (e.category.equals("Profile")) {
             if (e.name.contains("Google")) showPage("Login");
             else if (e.name.equals("Saved Items")) showPage("Saved Items");
-            else if (e.name.equals("Download History")) showPage("Download History");
+            else if (e.name.equals("Recent Activity")) showPage("Recent Activity");
             else if (e.name.equals("Sign Out")) {
                 FirebaseAuth.getInstance().signOut();
                 showPage("Home");
@@ -1690,7 +1690,7 @@ public class MainActivity extends Activity {
 
         addCard(new Entry("Google Account", "Account sign-in and profile", "", "Profile", "All", "G"), "›");
         addCard(new Entry("Saved Items", "Your bookmarked content", "", "Profile", "All", "♡"), "›");
-        addCard(new Entry("Download History", "Files opened or downloaded", "", "Profile", "All", "↓"), "›");
+        addCard(new Entry("Recent Activity", "Files opened or downloaded", "", "Profile", "All", "↓"), "›");
         addCard(new Entry("App Version", "OVI X • Version 1.0", "", "Profile", "All", "ⓘ"), "›");
         if (user != null && !user.isAnonymous()) {
             banner("Profile Photo", "ডিভাইস থেকে নিজের ছবি বেছে নাও", "CHOOSE PHOTO",
@@ -1844,14 +1844,14 @@ public class MainActivity extends Activity {
     private void buildSavedItems(boolean history) {
         String key=history?"history":"saved";
         addSearch(history?"Search history...":"Search saved items...");
-        section(history?"Download & View History":"Saved Items",
+        section(history?"Recently Opened":"Saved Items",
             "Clear", () -> new android.app.AlertDialog.Builder(this)
                 .setTitle("Clear list?")
                 .setMessage("এই তালিকার সব তথ্য মুছে যাবে।")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Clear",(d,w)->{
                     localPrefs().edit().putString(key,"[]").apply();
-                    showPage(history?"Download History":"Saved Items");
+                    showPage(history?"Recent Activity":"Saved Items");
                 }).show());
         JSONArray arr=readArray(key);
         if(arr.length()==0) {
