@@ -1460,8 +1460,15 @@ public class MainActivity extends Activity {
 
     private void buildFiles() {
         addSearch("Search files...");
-        banner("YOUR DIGITAL LIBRARY", "প্রয়োজনীয় ফাইল, ভিডিও, ছবি ও তথ্য খুঁজে নাও", "REFRESH",
+        banner("YOUR DIGITAL LIBRARY", "প্রকাশিত ফাইল খুঁজে নাও এবং নিরাপদ HTTPS লিংক থেকে ডাউনলোড করো", "REFRESH",
                 () -> showPage("Files"));
+        section("AVAILABLE FILES", "MY DOWNLOADS", () -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW_DOWNLOADS));
+            } catch (Exception ex) {
+                Toast.makeText(this, "Downloads folder খোলা যায়নি", Toast.LENGTH_SHORT).show();
+            }
+        });
         TextView loading = text("ফাইল লোড হচ্ছে...", 12, MUTED, false);
         loading.setGravity(Gravity.CENTER);
         body.addView(loading, lp(-1, 64));
@@ -1481,7 +1488,7 @@ public class MainActivity extends Activity {
                     addCard(new Entry(title, (type == null ? "File" : type) +
                         (desc == null || desc.isEmpty() ? "" : " • "+desc), "",
                         "Files", type == null ? "All" : type.toUpperCase(Locale.ROOT),
-                        "↓", url), "OPEN");
+                        "↓", url), "DOWNLOAD");
                     shown++;
                 }
                 if (shown == 0) {
@@ -1492,7 +1499,9 @@ public class MainActivity extends Activity {
             })
             .addOnFailureListener(e -> {
                 if (!currentPage.equals("Files") || loading.getParent() == null) return;
-                loading.setText("ফাইল লোড করা যায়নি। Internet সংযোগ পরীক্ষা করে আবার Refresh করো।");
+                loading.setText("ফাইল লোড করা যায়নি। Internet সংযোগ পরীক্ষা করে এখানে চাপ দিয়ে আবার চেষ্টা করো।");
+                loading.setTextColor(PURPLE);
+                loading.setOnClickListener(v -> showPage("Files"));
             });
     }
 
