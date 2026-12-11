@@ -101,7 +101,10 @@ service cloud.firestore {
 
     // OVI X private groups and member-only group messages.
     match /group_rooms/{groupId} {
-      allow read: if signedIn()
+      // A signed-in user may fetch a room by its invite ID to join it.
+      // Listing rooms remains restricted to existing members.
+      allow get: if signedIn();
+      allow list: if signedIn()
         && resource.data.members is list
         && resource.data.members.hasAny([request.auth.uid]);
       allow create: if signedIn()
