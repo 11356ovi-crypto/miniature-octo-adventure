@@ -2221,18 +2221,30 @@ public class MainActivity extends Activity {
                 String t=title.getText().toString().trim();
                 String u=url.getText().toString().trim();
                 String im=image.getText().toString().trim();
+                String selectedType=type.getText().toString().trim();
+                boolean validContentCategory=selectedType.equalsIgnoreCase("Games")
+                    || selectedType.equalsIgnoreCase("Apps")
+                    || selectedType.equalsIgnoreCase("Education");
                 if(t.isEmpty() || (collection.equals("files") && !u.startsWith("https://")) ||
                     (!u.isEmpty() && !u.startsWith("https://")) ||
-                    (!im.isEmpty() && !im.startsWith("https://"))) {
-                    Toast.makeText(this,"Title এবং সঠিক HTTPS link দাও",Toast.LENGTH_LONG).show();
+                    (!im.isEmpty() && !im.startsWith("https://")) ||
+                    (collection.equals("content") && !validContentCategory)) {
+                    Toast.makeText(this,collection.equals("content")
+                        ? "Title, সঠিক Category (Games / Apps / Education) এবং HTTPS link ঠিক করো"
+                        : "Title এবং সঠিক HTTPS link দাও",Toast.LENGTH_LONG).show();
                     return;
+                }
+                if(collection.equals("content")) {
+                    if(selectedType.equalsIgnoreCase("Games")) selectedType="Games";
+                    else if(selectedType.equalsIgnoreCase("Apps")) selectedType="Apps";
+                    else selectedType="Education";
                 }
                 Map<String,Object> update=new HashMap<>();
                 update.put("title",t);
                 if(collection.equals("notices")) update.put("message",description.getText().toString().trim());
                 else update.put("description",description.getText().toString().trim());
                 if(collection.equals("content")) {
-                    update.put("category",type.getText().toString().trim());
+                    update.put("category",selectedType);
                     update.put("url",u); update.put("imageUrl",im);
                 } else if(collection.equals("files")) {
                     update.put("type",type.getText().toString().trim());
