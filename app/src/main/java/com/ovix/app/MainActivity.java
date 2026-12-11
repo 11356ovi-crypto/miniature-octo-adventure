@@ -30,6 +30,7 @@ import android.database.Cursor;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import android.net.Uri;
+import android.media.MediaPlayer;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -299,11 +300,55 @@ public class MainActivity extends Activity {
     }
 
     private void addAnimeHero() {
-        AnimeHeroView hero=new AnimeHeroView();
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(shape(Color.rgb(18,12,27), Color.rgb(91,45,92), 22));
+        frame.setClipToOutline(true);
+
+        // Keep the original animated artwork visible until the supplied video loads.
+        AnimeHeroView fallback = new AnimeHeroView();
+        frame.addView(fallback, new FrameLayout.LayoutParams(-1, -1));
+
+        VideoView video = new VideoView(this);
+        video.setBackgroundColor(Color.TRANSPARENT);
+        video.setZOrderMediaOverlay(true);
+        FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(-1, -1);
+        frame.addView(video, videoParams);
+
+        final boolean[] soundOn = {false};
+        final MediaPlayer[] player = {null};
+        TextView sound = text("SOUND OFF", 9, WHITE, true);
+        sound.setGravity(Gravity.CENTER);
+        sound.setPadding(dp(11), 0, dp(11), 0);
+        sound.setBackground(shape(Color.argb(220, 31, 18, 39), Color.rgb(225,58,122), 18));
+        FrameLayout.LayoutParams soundParams = new FrameLayout.LayoutParams(
+            dp(88), dp(30), Gravity.BOTTOM | Gravity.END);
+        soundParams.setMargins(0, 0, dp(12), dp(12));
+        frame.addView(sound, soundParams);
+        sound.setOnClickListener(v -> {
+            soundOn[0] = !soundOn[0];
+            MediaPlayer mp = player[0];
+            if (mp != null) mp.setVolume(soundOn[0] ? 1f : 0f, soundOn[0] ? 1f : 0f);
+            sound.setText(soundOn[0] ? "SOUND ON" : "SOUND OFF");
+            animatePress(sound);
+        });
+
+        String videoUrl = "https://raw.githubusercontent.com/11356ovi-crypto/miniature-octo-adventure/main/app/src/main/assets/ovi_x_home_anime.mp4";
+        video.setVideoURI(Uri.parse(videoUrl));
+        video.setOnPreparedListener(mp -> {
+            player[0] = mp;
+            mp.setLooping(true);
+            mp.setVolume(0f, 0f);
+            video.start();
+            fallback.setVisibility(View.GONE);
+        });
+        video.setOnErrorListener((mp, what, extra) -> {
+            video.setVisibility(View.GONE);
+            return true;
+        });
+
         LinearLayout.LayoutParams p=lp(-1,174);
         p.setMargins(dp(1),dp(1),dp(1),dp(8));
-        body.addView(hero,p);
-        hero.setOnClickListener(v->{animatePress(hero);showPage("Games");});
+        body.addView(frame,p);
     }
 
     private void addLiveStatus() {
