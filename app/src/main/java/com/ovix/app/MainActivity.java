@@ -1076,7 +1076,6 @@ public class MainActivity extends Activity {
                 tile.setElevation(dp(3));
                 LinearLayout top=row();
                 AppIconView ic = new AppIconView(iconKeys[j], WHITE);
-                ic.setGravity(Gravity.CENTER);
                 ic.setBackground(shape(Color.rgb(tileColors[j][0],tileColors[j][1],tileColors[j][2]),
                     0,14));
                 top.addView(ic,lp(43,43));
@@ -2343,7 +2342,6 @@ public class MainActivity extends Activity {
                 pad(tile, 6, 14, 6, 14);
                 tile.setBackground(shape(PANEL, PURPLE, 16));
                 TextView ic = text(actions[j][0], 24, WHITE, true);
-                ic.setGravity(Gravity.CENTER);
                 tile.addView(ic);
                 TextView label = text(action, 12, WHITE, true);
                 label.setGravity(Gravity.CENTER);
@@ -2810,7 +2808,6 @@ public class MainActivity extends Activity {
             LinearLayout c = column();
             c.setGravity(Gravity.CENTER);
             AppIconView ic = new AppIconView(iconKeys[i], WHITE);
-            ic.setGravity(Gravity.CENTER);
             ic.setBackground(shape(PURPLE2, PURPLE, 40));
             c.addView(ic, lp(45, 45));
             TextView label = text(name, 10, WHITE, true);
@@ -2883,7 +2880,6 @@ public class MainActivity extends Activity {
                 : shape(Color.TRANSPARENT, 0, 14));
             int color = selected ? Color.rgb(255,218,226) : MUTED;
             AppIconView ic = new AppIconView(iconKeys[i], color);
-            ic.setGravity(Gravity.CENTER);
             item.addView(ic, lp(23,23));
             TextView label = text(labels[i], 8, color, true);
             label.setGravity(Gravity.CENTER);
