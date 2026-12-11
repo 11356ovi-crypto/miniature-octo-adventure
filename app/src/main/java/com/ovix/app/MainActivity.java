@@ -1980,7 +1980,6 @@ public class MainActivity extends Activity {
         }).addOnFailureListener(error -> Toast.makeText(this,
             "Member Discovery status পাওয়া যায়নি", Toast.LENGTH_SHORT).show());
     }
-    }
 
     private SharedPreferences localPrefs() {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
