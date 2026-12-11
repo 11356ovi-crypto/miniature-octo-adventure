@@ -985,6 +985,12 @@ public class MainActivity extends Activity {
         recipient.setHint("যাকে মেসেজ পাঠাবে তার User ID");
         recipient.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
         pad(recipient, 10, 6, 10, 6); composer.addView(recipient, lp(-1, 46));
+        TextView findUsers = text("FIND OVI X USERS  ⌕", 10, Color.rgb(255,174,193), true);
+        findUsers.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams findParams = lp(-1, 34);
+        findParams.topMargin = dp(5);
+        composer.addView(findUsers, findParams);
+        findUsers.setOnClickListener(v -> openUserSearch(recipient));
         EditText message = new EditText(this);
         message.setTextColor(WHITE); message.setHintTextColor(MUTED);
         message.setHint("তোমার মেসেজ লিখো"); message.setMinLines(2); message.setMaxLines(4);
@@ -1039,6 +1045,71 @@ public class MainActivity extends Activity {
                     card.setOnClickListener(v -> { recipient.setText(peer); message.requestFocus(); Toast.makeText(this,"উপরের ঘরে উত্তর লিখে পাঠাও",Toast.LENGTH_SHORT).show(); });
                 }
             });
+    }
+
+    private void openUserSearch(EditText recipient) {
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setTextColor(WHITE);
+        search.setHintTextColor(MUTED);
+        search.setHint("নামের শুরু লিখো");
+        pad(search, 12, 8, 12, 8);
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+            .setTitle("Find OVI X Members")
+            .setMessage("শুধু OVI X-এ প্রকাশ করা নাম দিয়ে খোঁজা হবে; ইমেইল দেখানো হবে না।")
+            .setView(search)
+            .setNegativeButton("বন্ধ", null)
+            .setPositiveButton("খুঁজুন", null)
+            .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(-1).setOnClickListener(v -> {
+            String term = search.getText().toString().trim();
+            if (term.length() < 2) {
+                Toast.makeText(this, "কমপক্ষে ২টি অক্ষর লিখো", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.getButton(-1).setEnabled(false);
+            FirebaseFirestore.getInstance().collection("public_profiles")
+                .orderBy("displayName")
+                .startAt(term)
+                .endAt(term + "\uf8ff")
+                .limit(20)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    dialog.dismiss();
+                    ArrayList<com.google.firebase.firestore.DocumentSnapshot> matches =
+                        new ArrayList<>();
+                    ArrayList<String> labels = new ArrayList<>();
+                    FirebaseUser active = FirebaseAuth.getInstance().getCurrentUser();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                        if (active != null && active.getUid().equals(doc.getId())) continue;
+                        String name = doc.getString("displayName");
+                        if (name == null || name.trim().isEmpty()) continue;
+                        matches.add(doc);
+                        labels.add(name);
+                    }
+                    if (matches.isEmpty()) {
+                        new android.app.AlertDialog.Builder(this)
+                            .setTitle("কোনো সদস্য পাওয়া যায়নি")
+                            .setMessage("এই নামে কোনো প্রকাশিত OVI X প্রোফাইল মেলেনি।")
+                            .setPositiveButton("ঠিক আছে", null).show();
+                        return;
+                    }
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("সদস্য বেছে নাও")
+                        .setItems(labels.toArray(new String[0]), (d, which) -> {
+                            recipient.setText(matches.get(which).getId());
+                            Toast.makeText(this, "সদস্য নির্বাচন হয়েছে। এখন মেসেজ লিখে পাঠাও।",
+                                Toast.LENGTH_LONG).show();
+                        })
+                        .setNegativeButton("বন্ধ", null).show();
+                })
+                .addOnFailureListener(error -> {
+                    dialog.getButton(-1).setEnabled(true);
+                    Toast.makeText(this, "সদস্য খোঁজা যায়নি। Rules ও Internet পরীক্ষা করো।",
+                        Toast.LENGTH_LONG).show();
+                });
+        }));
+        dialog.show();
     }
 
     // OVI X Groups: create/join private text rooms and chat with members.
@@ -1749,6 +1820,7 @@ public class MainActivity extends Activity {
                         com.google.firebase.firestore.SetOptions.merge())
                     .addOnSuccessListener(v -> {
                         profileNameView.setText(name);
+                        syncPublicProfile(user, name);
                         com.google.firebase.auth.UserProfileChangeRequest request =
                             new com.google.firebase.auth.UserProfileChangeRequest.Builder()
                                 .setDisplayName(name).build();
@@ -1767,21 +1839,37 @@ public class MainActivity extends Activity {
             .document(user.getUid()).get()
             .addOnSuccessListener(doc -> {
                 if (!doc.exists()) {
+                    String defaultName = user.getDisplayName() == null ?
+                        "OVI X User" : user.getDisplayName();
                     Map<String, Object> data = new HashMap<>();
-                    data.put("displayName", user.getDisplayName() == null ?
-                        "OVI X User" : user.getDisplayName());
+                    data.put("displayName", defaultName);
                     data.put("email", user.getEmail() == null ? "" : user.getEmail());
                     data.put("createdAt", System.currentTimeMillis());
                     FirebaseFirestore.getInstance().collection("users")
                         .document(user.getUid()).set(data,
                             com.google.firebase.firestore.SetOptions.merge());
+                    syncPublicProfile(user, defaultName);
                     return;
                 }
 
                 String name = doc.getString("displayName");
-                        if (name != null && profileNameView != null)
+                if (name != null && profileNameView != null) {
                     profileNameView.setText(name);
-                    });
+                    syncPublicProfile(user, name);
+                }
+            });
+    }
+
+    private void syncPublicProfile(FirebaseUser user, String displayName) {
+        if (user == null || user.isAnonymous() || displayName == null ||
+            displayName.trim().isEmpty() || displayName.length() > 30) return;
+        Map<String, Object> publicData = new HashMap<>();
+        publicData.put("displayName", displayName.trim());
+        publicData.put("updatedAt", System.currentTimeMillis());
+        FirebaseFirestore.getInstance().collection("public_profiles")
+            .document(user.getUid())
+            .set(publicData, com.google.firebase.firestore.SetOptions.merge());
+    }
     }
 
     private SharedPreferences localPrefs() {
