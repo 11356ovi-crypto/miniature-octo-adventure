@@ -1281,31 +1281,100 @@ public class MainActivity extends Activity {
 
     private void openCommunityComments(String postId) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        LinearLayout root = column();
+        pad(root, 10, 8, 10, 4);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = column();
+        scroll.addView(list);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, dp(300)));
         EditText input = new EditText(this);
-        input.setHint("তোমার মন্তব্য লিখো");
-        new android.app.AlertDialog.Builder(this).setTitle("Comments")
-            .setView(input)
-            .setNegativeButton("Close", null)
-            .setPositiveButton("Send", (d,w) -> {
-                String message = input.getText().toString().trim();
-                if (user == null || message.isEmpty()) {
-                    Toast.makeText(this, "মন্তব্য করতে Login করো এবং কিছু লিখো", Toast.LENGTH_SHORT).show();
+        input.setHint("তোমার মন্তব্য লিখো (সর্বোচ্চ ৫০০ অক্ষর)");
+        input.setTextColor(WHITE);
+        input.setHintTextColor(MUTED);
+        input.setMaxLines(3);
+        input.setGravity(Gravity.TOP);
+        LinearLayout.LayoutParams ip = lp(-1, 72);
+        ip.topMargin = dp(8);
+        root.addView(input, ip);
+        com.google.firebase.firestore.CollectionReference comments =
+            FirebaseFirestore.getInstance().collection("community_posts")
+                .document(postId).collection("comments");
+        com.google.firebase.appcheck.FirebaseAppCheck.getInstance();
+        comments.orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50).get().addOnSuccessListener(snapshot -> {
+                if (!list.isAttachedToWindow()) return;
+                list.removeAllViews();
+                if (snapshot.isEmpty()) {
+                    list.addView(text("এখনো কোনো মন্তব্য নেই। প্রথম মন্তব্যটি করো।", 11, MUTED, false));
                     return;
                 }
-                if (message.length() > 500) {
-                    Toast.makeText(this, "মন্তব্য ৫০০ অক্ষরের মধ্যে রাখো", Toast.LENGTH_SHORT).show();
-                    return;
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String author = doc.getString("authorName");
+                    String message = doc.getString("text");
+                    String uid = doc.getString("uid");
+                    LinearLayout card = column();
+                    pad(card, 9, 8, 9, 8);
+                    card.setBackground(shape(Color.rgb(31, 30, 43), Color.rgb(82, 54, 73), 12));
+                    LinearLayout header = row();
+                    header.addView(text(author == null ? "OVI X Member" : author, 10,
+                        Color.rgb(255, 174, 193), true), new LinearLayout.LayoutParams(0, dp(28), 1));
+                    if (user != null && (user.getUid().equals(uid) || isOwnerAccount())) {
+                        TextView remove = text("DELETE", 9, MUTED, true);
+                        header.addView(remove);
+                        remove.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                            .setTitle("মন্তব্য মুছবে?")
+                            .setNegativeButton("না", null)
+                            .setPositiveButton("মুছো", (d, w) -> comments.document(doc.getId()).delete()
+                                .addOnSuccessListener(done -> {
+                                    list.removeView(card);
+                                    Toast.makeText(this, "মন্তব্য মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show();
+                                }).addOnFailureListener(err -> Toast.makeText(this,
+                                    "মন্তব্য মুছতে পারিনি", Toast.LENGTH_SHORT).show()))
+                            .show());
+                    }
+                    card.addView(header);
+                    card.addView(text(message == null ? "" : message, 12, WHITE, false));
+                    LinearLayout.LayoutParams cp = lp(-1, -2);
+                    cp.bottomMargin = dp(6);
+                    list.addView(card, cp);
                 }
-                Map<String,Object> data = new HashMap<>();
-                data.put("uid", user.getUid());
-                data.put("authorName", user.getDisplayName() == null ? "OVI X Member" : user.getDisplayName());
-                data.put("text", message);
-                data.put("createdAt", System.currentTimeMillis());
-                FirebaseFirestore.getInstance().collection("community_posts").document(postId)
-                    .collection("comments").add(data)
-                    .addOnSuccessListener(x -> Toast.makeText(this, "মন্তব্য যোগ হয়েছে", Toast.LENGTH_SHORT).show())
-                    .addOnFailureListener(e -> Toast.makeText(this, "মন্তব্য হয়নি: Firestore Rules পরীক্ষা করো", Toast.LENGTH_LONG).show());
-            }).show();
+            }).addOnFailureListener(error -> list.addView(text(
+                "মন্তব্য লোড হয়নি। Firestore Rules পরীক্ষা করো।", 11, MUTED, false)));
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+            .setTitle("POST COMMENTS")
+            .setView(root)
+            .setNegativeButton("বন্ধ", null)
+            .setPositiveButton("SEND", null)
+            .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(-1).setOnClickListener(v -> {
+            FirebaseUser active = FirebaseAuth.getInstance().getCurrentUser();
+            String message = input.getText().toString().trim();
+            if (active == null || active.isAnonymous()) {
+                Toast.makeText(this, "মন্তব্য করতে Login করো", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (message.isEmpty() || message.length() > 500) {
+                Toast.makeText(this, "মন্তব্য ১-৫০০ অক্ষরের মধ্যে লিখো", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Map<String,Object> data = new HashMap<>();
+            data.put("uid", active.getUid());
+            data.put("authorName", active.getDisplayName() == null ? "OVI X Member" : active.getDisplayName());
+            data.put("text", message);
+            data.put("createdAt", System.currentTimeMillis());
+            dialog.getButton(-1).setEnabled(false);
+            comments.add(data).addOnSuccessListener(ref -> {
+                input.setText("");
+                dialog.getButton(-1).setEnabled(true);
+                Toast.makeText(this, "মন্তব্য প্রকাশ হয়েছে", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+                showPage("Community");
+            }).addOnFailureListener(error -> {
+                dialog.getButton(-1).setEnabled(true);
+                Toast.makeText(this, "মন্তব্য হয়নি: Firestore Rules পরীক্ষা করো", Toast.LENGTH_LONG).show();
+            });
+        }));
+        dialog.show();
     }
 
     private void loadNoticeCards() {
