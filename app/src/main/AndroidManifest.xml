@@ -7,6 +7,11 @@
         <package android:name="com.dts.freefireth" />
         <package android:name="com.tencent.ig" />
         <package android:name="com.mobile.legends" />
+        <package android:name="com.activision.callofduty.shooter" />
+        <package android:name="com.supercell.clashofclans" />
+        <package android:name="com.supercell.clashroyale" />
+        <package android:name="com.supercell.brawlstars" />
+        <package android:name="com.konami.pesam" />
         <package android:name="com.whatsapp" />
         <package android:name="com.instagram.android" />
         <package android:name="com.facebook.katana" />
