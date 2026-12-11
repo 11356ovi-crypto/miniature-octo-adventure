@@ -976,19 +976,16 @@ public class MainActivity extends Activity {
 
     private TextView text(String s, int size, int color, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(s); // Keep every existing app name and text exactly unchanged.
         t.setTextSize(size);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER_VERTICAL);
-        if (bold) {
-            // Editorial display lettering inspired by the uploaded Anime video's titles.
-            t.setTypeface(Typeface.create("serif", Typeface.BOLD));
-            t.setLetterSpacing(0.012f);
-            t.setShadowLayer(dp(2), 0f, dp(1), Color.argb(105, 224, 196, 139));
-        } else {
-            // Keep paragraph and helper text clean and easy to read.
-            t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        }
+        // Apply the Anime video's cinematic lettering style to ALL app text:
+        // names, labels, category titles, buttons, and descriptions.
+        t.setTypeface(Typeface.create("serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setLetterSpacing(bold ? 0.012f : 0.004f);
+        t.setShadowLayer(dp(bold ? 2 : 1), 0f, dp(1),
+            Color.argb(bold ? 105 : 48, 224, 196, 139));
         return t;
     }
 
