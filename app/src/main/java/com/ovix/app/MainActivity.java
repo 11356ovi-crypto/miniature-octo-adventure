@@ -163,13 +163,13 @@ public class MainActivity extends Activity {
         final int[] shown = {0};
         final boolean[] completed = {false};
         final boolean[] prepared = {false};
-        final boolean[] rendered = {false};
 
         Runnable finish = () -> {
             if (completed[0] || isFinishing()) return;
             completed[0] = true;
             progress.setProgress(100);
             percent.setText("100%");
+            try { intro.stopPlayback(); } catch (Exception ignored) { }
             showPage("Home");
             handler.postDelayed(this::showUpdateNoticeIfNeeded, 650);
         };
@@ -204,7 +204,6 @@ public class MainActivity extends Activity {
         intro.setOnInfoListener((mp, what, extra) -> {
             if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START
                     && !completed[0]) {
-                rendered[0] = true;
                 shown[0] = 100;
                 updateUi.run();
                 finish.run();
