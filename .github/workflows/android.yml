@@ -121,3 +121,46 @@ jobs:
         with:
           name: OVI-X-APP
           path: app/build/outputs/apk/debug/*.apk
+
+  verify-apk:
+    name: Verify APK after successful build
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: OVI-X-APP
+          path: verified-apk
+
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'build-tools;35.0.0'
+
+      - name: Validate APK archive, package and signature
+        run: |
+          set -euo pipefail
+          APK="$(find verified-apk -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.ovix.app'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" | tee apk-sha256.txt
+          {
+            echo "### OVI X APK verification"
+            echo "- APK archive: valid"
+            echo "- Package ID: com.ovix.app"
+            echo "- APK signature: valid"
+            echo "- SHA-256:"
+            echo '  `'"$(cut -d ' ' -f 1 apk-sha256.txt)"'`'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save APK verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: OVI-X-VERIFICATION
+          path: apk-sha256.txt
