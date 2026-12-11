@@ -929,11 +929,18 @@ public class MainActivity extends Activity {
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X MESSENGER", "Refresh", () -> showPage("Messenger"));
-        TextView privacyNote = text("🔒 PRIVATE CHAT  •  শুধু নির্দিষ্ট OVI X User ID-তে মেসেজ যায়", 10,
-            Color.rgb(255,174,193), true);
-        LinearLayout.LayoutParams privacyParams = lp(-1, 30);
-        privacyParams.topMargin = dp(3);
-        body.addView(privacyNote, privacyParams);
+        LinearLayout intro = column();
+        pad(intro, 14, 12, 14, 12);
+        intro.setBackground(gradient(18, Color.rgb(49, 29, 47), Color.rgb(19, 21, 34)));
+        intro.addView(text("PRIVATE CONVERSATIONS", 11, Color.rgb(255,174,193), true));
+        TextView privacyNote = text("শুধু নির্দিষ্ট OVI X User ID-তে ব্যক্তিগত মেসেজ পাঠানো যায়।", 11, MUTED, false);
+        LinearLayout.LayoutParams privacyParams = lp(-1, -2);
+        privacyParams.topMargin = dp(5);
+        intro.addView(privacyNote, privacyParams);
+        LinearLayout.LayoutParams introParams = lp(-1, -2);
+        introParams.bottomMargin = dp(12);
+        body.addView(intro, introParams);
+
         if (me == null || me.isAnonymous()) {
             body.addView(text("ব্যক্তিগত মেসেজ পাঠাতে Google Account দিয়ে Login করো।", 12, MUTED, false));
             TextView login = text("LOGIN NOW  ›", 12, WHITE, true);
@@ -942,40 +949,76 @@ public class MainActivity extends Activity {
             login.setOnClickListener(v -> showPage("Login"));
             return;
         }
-        TextView myId = text("তোমার User ID: " + me.getUid(), 10, MUTED, false);
-        myId.setOnClickListener(v -> {
+
+        LinearLayout idCard = row();
+        pad(idCard, 12, 8, 12, 8);
+        idCard.setBackground(shape(Color.rgb(26,25,37), Color.rgb(83,55,76), 13));
+        LinearLayout idText = column();
+        idText.addView(text("YOUR OVI X USER ID", 9, Color.rgb(255,174,193), true));
+        TextView myId = text(me.getUid(), 10, MUTED, false);
+        myId.setMaxLines(1);
+        myId.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        idText.addView(myId);
+        idCard.addView(idText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView copyId = text("COPY", 10, WHITE, true);
+        copyId.setGravity(Gravity.CENTER);
+        copyId.setBackground(shape(PURPLE2, 0, 12));
+        idCard.addView(copyId, lp(62, 32));
+        View.OnClickListener copyAction = v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X User ID", me.getUid()));
             Toast.makeText(this, "তোমার User ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
-        });
-        body.addView(myId, lp(-1, 30));
-        LinearLayout composer = column(); pad(composer, 12, 12, 12, 12);
+        };
+        copyId.setOnClickListener(copyAction);
+        idCard.setOnClickListener(copyAction);
+        LinearLayout.LayoutParams idParams = lp(-1, -2);
+        idParams.bottomMargin = dp(12);
+        body.addView(idCard, idParams);
+
+        LinearLayout composer = column();
+        pad(composer, 13, 13, 13, 13);
         composer.setBackground(gradient(18, Color.rgb(34,30,45), Color.rgb(15,20,31)));
+        composer.addView(text("NEW MESSAGE", 12, WHITE, true));
+        TextView recipientLabel = text("প্রাপকের User ID", 10, MUTED, true);
+        LinearLayout.LayoutParams labelParams = lp(-1, 22);
+        labelParams.topMargin = dp(8);
+        composer.addView(recipientLabel, labelParams);
         EditText recipient = new EditText(this);
         recipient.setSingleLine(true); recipient.setTextColor(WHITE); recipient.setHintTextColor(MUTED);
-        recipient.setHint("যাকে মেসেজ পাঠাবে তার User ID");
+        recipient.setHint("এখানে User ID পেস্ট করো");
+        recipient.setTextSize(13);
         recipient.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
-        pad(recipient, 10, 6, 10, 6); composer.addView(recipient, lp(-1, 46));
-        TextView findUsers = text("FIND OVI X USERS  ⌕", 10, Color.rgb(255,174,193), true);
+        pad(recipient, 10, 6, 10, 6);
+        composer.addView(recipient, lp(-1, 46));
+        TextView findUsers = text("OVI X USERS খুঁজুন  ⌕", 10, Color.rgb(255,174,193), true);
         findUsers.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams findParams = lp(-1, 34);
-        findParams.topMargin = dp(5);
+        findParams.topMargin = dp(3);
         composer.addView(findUsers, findParams);
         findUsers.setOnClickListener(v -> openUserSearch(recipient));
+
+        TextView messageLabel = text("তোমার মেসেজ", 10, MUTED, true);
+        LinearLayout.LayoutParams messageLabelParams = lp(-1, 22);
+        messageLabelParams.topMargin = dp(4);
+        composer.addView(messageLabel, messageLabelParams);
         EditText message = new EditText(this);
         message.setTextColor(WHITE); message.setHintTextColor(MUTED);
-        message.setHint("তোমার মেসেজ লিখো"); message.setMinLines(2); message.setMaxLines(4);
-        message.setGravity(Gravity.TOP); message.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
-        pad(message, 10, 8, 10, 8);
-        LinearLayout.LayoutParams mp=lp(-1,86); mp.topMargin=dp(8); composer.addView(message,mp);
-        TextView send=text("SEND MESSAGE  ›",12,WHITE,true); send.setGravity(Gravity.CENTER);
-        send.setBackground(shape(PURPLE2,PURPLE,16));
-        LinearLayout.LayoutParams sp=lp(-1,42); sp.topMargin=dp(8); composer.addView(send,sp);
+        message.setHint("এখানে মেসেজ লিখো…");
+        message.setTextSize(13);
+        message.setMinLines(3); message.setMaxLines(5);
+        message.setGravity(Gravity.TOP);
+        message.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
+        pad(message, 10, 9, 10, 9);
+        LinearLayout.LayoutParams mp=lp(-1,94); composer.addView(message,mp);
+        TextView send=text("SEND MESSAGE   ›",12,WHITE,true);
+        send.setGravity(Gravity.CENTER);
+        send.setBackground(gradient(14, PURPLE, PURPLE2));
+        LinearLayout.LayoutParams sp=lp(-1,44); sp.topMargin=dp(10); composer.addView(send,sp);
         send.setOnClickListener(v -> {
             String to=recipient.getText().toString().trim();
             String bodyText=message.getText().toString().trim();
             if(to.length()<10 || to.equals(me.getUid()) || bodyText.isEmpty()) {
-                Toast.makeText(this,"সঠিক অন্য User ID এবং মেসেজ লিখো",Toast.LENGTH_SHORT).show(); return;
+                Toast.makeText(this,"অন্য সদস্যের সঠিক User ID এবং মেসেজ লিখো",Toast.LENGTH_SHORT).show(); return;
             }
             if(bodyText.length()>2000) { Toast.makeText(this,"মেসেজ ২০০০ অক্ষরের মধ্যে রাখো",Toast.LENGTH_SHORT).show(); return; }
             send.setEnabled(false);
@@ -988,8 +1031,13 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); })
                 .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
         });
-        LinearLayout.LayoutParams cpar=lp(-1,-2); cpar.bottomMargin=dp(14); body.addView(composer,cpar);
-        section("RECENT MESSAGES", "Refresh", () -> showPage("Messenger"));
+        LinearLayout.LayoutParams cpar=lp(-1,-2); cpar.bottomMargin=dp(16); body.addView(composer,cpar);
+
+        section("INBOX", "Refresh", () -> showPage("Messenger"));
+        TextView inboxHint = text("সাম্প্রতিক ব্যক্তিগত মেসেজ • যেকোনো মেসেজে চাপ দিলে উত্তর দিতে পারবে", 10, MUTED, false);
+        LinearLayout.LayoutParams hintParams = lp(-1, -2);
+        hintParams.bottomMargin = dp(8);
+        body.addView(inboxHint, hintParams);
         LinearLayout messageFeed=column();
         body.addView(messageFeed,lp(-1,-2));
         directMessagesListener=FirebaseFirestore.getInstance().collection("direct_messages")
@@ -998,7 +1046,18 @@ public class MainActivity extends Activity {
                 if(!"Messenger".equals(currentPage) || messageFeed.getParent()==null) return;
                 messageFeed.removeAllViews();
                 if(error!=null) { messageFeed.addView(text("Inbox এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false)); return; }
-                if(snapshot==null || snapshot.isEmpty()) { messageFeed.addView(text("এখনো কোনো মেসেজ নেই। অন্য সদস্যের User ID দিয়ে প্রথম মেসেজ পাঠাও।",11,MUTED,false)); return; }
+                if(snapshot==null || snapshot.isEmpty()) { 
+                    LinearLayout empty = column(); pad(empty,14,18,14,18);
+                    empty.setGravity(Gravity.CENTER);
+                    empty.setBackground(shape(PANEL, Color.rgb(76,53,70), 16));
+                    TextView emptyIcon = text("✉", 25, Color.rgb(255,174,193), true);
+                    emptyIcon.setGravity(Gravity.CENTER); empty.addView(emptyIcon);
+                    TextView emptyText = text("এখনো কোনো মেসেজ নেই",12,WHITE,true);
+                    emptyText.setGravity(Gravity.CENTER); empty.addView(emptyText);
+                    TextView emptySub = text("অন্য সদস্যের User ID দিয়ে প্রথম মেসেজ পাঠাও।",10,MUTED,false);
+                    emptySub.setGravity(Gravity.CENTER); empty.addView(emptySub);
+                    messageFeed.addView(empty,lp(-1,-2)); return;
+                }
                 ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs=new ArrayList<>(snapshot.getDocuments());
                 java.util.Collections.sort(docs,(a,b)->Long.compare(
                     b.getLong("createdAt")==null?0:b.getLong("createdAt"),
@@ -1007,12 +1066,16 @@ public class MainActivity extends Activity {
                     String sender=doc.getString("senderUid"), receiver=doc.getString("recipientUid"), txt=doc.getString("text");
                     boolean mine=me.getUid().equals(sender);
                     String peer=mine?receiver:sender;
-                    LinearLayout card=column(); pad(card,11,9,11,9);
-                    card.setBackground(shape(Color.rgb(31,30,43),Color.rgb(91,54,77),14));
+                    LinearLayout card=column(); pad(card,12,10,12,10);
+                    card.setBackground(shape(mine?Color.rgb(43,27,43):Color.rgb(27,30,43),
+                        mine?Color.rgb(151,64,105):Color.rgb(74,82,117),15));
                     LinearLayout meta = row();
                     meta.setGravity(Gravity.CENTER_VERTICAL);
-                    meta.addView(text((mine?"তুমি → ":"থেকে ") + (peer==null?"Unknown":peer),
-                        10,Color.rgb(255,174,193),true), new LinearLayout.LayoutParams(0,dp(20),1));
+                    TextView direction = text((mine?"SENT  ·  ":"RECEIVED  ·  ") + (peer==null?"Unknown":peer),
+                        9,mine?Color.rgb(255,174,193):Color.rgb(173,190,255),true);
+                    direction.setMaxLines(1);
+                    direction.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+                    meta.addView(direction, new LinearLayout.LayoutParams(0,dp(20),1));
                     Long sentAt = doc.getLong("createdAt");
                     String sentLabel = sentAt == null ? "" :
                         new java.text.SimpleDateFormat("dd MMM • hh:mm a", Locale.getDefault())
@@ -1020,9 +1083,21 @@ public class MainActivity extends Activity {
                     meta.addView(text(sentLabel,9,MUTED,false));
                     card.addView(meta);
                     TextView msg=text(txt==null?"":txt,12,WHITE,false);
-                    LinearLayout.LayoutParams tx=lp(-1,-2); tx.topMargin=dp(5); card.addView(msg,tx);
-                    LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(7); messageFeed.addView(card,cardp);
-                    card.setOnClickListener(v -> { recipient.setText(peer); message.requestFocus(); Toast.makeText(this,"উপরের ঘরে উত্তর লিখে পাঠাও",Toast.LENGTH_SHORT).show(); });
+                    msg.setMaxLines(5);
+                    LinearLayout.LayoutParams tx=lp(-1,-2); tx.topMargin=dp(6); card.addView(msg,tx);
+                    TextView reply=text("REPLY  ↗",9,Color.rgb(255,174,193),true);
+                    reply.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+                    LinearLayout.LayoutParams replyParams=lp(-1,22); replyParams.topMargin=dp(3); card.addView(reply,replyParams);
+                    LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(8); messageFeed.addView(card,cardp);
+                    View.OnClickListener replyAction = v -> {
+                        recipient.setText(peer);
+                        message.requestFocus();
+                        ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                            .showSoftInput(message, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                        Toast.makeText(this,"উত্তর লিখে SEND MESSAGE চাপো",Toast.LENGTH_SHORT).show();
+                    };
+                    card.setOnClickListener(replyAction);
+                    reply.setOnClickListener(replyAction);
                 }
             });
     }
