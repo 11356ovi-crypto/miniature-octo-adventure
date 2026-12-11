@@ -767,7 +767,7 @@ public class MainActivity extends Activity {
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
                 String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Marketplace", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                    "Files", "Education", "Online", "Marketplace", "How to Use", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -859,6 +859,7 @@ public class MainActivity extends Activity {
             case "Wallpapers & Themes": buildOnline("Wallpapers"); break;
             case "VIP Zone": buildVipZone(); break;
             case "Marketplace": buildMarketplace(); break;
+            case "How to Use": buildGuide(); break;
             case "bKash Payment": buildBkashPayment(); break;
             case "My Account": buildProfile(); break;
             case "Wallet": buildBkashPayment(); break;
@@ -1230,9 +1231,9 @@ public class MainActivity extends Activity {
 
         LinearLayout quickAccess = row();
         quickAccess.setGravity(Gravity.CENTER_VERTICAL);
-        String[] quickNames = {"MESSAGES", "COMMUNITY", "STUDY", "MARKET"};
-        String[] quickPages = {"Messenger", "Community", "Education", "Marketplace"};
-        String[] quickIcons = {"chat", "chat", "education", "apps"};
+        String[] quickNames = {"MESSAGES", "COMMUNITY", "STUDY", "MARKET", "GUIDE"};
+        String[] quickPages = {"Messenger", "Community", "Education", "Marketplace", "How to Use"};
+        String[] quickIcons = {"chat", "chat", "education", "apps", "help"};
         for (int qi = 0; qi < quickNames.length; qi++) {
             final String destination = quickPages[qi];
             LinearLayout quickItem = column();
@@ -1419,6 +1420,42 @@ public class MainActivity extends Activity {
                     .setMessage(items[which]+"\n\nএখন এটি শুধু মূল্য তালিকা। Supplier ও যাচাইকৃত payment যুক্ত না হওয়া পর্যন্ত অর্ডার বা ডেলিভারি হবে না।")
                     .setPositiveButton("ঠিক আছে",null).show();
             }).setNegativeButton("বন্ধ",null).show();
+    }
+
+    private void buildGuide() {
+        banner("OVI X • QUICK GUIDE", "প্রতিটি ফিচার কী কাজ করে এবং কীভাবে ব্যবহার করবে", "HOME",
+            () -> showPage("Home"));
+        addGuideItem("Google / Guest Login", "Google account দিয়ে প্রোফাইল ও ব্যক্তিগত মেসেজ ব্যবহার করো। Guest হিসেবে সাধারণ ফিচার ঘুরে দেখতে পারো।", "Login", "LOGIN");
+        addGuideItem("Games & Apps", "অ্যাপ ও গেমের তথ্য দেখো; উপলভ্য হলে Google Play-তে খুলে ইনস্টল করো।", "Games", "EXPLORE");
+        addGuideItem("Education", "বিনামূল্যের শেখার সাইট, বই ও বিজ্ঞান রিসোর্স খোলো।", "Education", "LEARN");
+        addGuideItem("Community", "OVI X সদস্যদের সঙ্গে পাবলিক আলোচনা করো। ভদ্র ভাষা ব্যবহার করো এবং ব্যক্তিগত তথ্য দিও না।", "Community", "OPEN CHAT");
+        addGuideItem("Messenger", "অন্য সদস্যের OVI X User ID দিয়ে ব্যক্তিগত টেক্সট মেসেজ পাঠাও। Google Login প্রয়োজন।", "Messenger", "MESSAGE");
+        addGuideItem("Marketplace", "অফিসিয়াল ওয়েবসাইট ও প্রকাশিত কমিউনিটি লিস্টিং দেখো। নিজের লিংক জমা দিলে Owner যাচাইয়ের পর প্রকাশ হবে।", "Marketplace", "BROWSE");
+        addGuideItem("Files & Downloads", "প্রকাশিত HTTPS ফাইল লিংক থেকে Android Download Manager দিয়ে ডাউনলোড করো।", "Files", "DOWNLOADS");
+        addGuideItem("Profile, Saved & History", "নিজের নাম/ছবি দেখো, পছন্দের আইটেম Save করো এবং আগে খোলা আইটেম History-তে দেখো।", "Profile", "MY PROFILE");
+        addGuideItem("VIP Zone", "এখন এটি Preview মাত্র। বাস্তব পেমেন্ট বা পেইড VIP সদস্যপদ এখনো চালু নেই।", "VIP Zone", "PREVIEW");
+        addGuideItem("Support", "OVI X-এর প্রকাশিত যোগাযোগ ও সহায়তার লিংক দেখো।", "Support", "GET HELP");
+        TextView note=text("নোট: কিছু অনলাইন কনটেন্ট, চ্যাট ও Marketplace ফিচার Firebase Rules এবং ইন্টারনেট সংযোগের ওপর নির্ভর করে। কোনো ফিচার কাজ না করলে পরে দেখানো error message অনুসরণ করো।",10,MUTED,false);
+        pad(note,12,10,12,10);
+        note.setBackground(shape(PANEL,Color.rgb(105,61,88),14));
+        LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(10); body.addView(note,np);
+    }
+
+    private void addGuideItem(String title, String description, String destination, String action) {
+        LinearLayout card=column();
+        pad(card,13,11,13,11);
+        card.setBackground(gradient(17,Color.rgb(43,25,42),Color.rgb(17,15,24)));
+        card.setElevation(dp(2));
+        TextView heading=text(title,13,WHITE,true);
+        card.addView(heading);
+        TextView detail=text(description,10,MUTED,false);
+        detail.setMaxLines(4);
+        LinearLayout.LayoutParams dpv=lp(-1,-2); dpv.topMargin=dp(4); card.addView(detail,dpv);
+        TextView open=text(action+"  ›",10,Color.rgb(255,174,193),true);
+        open.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams op=lp(-1,28); op.topMargin=dp(4); card.addView(open,op);
+        card.setOnClickListener(v->{animatePress(card);showPage(destination);});
+        LinearLayout.LayoutParams cp=lp(-1,-2); cp.bottomMargin=dp(7); body.addView(card,cp);
     }
 
     private void buildSupport() {
