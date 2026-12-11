@@ -66,6 +66,8 @@ public class MainActivity extends Activity {
     private String currentPage = "Home";
     private String activeGroupId = "";
     private String activeGroupName = "";
+    private com.google.firebase.firestore.ListenerRegistration directMessagesListener;
+    private com.google.firebase.firestore.ListenerRegistration groupMessagesListener;
     private String activeFilter = "All";
     private EditText searchBox;
     private final ArrayList<View> searchableCards = new ArrayList<>();
@@ -390,6 +392,8 @@ public class MainActivity extends Activity {
     }
 
     private void showPage(String page) {
+        if (directMessagesListener != null) { directMessagesListener.remove(); directMessagesListener = null; }
+        if (groupMessagesListener != null) { groupMessagesListener.remove(); groupMessagesListener = null; }
         if ("Admin Panel".equals(page) && !isOwnerAccount()) {
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
             Toast.makeText(this, "Owner access required", Toast.LENGTH_SHORT).show();
@@ -1004,16 +1008,20 @@ public class MainActivity extends Activity {
             data.put("participants",members); data.put("text",bodyText);
             data.put("createdAt",System.currentTimeMillis());
             FirebaseFirestore.getInstance().collection("direct_messages").add(data)
-                .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); showPage("Messenger"); })
+                .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); })
                 .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
         });
         LinearLayout.LayoutParams cpar=lp(-1,-2); cpar.bottomMargin=dp(14); body.addView(composer,cpar);
         section("RECENT MESSAGES", "Reload", () -> showPage("Messenger"));
-        FirebaseFirestore.getInstance().collection("direct_messages")
-            .whereArrayContains("participants",me.getUid()).limit(50).get()
-            .addOnSuccessListener(snapshot -> {
-                if(!"Messenger".equals(currentPage)) return;
-                if(snapshot.isEmpty()) { body.addView(text("এখনো কোনো মেসেজ নেই। অন্য সদস্যের User ID দিয়ে প্রথম মেসেজ পাঠাও।",11,MUTED,false)); return; }
+        LinearLayout messageFeed=column();
+        body.addView(messageFeed,lp(-1,-2));
+        directMessagesListener=FirebaseFirestore.getInstance().collection("direct_messages")
+            .whereArrayContains("participants",me.getUid()).limit(50)
+            .addSnapshotListener((snapshot,error)->{
+                if(!"Messenger".equals(currentPage) || messageFeed.getParent()==null) return;
+                messageFeed.removeAllViews();
+                if(error!=null) { messageFeed.addView(text("Inbox এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false)); return; }
+                if(snapshot==null || snapshot.isEmpty()) { messageFeed.addView(text("এখনো কোনো মেসেজ নেই। অন্য সদস্যের User ID দিয়ে প্রথম মেসেজ পাঠাও।",11,MUTED,false)); return; }
                 ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs=new ArrayList<>(snapshot.getDocuments());
                 java.util.Collections.sort(docs,(a,b)->Long.compare(
                     b.getLong("createdAt")==null?0:b.getLong("createdAt"),
@@ -1027,11 +1035,10 @@ public class MainActivity extends Activity {
                     card.addView(text((mine?"তুমি → ":"থেকে ") + (peer==null?"Unknown":peer),10,Color.rgb(255,174,193),true));
                     TextView msg=text(txt==null?"":txt,12,WHITE,false);
                     LinearLayout.LayoutParams tx=lp(-1,-2); tx.topMargin=dp(5); card.addView(msg,tx);
-                    LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(7); body.addView(card,cardp);
+                    LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(7); messageFeed.addView(card,cardp);
                     card.setOnClickListener(v -> { recipient.setText(peer); message.requestFocus(); Toast.makeText(this,"উপরের ঘরে উত্তর লিখে পাঠাও",Toast.LENGTH_SHORT).show(); });
                 }
-            })
-            .addOnFailureListener(e -> { if("Messenger".equals(currentPage)) body.addView(text("Inbox এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false)); });
+            });
     }
 
     // OVI X Groups: create/join private text rooms and chat with members.
@@ -1121,24 +1128,28 @@ public class MainActivity extends Activity {
             data.put("senderUid",me.getUid());data.put("senderName",me.getDisplayName()==null?"OVI X Member":me.getDisplayName());
             data.put("text",msg);data.put("createdAt",System.currentTimeMillis());
             FirebaseFirestore.getInstance().collection("group_rooms").document(activeGroupId).collection("messages").add(data)
-                .addOnSuccessListener(ref->{input.setText("");send.setEnabled(true);showPage("Group Chat");})
+                .addOnSuccessListener(ref->{input.setText("");send.setEnabled(true);})
                 .addOnFailureListener(e->{send.setEnabled(true);Toast.makeText(this,"মেসেজ পাঠানো যায়নি।",Toast.LENGTH_SHORT).show();});
         });
         LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(12);body.addView(composer,cp);
         section("GROUP MESSAGES","Refresh",()->showPage("Group Chat"));
-        FirebaseFirestore.getInstance().collection("group_rooms").document(activeGroupId)
-            .collection("messages").orderBy("createdAt",com.google.firebase.firestore.Query.Direction.DESCENDING).limit(50).get()
-            .addOnSuccessListener(snapshot->{
-                if(!"Group Chat".equals(currentPage))return;
-                if(snapshot.isEmpty()){body.addView(text("এই গ্রুপে এখনো কোনো মেসেজ নেই।",11,MUTED,false));return;}
+        LinearLayout groupFeed=column();
+        body.addView(groupFeed,lp(-1,-2));
+        groupMessagesListener=FirebaseFirestore.getInstance().collection("group_rooms").document(activeGroupId)
+            .collection("messages").orderBy("createdAt",com.google.firebase.firestore.Query.Direction.DESCENDING).limit(50)
+            .addSnapshotListener((snapshot,error)->{
+                if(!"Group Chat".equals(currentPage) || groupFeed.getParent()==null)return;
+                groupFeed.removeAllViews();
+                if(error!=null){groupFeed.addView(text("মেসেজগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।",11,MUTED,false));return;}
+                if(snapshot==null || snapshot.isEmpty()){groupFeed.addView(text("এই গ্রুপে এখনো কোনো মেসেজ নেই।",11,MUTED,false));return;}
                 for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()){
                     LinearLayout card=column();pad(card,10,8,10,8);card.setBackground(shape(Color.rgb(31,30,43),Color.rgb(99,54,75),13));
                     String author=doc.getString("senderName"),msg=doc.getString("text");
                     card.addView(text(author==null?"OVI X Member":author,10,Color.rgb(255,174,193),true));
                     TextView bodyText=text(msg==null?"":msg,12,WHITE,false);LinearLayout.LayoutParams bp=lp(-1,-2);bp.topMargin=dp(4);card.addView(bodyText,bp);
-                    LinearLayout.LayoutParams cardp=lp(-1,-2);cardp.bottomMargin=dp(6);body.addView(card,cardp);
+                    LinearLayout.LayoutParams cardp=lp(-1,-2);cardp.bottomMargin=dp(6);groupFeed.addView(card,cardp);
                 }
-            }).addOnFailureListener(e->{if("Group Chat".equals(currentPage))body.addView(text("মেসেজগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।",11,MUTED,false));});
+            });
     }
 
     // OVI X Community: real Firestore text posts, likes and comments.
