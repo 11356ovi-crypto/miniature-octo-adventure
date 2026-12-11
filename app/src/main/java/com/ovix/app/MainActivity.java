@@ -459,7 +459,6 @@ public class MainActivity extends Activity {
             case "Profile": buildProfile(); break;
             case "Education": buildEducation(); break;
             case "Online": buildOnline(); break;
-            case "VIP Zone": buildVip(); break;
             case "Admin Panel": buildAdmin(); break;
             case "Saved Items": buildSavedItems(false); break;
             case "Recent Activity": buildSavedItems(true); break;
@@ -469,9 +468,9 @@ public class MainActivity extends Activity {
 
         if (!page.equals("Login")) buildBottom();
         root.setAlpha(0f);
-        root.setTranslationY(dp(8));
         setContentView(root);
-        root.animate().alpha(1f).translationY(0f).setDuration(230).start();
+        root.animate().alpha(1f).setDuration(190)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     private void addImageBanner(int resId, int height) {
@@ -638,9 +637,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = lp(-1, -2);
         p.bottomMargin = dp(7);
         card.setAlpha(0f);
-        card.setTranslationY(dp(10));
         body.addView(card, p);
-        card.animate().alpha(1f).translationY(0f).setDuration(280).start();
+        card.animate().alpha(1f).setDuration(210)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         addSearchable(card, e.name + " " + e.desc + " " + e.category + " filter:" + e.filter);
         TextView save = text(isSaved(e) ? "♥" : "♡", 20, WHITE, true);
         save.setGravity(Gravity.CENTER);
@@ -680,13 +679,11 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Play Store link খুলতে পারেনি", Toast.LENGTH_SHORT).show();
             }
         } else if (e.category.equals("Education")) {
-            Toast.makeText(this, "এই কনটেন্টের লিংক এখনো যোগ করা হয়নি", Toast.LENGTH_SHORT).show();
+            openUrl("https://www.google.com/search?q=" + Uri.encode(e.name));
         } else if (e.category.equals("Files")) {
-            Toast.makeText(this, "এই ফাইলের ডাউনলোড লিংক এখনো যোগ করা হয়নি", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "এই ফাইলের বৈধ Download Link পাওয়া যায়নি।", Toast.LENGTH_SHORT).show();
         } else if (e.category.equals("Online")) {
             openOnline(e.name);
-        } else if (e.category.equals("VIP Zone")) {
-            Toast.makeText(this, "VIP সদস্যতা Backend যুক্ত হলে চালু হবে", Toast.LENGTH_SHORT).show();
         } else if (e.category.equals("Notice")) {
             new android.app.AlertDialog.Builder(this).setTitle(e.name)
                 .setMessage(e.desc).setPositiveButton("Close", null).show();
@@ -698,8 +695,6 @@ public class MainActivity extends Activity {
                 FirebaseAuth.getInstance().signOut();
                 showPage("Home");
             } else Toast.makeText(this, e.desc, Toast.LENGTH_SHORT).show();
-        } else if (e.category.equals("Admin Panel")) {
-            Toast.makeText(this, "Owner verification ও Backend যুক্ত হলে চালু হবে", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -732,8 +727,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams exploreParams = lp(-1, 34); exploreParams.topMargin = dp(4); body.addView(exploreLibrary, exploreParams);
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Community", "Messenger", "Files", "Education", "VIP Zone", "Profile"};
-        String[] icons = {"🎮", "▣", "◉", "✉", "📁", "🎓", "◆", "♙"};
+        String[] names = {"Games", "Apps", "Community", "Messenger", "Files", "Education", "Online", "Profile"};
+        String[] icons = {"🎮", "▣", "◉", "✉", "📁", "🎓", "◎", "♙"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
@@ -748,7 +743,7 @@ public class MainActivity extends Activity {
                 TextView ic = text(icons[j], 27, WHITE, true);
                 ic.setGravity(Gravity.CENTER);
                 tile.addView(ic);
-                TextView label = text(tileLabel.equals("VIP Zone") ? "VIP" : tileLabel, 12, WHITE, true);
+                TextView label = text(tileLabel, 12, WHITE, true);
                 label.setGravity(Gravity.CENTER);
                 tile.addView(label);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(84), 1);
@@ -984,9 +979,6 @@ public class MainActivity extends Activity {
         dialog.show();
     }
 
-    // OVI X Groups: create/join private text rooms and chat with members.
-
-
 
     private void buildCommunity() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
@@ -1219,7 +1211,7 @@ public class MainActivity extends Activity {
                     String desc=doc.getString("description");
                     String type=doc.getString("type");
                     String url=doc.getString("downloadUrl");
-                    if (title == null || title.trim().isEmpty()) continue;
+                    if (title == null || title.trim().isEmpty() || url == null || !url.startsWith("https://")) continue;
                     addCard(new Entry(title, (type == null ? "File" : type) +
                         (desc == null || desc.isEmpty() ? "" : " • "+desc), "",
                         "Files", type == null ? "All" : type.toUpperCase(Locale.ROOT),
@@ -1234,8 +1226,15 @@ public class MainActivity extends Activity {
 
     private void buildEducation() {
         addSearch("Search study...");
-        banner("EDUCATION", "Admission Guide • University Info • Books • Class Notes • Question Papers • Study Tips",
+        banner("EDUCATION", "বিশ্বস্ত শিক্ষামূলক ওয়েবসাইট ও প্রকাশিত স্টাডি রিসোর্স",
                 "REFRESH", () -> showPage("Education"));
+        section("STUDY RESOURCES", "", null);
+        addWebEntry("Khan Academy", "বিনামূল্যে বিষয়ভিত্তিক শেখার রিসোর্স", "https://www.khanacademy.org", "Education");
+        addWebEntry("BBC Bitesize", "স্কুলের বিষয় ও রিভিশন", "https://www.bbc.co.uk/bitesize", "Education");
+        addWebEntry("Google Scholar", "গবেষণাপত্র ও একাডেমিক লেখা খুঁজুন", "https://scholar.google.com", "Education");
+        addWebEntry("Wikipedia", "বিষয়ভিত্তিক তথ্য ও রেফারেন্স", "https://www.wikipedia.org", "Education");
+        addWebEntry("OpenStax", "বিনামূল্যে অনলাইন পাঠ্যবই", "https://openstax.org", "Education");
+        section("OVI X PUBLISHED RESOURCES", "", null);
         loadFirestoreEntries("content", "Education", 100);
     }
 
@@ -1271,40 +1270,6 @@ public class MainActivity extends Activity {
         addWebEntry("Google Maps", "Maps and directions", "https://maps.google.com", "Online");
     }
 
-    private void buildVip() {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        banner("OVI X MEMBERSHIP", "তোমার অ্যাকাউন্টের বর্তমান সদস্যপদ এখানে দেখা যাবে।",
-            user == null || user.isAnonymous() ? "LOGIN" : "REFRESH",
-            () -> showPage(user == null || user.isAnonymous() ? "Login" : "VIP Zone"));
-        if (user == null || user.isAnonymous()) {
-            body.addView(text("সদস্যপদের তথ্য দেখতে Google Account দিয়ে Login করো।",
-                12, MUTED, false));
-            return;
-        }
-        LinearLayout card = column();
-        pad(card, 15, 15, 15, 15);
-        card.setBackground(gradient(19, Color.rgb(40,30,47), Color.rgb(17,21,33)));
-        card.addView(text("ACCOUNT MEMBERSHIP", 10, Color.rgb(255,174,193), true));
-        TextView tier = text("তথ্য লোড হচ্ছে...", 20, WHITE, true);
-        LinearLayout.LayoutParams tp = lp(-1, 46);
-        tp.topMargin = dp(5);
-        card.addView(tier, tp);
-        card.addView(text("Account: " + (user.getDisplayName() == null
-            ? "OVI X Member" : user.getDisplayName()), 11, MUTED, false));
-        body.addView(card, lp(-1, -2));
-        FirebaseFirestore.getInstance().collection("users").document(user.getUid()).get()
-            .addOnSuccessListener(doc -> {
-                if (!"VIP Zone".equals(currentPage)) return;
-                String membership = doc.getString("membershipTier");
-                if (membership == null || membership.trim().isEmpty()) membership = "FREE MEMBER";
-                tier.setText(membership.toUpperCase(Locale.ROOT));
-            })
-            .addOnFailureListener(error -> {
-                if ("VIP Zone".equals(currentPage)) tier.setText("MEMBERSHIP STATUS UNAVAILABLE");
-            });
-        body.addView(text("সদস্যপদের সুবিধা বা VIP অ্যাক্সেস সক্রিয় হলে এই স্ট্যাটাস অ্যাকাউন্টের তথ্য থেকে আপডেট হবে। এখানে কোনো ভুয়া পেমেন্ট বা সদস্যপদ দেখানো হয় না।",
-            11, MUTED, false));
-    }
 
     private void buildProfile() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -1696,7 +1661,7 @@ public class MainActivity extends Activity {
             {"＋", "Add Content"}, {"▤", "Manage Content"},
             {"📁", "Add File"}, {"▣", "Manage Files"},
             {"♙", "View Users"}, {"✉", "Send Notice"},
-            {"▧", "Manage Notices"}, {"⚙", "Bot Settings"},
+            {"▧", "Manage Notices"}, {"⚙", "App Settings"},
             {"▥", "Statistics"}
         };
         for (int i=0; i<actions.length; i+=2) {
@@ -1833,7 +1798,7 @@ public class MainActivity extends Activity {
                     new android.app.AlertDialog.Builder(this).setTitle("Users ("+snapshot.size()+")")
                         .setMessage(out.toString()).setPositiveButton("Close",null).show();
                 }).addOnFailureListener(e->adminError(e));
-        } else if (action.equals("Bot Settings")) {
+        } else if (action.equals("App Settings")) {
             EditText key=adminField("Setting name",false);
             EditText value=adminField("Setting value",true);
             LinearLayout form=column(); form.addView(key); form.addView(value);
