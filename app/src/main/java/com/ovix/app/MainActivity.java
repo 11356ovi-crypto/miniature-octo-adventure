@@ -1753,7 +1753,9 @@ public class MainActivity extends Activity {
         if (user != null && !user.isAnonymous()) {
             banner("Edit Profile Name", "নিজের পছন্দের নাম সেট করো",
                 "EDIT NAME", () -> editProfileName());
-                loadSavedProfile(user);
+            banner("Member Discovery", "চাইলে অন্য OVI X সদস্যরা তোমার নাম দিয়ে খুঁজে পাবে",
+                "MANAGE", () -> managePublicProfile(user));
+            loadSavedProfile(user);
         } else {
             banner("Login with Google", "প্রোফাইল কাস্টমাইজ করতে Google Login করো",
                 "LOGIN", () -> showPage("Login"));
@@ -1863,12 +1865,52 @@ public class MainActivity extends Activity {
     private void syncPublicProfile(FirebaseUser user, String displayName) {
         if (user == null || user.isAnonymous() || displayName == null ||
             displayName.trim().isEmpty() || displayName.length() > 30) return;
-        Map<String, Object> publicData = new HashMap<>();
-        publicData.put("displayName", displayName.trim());
-        publicData.put("updatedAt", System.currentTimeMillis());
-        FirebaseFirestore.getInstance().collection("public_profiles")
-            .document(user.getUid())
-            .set(publicData, com.google.firebase.firestore.SetOptions.merge());
+        com.google.firebase.firestore.DocumentReference ref =
+            FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
+        ref.get().addOnSuccessListener(doc -> {
+            if (!doc.exists()) return;
+            Map<String, Object> publicData = new HashMap<>();
+            publicData.put("displayName", displayName.trim());
+            publicData.put("updatedAt", System.currentTimeMillis());
+            ref.set(publicData, com.google.firebase.firestore.SetOptions.merge());
+        });
+    }
+
+    private void managePublicProfile(FirebaseUser user) {
+        if (user == null || user.isAnonymous()) return;
+        com.google.firebase.firestore.DocumentReference ref =
+            FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
+        ref.get().addOnSuccessListener(doc -> {
+            if (doc.exists()) {
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Member Discovery চালু আছে")
+                    .setMessage("তোমার OVI X display name সদস্য খোঁজার তালিকায় দেখা যাচ্ছে। বন্ধ করলে নতুন করে আর খুঁজে পাওয়া যাবে না।")
+                    .setNegativeButton("ফিরে যাও", null)
+                    .setPositiveButton("বন্ধ করো", (d, w) -> ref.delete()
+                        .addOnSuccessListener(done -> Toast.makeText(this,
+                            "Member Discovery বন্ধ হয়েছে", Toast.LENGTH_SHORT).show())
+                        .addOnFailureListener(error -> Toast.makeText(this,
+                            "পরিবর্তন করা যায়নি", Toast.LENGTH_SHORT).show()))
+                    .show();
+            } else {
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Member Discovery চালু করবে?")
+                    .setMessage("চালু করলে শুধু তোমার OVI X display name অন্য সাইন-ইন করা সদস্যরা খুঁজতে পারবে। ইমেইল বা ছবি প্রকাশ হবে না।")
+                    .setNegativeButton("এখন নয়", null)
+                    .setPositiveButton("চালু করো", (d, w) -> {
+                        String name = user.getDisplayName() == null ? "OVI X User" : user.getDisplayName();
+                        Map<String, Object> publicData = new HashMap<>();
+                        publicData.put("displayName", name);
+                        publicData.put("updatedAt", System.currentTimeMillis());
+                        ref.set(publicData)
+                            .addOnSuccessListener(done -> Toast.makeText(this,
+                                "Member Discovery চালু হয়েছে", Toast.LENGTH_SHORT).show())
+                            .addOnFailureListener(error -> Toast.makeText(this,
+                                "চালু করা যায়নি। Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show());
+                    }).show();
+            }
+        }).addOnFailureListener(error -> Toast.makeText(this,
+            "Member Discovery status পাওয়া যায়নি", Toast.LENGTH_SHORT).show());
     }
     }
 
@@ -2473,11 +2515,6 @@ public class MainActivity extends Activity {
                     if (task.isSuccessful()) {
                         Toast.makeText(this, "Google Login Successful!",
                             Toast.LENGTH_SHORT).show();
-                        FirebaseUser signedIn = FirebaseAuth.getInstance().getCurrentUser();
-                        if (signedIn != null && !signedIn.isAnonymous()) {
-                            syncPublicProfile(signedIn, signedIn.getDisplayName() == null
-                                ? "OVI X User" : signedIn.getDisplayName());
-                        }
                         showPage("Home");
                     } else {
                         String error = task.getException() == null
