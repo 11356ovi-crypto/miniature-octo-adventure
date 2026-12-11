@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
 
     private static class Entry {
         String name, desc, icon, category, filter, action, targetUrl, imageUrl;
+        android.graphics.drawable.Drawable appIcon;
         Entry(String n, String d, String i, String c, String f, String a) {
             this(n,d,i,c,f,a,"","");
         }
@@ -498,10 +499,17 @@ public class MainActivity extends Activity {
         else if (packageName.equals("com.tencent.ig")) domain="pubgmobile.com";
         else if (packageName.equals("com.mobile.legends")) domain="mobilelegends.com";
         else domain="play.google.com";
-        String iconUrl="https://www.google.com/s2/favicons?domain="+domain+"&sz=128";
+        String iconUrl="https://www.google.com/s2/favicons?domain="+domain+"&sz=256";
         boolean installed = isAppInstalled(packageName);
-        addCard(new Entry(name,description,"",game?"Games":"Apps","All","›",url,iconUrl),
-            installed ? "OPEN APP" : "INSTALL");
+        Entry entry = new Entry(name,description,"",game?"Games":"Apps","All","›",url,
+            installed ? "" : iconUrl);
+        // Prefer the genuine launcher icon supplied by Android for installed apps.
+        // The service website favicon is used only when the app is not installed.
+        if (installed) {
+            try { entry.appIcon = getPackageManager().getApplicationIcon(packageName); }
+            catch (Exception ignored) { entry.imageUrl = iconUrl; }
+        }
+        addCard(entry, installed ? "OPEN APP" : "INSTALL");
     }
 
     private boolean isAppInstalled(String packageName) {
@@ -520,7 +528,7 @@ public class MainActivity extends Activity {
 
     private void addWebEntry(String name, String description, String url, String category, String filter) {
         String host = Uri.parse(url).getHost();
-        String iconUrl = host == null ? "" : "https://www.google.com/s2/favicons?domain=" + host + "&sz=128";
+        String iconUrl = host == null ? "" : "https://www.google.com/s2/favicons?domain=" + host + "&sz=256";
         addCard(new Entry(name, description, "", category, filter, "›", url, iconUrl), "OPEN");
     }
 
@@ -1020,13 +1028,16 @@ public class MainActivity extends Activity {
         card.setElevation(dp(3));
 
         int id = imageId(e.icon);
-        if ((e.imageUrl != null && !e.imageUrl.isEmpty()) || id != 0) {
+        if (e.appIcon != null || (e.imageUrl != null && !e.imageUrl.isEmpty()) || id != 0) {
             ImageView icon = new ImageView(this);
-            icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setPadding(dp(4), dp(4), dp(4), dp(4));
             icon.setBackground(shape(PANEL2, PURPLE, 12));
             icon.setClipToOutline(true);
-            if (id != 0) icon.setImageResource(id);
-            if (e.imageUrl != null && !e.imageUrl.isEmpty()) loadCardImage(icon, e.imageUrl);
+            if (e.appIcon != null) icon.setImageDrawable(e.appIcon);
+            else if (id != 0) icon.setImageResource(id);
+            if (e.appIcon == null && e.imageUrl != null && !e.imageUrl.isEmpty())
+                loadCardImage(icon, e.imageUrl);
             card.addView(icon, lp(49, 49));
         } else {
             TextView icon = text(e.action, 23, WHITE, true);
@@ -1564,9 +1575,17 @@ public class MainActivity extends Activity {
         item.setGravity(Gravity.CENTER_VERTICAL);
         pad(item, 12, 8, 12, 8);
         item.setBackground(gradient(15, Color.rgb(38, 29, 42), Color.rgb(19, 22, 33)));
-        TextView icon = text(iconText, 12, WHITE, true);
-        icon.setGravity(Gravity.CENTER);
-        icon.setBackground(shape(Color.rgb(111, 48, 73), Color.rgb(152, 76, 101), 24));
+        ImageView icon = new ImageView(this);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setPadding(dp(4), dp(4), dp(4), dp(4));
+        icon.setBackground(shape(Color.rgb(111, 48, 73), Color.rgb(152, 76, 101), 13));
+        String host = Uri.parse(url).getHost();
+        if (host != null) {
+            if (host.equals("t.me")) host = "telegram.org";
+            else if (host.equals("wa.me")) host = "whatsapp.com";
+            else if (host.equals("www.tiktok.com")) host = "tiktok.com";
+            loadCardImage(icon, "https://www.google.com/s2/favicons?domain=" + host + "&sz=256");
+        }
         LinearLayout.LayoutParams iconParams = lp(42, 42);
         iconParams.rightMargin = dp(11);
         item.addView(icon, iconParams);
