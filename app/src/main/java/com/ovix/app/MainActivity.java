@@ -1695,19 +1695,35 @@ public class MainActivity extends Activity {
         send.setOnClickListener(v -> {
             String to=recipient.getText().toString().trim();
             String bodyText=message.getText().toString().trim();
-            if(to.length()<10 || to.equals(me.getUid()) || bodyText.isEmpty()) {
-                Toast.makeText(this,"অন্য সদস্যের সঠিক User ID এবং মেসেজ লিখো",Toast.LENGTH_SHORT).show(); return;
+            if(!to.matches("[0-9]{9}") || to.equals(getOviMemberId(me)) || bodyText.isEmpty()) {
+                Toast.makeText(this,"৯ সংখ্যার অন্য সদস্যের OVI X Member ID এবং মেসেজ লিখো",Toast.LENGTH_SHORT).show(); return;
             }
             if(bodyText.length()>2000) { Toast.makeText(this,"মেসেজ ২০০০ অক্ষরের মধ্যে রাখো",Toast.LENGTH_SHORT).show(); return; }
             send.setEnabled(false);
-            Map<String,Object> data=new HashMap<>();
-            ArrayList<String> members=new ArrayList<>(); members.add(me.getUid()); members.add(to);
-            data.put("senderUid",me.getUid()); data.put("recipientUid",to);
-            data.put("participants",members); data.put("text",bodyText);
-            data.put("createdAt",System.currentTimeMillis());
-            FirebaseFirestore.getInstance().collection("direct_messages").add(data)
-                .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); })
-                .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
+            FirebaseFirestore.getInstance().collection("public_profiles")
+                .whereEqualTo("memberId",to).limit(1).get()
+                .addOnSuccessListener(found -> {
+                    if(found.isEmpty()) {
+                        send.setEnabled(true);
+                        Toast.makeText(this,"এই Member ID পাওয়া যায়নি। সদস্যকে Member Discovery চালু করতে বলো।",Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    String recipientUid=found.getDocuments().get(0).getId();
+                    if(recipientUid.equals(me.getUid())) {
+                        send.setEnabled(true);
+                        Toast.makeText(this,"নিজেকে মেসেজ পাঠানো যাবে না।",Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Map<String,Object> data=new HashMap<>();
+                    ArrayList<String> members=new ArrayList<>(); members.add(me.getUid()); members.add(recipientUid);
+                    data.put("senderUid",me.getUid()); data.put("recipientUid",recipientUid);
+                    data.put("participants",members); data.put("text",bodyText);
+                    data.put("createdAt",System.currentTimeMillis());
+                    FirebaseFirestore.getInstance().collection("direct_messages").add(data)
+                        .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); })
+                        .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
+                })
+                .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"Member ID যাচাই করা যায়নি। Internet/Rules পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
         });
         LinearLayout.LayoutParams cpar=lp(-1,-2); cpar.bottomMargin=dp(16); body.addView(composer,cpar);
 
@@ -1840,7 +1856,8 @@ public class MainActivity extends Activity {
                     new android.app.AlertDialog.Builder(this)
                         .setTitle("সদস্য বেছে নাও")
                         .setItems(labels.toArray(new String[0]), (d, which) -> {
-                            recipient.setText(matches.get(which).getId());
+                            String memberId=matches.get(which).getString("memberId");
+                            recipient.setText(memberId==null?"":memberId);
                             Toast.makeText(this, "সদস্য নির্বাচন হয়েছে। এখন মেসেজ লিখে পাঠাও।",
                                 Toast.LENGTH_LONG).show();
                         })
