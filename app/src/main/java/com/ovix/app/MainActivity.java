@@ -587,8 +587,45 @@ public class MainActivity extends Activity {
                     Path heart=new Path(); heart.moveTo(16,27); heart.cubicTo(12,23,4,17,4,11);
                     heart.cubicTo(4,4,13,3,16,10); heart.cubicTo(20,3,28,4,28,11);
                     heart.cubicTo(28,17,20,23,16,27); canvas.drawPath(heart,p); break;
-                case "profile":
-                    circle(canvas,16,10,5); canvas.drawArc(new RectF(5,17,27,31),180,180,false,p); break;
+                case "profile": {
+                    // Premium dimensional portrait glyph with a soft gradient finish.
+                    p.setStyle(Paint.Style.FILL);
+                    p.setShader(new LinearGradient(4,3,28,29,
+                        new int[]{Color.argb(245,255,190,213),
+                                  Color.argb(235,255,104,163),
+                                  Color.argb(235,151,42,99)},
+                        null,Shader.TileMode.CLAMP));
+                    canvas.drawCircle(16,16,14,p);
+                    p.setShader(null);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(1.15f);
+                    p.setColor(Color.argb(190,255,235,243));
+                    circle(canvas,16,16,13.4f);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(Color.argb(55,65,18,42));
+                    canvas.drawOval(new RectF(6,20,26,29),p);
+                    p.setShader(new LinearGradient(9,8,23,27,
+                        new int[]{Color.rgb(255,250,252),Color.rgb(255,221,234),
+                                  Color.rgb(255,181,210)},
+                        null,Shader.TileMode.CLAMP));
+                    circle(canvas,16,11,5.1f);
+                    Path shoulders = new Path();
+                    shoulders.moveTo(5.2f,26.5f);
+                    shoulders.cubicTo(5.8f,20.8f,10.1f,18.4f,16,18.4f);
+                    shoulders.cubicTo(21.9f,18.4f,26.2f,20.8f,26.8f,26.5f);
+                    shoulders.quadTo(26.9f,28.1f,24.8f,28.1f);
+                    shoulders.lineTo(7.2f,28.1f);
+                    shoulders.quadTo(5.1f,28.1f,5.2f,26.5f);
+                    shoulders.close();
+                    canvas.drawPath(shoulders,p);
+                    p.setShader(null);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(0.85f);
+                    p.setColor(Color.argb(120,255,255,255));
+                    canvas.drawArc(new RectF(7,19.2f,25,29),205,130,false,p);
+                    p.setStyle(Paint.Style.FILL);
+                    break;
+                }
                 case "info":
                     circle(canvas,16,16,12); circle(canvas,16,10,1);
                     line(canvas,16,14,16,22); break;
