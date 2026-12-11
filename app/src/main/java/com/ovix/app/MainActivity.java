@@ -2473,4 +2473,17 @@ public class MainActivity extends Activity {
         p.setMargins(dp(10), dp(4), dp(10), dp(7));
         root.addView(bottom, p);
     }
+    @Override
+    protected void onDestroy() {
+        if (directMessagesListener != null) {
+            directMessagesListener.remove();
+            directMessagesListener = null;
+        }
+        if (groupMessagesListener != null) {
+            groupMessagesListener.remove();
+            groupMessagesListener = null;
+        }
+        super.onDestroy();
+    }
+
 }
