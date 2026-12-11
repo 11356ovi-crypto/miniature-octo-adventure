@@ -1931,18 +1931,19 @@ public class MainActivity extends Activity {
     private void buildProfile() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         boolean signedIn = user != null && !user.isAnonymous();
+        boolean guest = !signedIn;
 
         LinearLayout hero = column();
         hero.setGravity(Gravity.CENTER);
-        pad(hero,16,17,16,16);
-        hero.setBackground(gradient(22,Color.rgb(53,29,49),Color.rgb(17,20,33)));
+        pad(hero,18,20,18,18);
+        hero.setBackground(gradient(24,Color.rgb(39,20,34),Color.rgb(13,12,19)));
 
         profileAvatarView = new ImageView(this);
         profileAvatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        profileAvatarView.setBackground(shape(PANEL2,PURPLE,70));
+        profileAvatarView.setBackground(shape(Color.rgb(31,24,34),Color.rgb(225,58,122),70));
         profileAvatarView.setClipToOutline(true);
-        String localPhoto=localPrefs().getString(localAccountKey("profile_photo_uri"),"");
-        if(!localPhoto.isEmpty()) {
+        String localPhoto = localPrefs().getString(localAccountKey("profile_photo_uri"),"");
+        if (!localPhoto.isEmpty()) {
             try { profileAvatarView.setImageURI(Uri.parse(localPhoto)); }
             catch(Exception ignored) { profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces); }
         } else if (user != null && user.getPhotoUrl() != null) {
@@ -1950,115 +1951,123 @@ public class MainActivity extends Activity {
         } else {
             profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces);
         }
-        hero.addView(profileAvatarView,lp(104,104));
+        hero.addView(profileAvatarView,lp(106,106));
 
-        String initialName = user == null ? "Guest Account" :
-            (user.getDisplayName() == null ? "OVI X User" : user.getDisplayName());
-        profileNameView = text(initialName,18,WHITE,true);
+        String displayName = signedIn && user.getDisplayName()!=null &&
+            !user.getDisplayName().trim().isEmpty() ? user.getDisplayName() : "Guest Account";
+        profileNameView = text(displayName,20,WHITE,true);
         profileNameView.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams nameParams=lp(-1,-2);
-        nameParams.topMargin=dp(10);
-        hero.addView(profileNameView,nameParams);
+        LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(12);
+        hero.addView(profileNameView,np);
 
-        TextView accountState=text(signedIn ? "●  GOOGLE ACCOUNT CONNECTED" :
-            (user!=null ? "●  GUEST SESSION" : "●  NOT SIGNED IN"),
-            9,signedIn?Color.rgb(104,235,169):Color.rgb(255,190,135),true);
-        accountState.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams stateParams=lp(-1,-2);
-        stateParams.topMargin=dp(4);
-        hero.addView(accountState,stateParams);
-
-        profileIdView = text(user == null ? "Login to get your OVI X User ID" :
-            "USER ID  •  " + user.getUid(),9,MUTED,false);
+        profileIdView = text(signedIn ? "ID: " + user.getUid() : "ID: Not logged in",
+            10,MUTED,false);
         profileIdView.setGravity(Gravity.CENTER);
         profileIdView.setTextIsSelectable(true);
-        profileIdView.setMaxLines(2);
-        if (user != null) {
+        LinearLayout.LayoutParams ip=lp(-1,-2); ip.topMargin=dp(5);
+        hero.addView(profileIdView,ip);
+        if (signedIn) {
             profileIdView.setOnClickListener(v -> {
-                android.content.ClipboardManager clipboard =
-                    (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("OVI X User ID", user.getUid()));
-                Toast.makeText(this, "OVI X User ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
+                android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                cb.setPrimaryClip(android.content.ClipData.newPlainText("OVI X User ID",user.getUid()));
+                Toast.makeText(this,"User ID কপি হয়েছে",Toast.LENGTH_SHORT).show();
             });
-            profileIdView.setBackground(shape(Color.rgb(32,27,40), Color.rgb(105,61,88), 12));
-            profileIdView.setPadding(dp(8), dp(7), dp(8), dp(7));
-            profileIdView.setCompoundDrawablePadding(dp(5));
         }
-        LinearLayout.LayoutParams idViewParams=lp(-1,-2);
-        idViewParams.topMargin=dp(8);
-        hero.addView(profileIdView,idViewParams);
+        LinearLayout.LayoutParams hp=lp(-1,-2); hp.bottomMargin=dp(14);
+        body.addView(hero,hp);
 
-        LinearLayout.LayoutParams heroParams=lp(-1,-2);
-        heroParams.bottomMargin=dp(14);
-        body.addView(hero,heroParams);
-
-        if (signedIn) {
-            banner("Edit Profile Name","নিজের পছন্দের নাম সেট করো","EDIT NAME",()->editProfileName());
-            banner("Member Discovery","চাইলে অন্য OVI X সদস্যরা তোমার নাম দিয়ে খুঁজে পাবে",
-                "MANAGE",()->managePublicProfile(user));
-            loadSavedProfile(user);
+        if (guest) {
+            LinearLayout loginCard=column();
+            pad(loginCard,15,13,15,13);
+            loginCard.setBackground(shape(Color.rgb(31,19,30),Color.rgb(225,58,122),18));
+            LinearLayout loginHead=row();
+            loginHead.setGravity(Gravity.CENTER_VERTICAL);
+            AppIconView googleIcon=new AppIconView("profile",Color.rgb(255,145,185));
+            loginHead.addView(googleIcon,lp(34,34));
+            LinearLayout loginText=column();
+            TextView loginTitle=text("Login with Google",14,WHITE,true);
+            loginText.addView(loginTitle);
+            TextView loginSub=text("প্রোফাইল কাস্টমাইজ করতে Google Login করো",10,MUTED,false);
+            LinearLayout.LayoutParams lsp=lp(-1,-2); lsp.topMargin=dp(3);
+            loginText.addView(loginSub,lsp);
+            LinearLayout.LayoutParams ltp=new LinearLayout.LayoutParams(0,-2,1);
+            ltp.leftMargin=dp(10); loginHead.addView(loginText,ltp);
+            TextView loginAction=text("LOGIN  ›",10,Color.rgb(255,190,211),true);
+            loginHead.addView(loginAction,lp(-2,34));
+            loginCard.addView(loginHead);
+            loginCard.setOnClickListener(v->showPage("Login"));
+            LinearLayout.LayoutParams lcp=lp(-1,-2); lcp.bottomMargin=dp(16);
+            body.addView(loginCard,lcp);
         } else {
-            banner("Login with Google","প্রোফাইল কাস্টমাইজ ও ব্যক্তিগত মেসেজ ব্যবহার করতে Login করো",
-                "LOGIN  ›",()->showPage("Login"));
+            banner("Edit Profile Name","নিজের পছন্দের নাম সেট করো","EDIT",()->editProfileName());
+            banner("Profile Photo","ডিভাইস থেকে নিজের ছবি বেছে নাও","CHANGE",()->chooseProfilePhoto());
+            loadSavedProfile(user);
         }
 
-        section("YOUR OVI X SPACE","",null);
-        addCard(new Entry("Saved Items","তোমার সংরক্ষণ করা কনটেন্ট","♡","Profile","All","›"),"OPEN");
-        addCard(new Entry("Recent Activity","সম্প্রতি খোলা বা ডাউনলোড করা ফাইল","↓","Profile","All","›"),"OPEN");
-
-        section("ACCOUNT DETAILS","",null);
-        if(signedIn && user.getEmail()!=null) {
-            LinearLayout emailCard=column();
-            pad(emailCard,12,10,12,10);
-            emailCard.setBackground(shape(PANEL,Color.rgb(75,55,72),14));
-            emailCard.addView(text("GOOGLE EMAIL",9,Color.rgb(255,174,193),true));
-            TextView email=text(user.getEmail(),11,WHITE,false);
-            email.setTextIsSelectable(true);
-            LinearLayout.LayoutParams ep=lp(-1,-2); ep.topMargin=dp(4);
-            emailCard.addView(email,ep);
-            LinearLayout.LayoutParams ecp=lp(-1,-2); ecp.bottomMargin=dp(8);
-            body.addView(emailCard,ecp);
-        }
-        addCard(new Entry("App Version","OVI X • Version "+BuildConfig.VERSION_NAME,"ⓘ","Profile","All","›"),"");
-
-        if (signedIn) {
-            banner("Profile Photo","ডিভাইস থেকে নিজের ছবি বেছে নাও","CHOOSE PHOTO",
-                ()->chooseProfilePhoto());
-            if (!localPhoto.isEmpty()) {
-                banner("Reset Profile Photo","Google account-এর ছবি বা ডিফল্ট avatar-এ ফিরে যাও",
-                    "RESET",()->new android.app.AlertDialog.Builder(this)
-                        .setTitle("Profile photo reset?")
-                        .setMessage("তোমার বেছে নেওয়া স্থানীয় ছবিটি সরিয়ে দেওয়া হবে।")
-                        .setNegativeButton("Cancel",null)
-                        .setPositiveButton("Reset",(d,w)->{
-                            try {
-                                getContentResolver().releasePersistableUriPermission(
-                                    Uri.parse(localPhoto), Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            } catch (Exception ignored) { }
-                            localPrefs().edit().remove(localAccountKey("profile_photo_uri")).apply();
-                            Toast.makeText(this,"Profile photo reset হয়েছে",
-                                Toast.LENGTH_SHORT).show();
-                            showPage("Profile");
-                        }).show());
-            }
-        }
-        if (user != null) {
-            TextView signOut = text("SIGN OUT",12,WHITE,true);
-            signOut.setGravity(Gravity.CENTER);
-            signOut.setBackground(shape(PANEL2,PURPLE,16));
-            LinearLayout.LayoutParams outp=lp(-1,46);
-            outp.topMargin=dp(14);
-            body.addView(signOut,outp);
-            signOut.setOnClickListener(v->new android.app.AlertDialog.Builder(this)
-                .setTitle("Sign out?")
-                .setMessage("এই ডিভাইস থেকে OVI X account sign out হবে।")
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton("Sign out",(d,w)->{
-                    FirebaseAuth.getInstance().signOut();
-                    GoogleSignIn.getClient(this,new GoogleSignInOptions.Builder(
-                        GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
-                    showPage("Home");
-                }).show());
+        section("PROFILE SETTINGS","",null);
+        String[] titles={"Google Account","Saved Items","Recent Activity","App Version","Sign Out"};
+        String[] subtitles={
+            signedIn ? (user.getEmail()==null ? "Google account connected" : user.getEmail()) : "Connect your Google account",
+            "তোমার সংরক্ষণ করা কনটেন্ট",
+            "সম্প্রতি খোলা বা ডাউনলোড করা ফাইল",
+            "OVI X • Version " + BuildConfig.VERSION_NAME,
+            signedIn ? "এই ডিভাইস থেকে অ্যাকাউন্ট বের করো" : "Guest session বন্ধ করো"
+        };
+        String[] icons={"profile","saved","history","info","logout"};
+        String[] badges={"ACCOUNT","SAVED","HISTORY","VERSION","EXIT"};
+        for (int i=0;i<titles.length;i++) {
+            final int index=i;
+            LinearLayout setting=row();
+            setting.setGravity(Gravity.CENTER_VERTICAL);
+            pad(setting,12,10,12,10);
+            setting.setBackground(shape(Color.rgb(24,19,28),Color.rgb(91,48,72),16));
+            AppIconView iconView=new AppIconView(icons[i],Color.rgb(255,128,174));
+            setting.addView(iconView,lp(34,34));
+            LinearLayout details=column();
+            TextView title=text(titles[i],12,WHITE,true);
+            details.addView(title);
+            TextView subtitle=text(subtitles[i],9,MUTED,false);
+            subtitle.setMaxLines(2);
+            LinearLayout.LayoutParams sp=lp(-1,-2); sp.topMargin=dp(3);
+            details.addView(subtitle,sp);
+            LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(0,-2,1);
+            dpv.leftMargin=dp(10); setting.addView(details,dpv);
+            TextView badge=text(badges[i],8,Color.rgb(255,180,205),true);
+            badge.setGravity(Gravity.CENTER);
+            badge.setPadding(dp(8),dp(6),dp(8),dp(6));
+            badge.setBackground(shape(Color.rgb(59,27,46),Color.rgb(142,65,99),20));
+            setting.addView(badge,lp(-2,28));
+            TextView heart=text("♡",18,Color.rgb(239,105,158),true);
+            heart.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams htp=lp(24,30); htp.leftMargin=dp(4);
+            setting.addView(heart,htp);
+            LinearLayout.LayoutParams rp=lp(-1,-2); rp.bottomMargin=dp(8);
+            body.addView(setting,rp);
+            setting.setOnClickListener(v->{
+                animatePress(setting);
+                if(index==0) {
+                    if(guest) showPage("Login");
+                    else new android.app.AlertDialog.Builder(this)
+                        .setTitle("Google Account")
+                        .setMessage("Name: "+(user.getDisplayName()==null?"OVI X User":user.getDisplayName())+
+                            "\\nEmail: "+(user.getEmail()==null?"Not available":user.getEmail())+
+                            "\\nUser ID: "+user.getUid())
+                        .setPositiveButton("OK",null).show();
+                } else if(index==1) showPage("Saved Items");
+                else if(index==2) showPage("Recent Activity");
+                else if(index==3) Toast.makeText(this,"OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show();
+                else if(user!=null) new android.app.AlertDialog.Builder(this)
+                    .setTitle("Sign Out?")
+                    .setMessage("তুমি কি OVI X থেকে Sign Out করতে চাও?")
+                    .setNegativeButton("Cancel",null)
+                    .setPositiveButton("Sign Out",(d,w)->{
+                        FirebaseAuth.getInstance().signOut();
+                        GoogleSignIn.getClient(this,new GoogleSignInOptions.Builder(
+                            GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
+                        showPage("Home");
+                    }).show();
+                else showPage("Login");
+            });
         }
     }
 
