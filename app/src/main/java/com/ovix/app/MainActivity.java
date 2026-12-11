@@ -423,7 +423,8 @@ public class MainActivity extends Activity {
                 else showPage("Home");
             });
             LinearLayout titleBox = column();
-            TextView title = text(page.equals("Home") ? "OVI X APP" : page, 19, WHITE, true);
+            TextView pageTitle = page.equals("Messenger") ? "OVI X MESSENGER" : page.equals("Community") ? "OVI X COMMUNITY" : page.equals("Reels") ? "OVI X REELS" : page;
+            TextView title = text(page.equals("Home") ? "OVI X APP" : pageTitle, 19, WHITE, true);
             titleBox.addView(title);
             if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
             header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
@@ -727,6 +728,10 @@ public class MainActivity extends Activity {
         welcomeParams.bottomMargin = dp(0);
         body.addView(welcome, welcomeParams);
         addAnimeHero();
+        body.addView(text("YOUR DIGITAL LIBRARY", 11, WHITE, true));
+        body.addView(text("স্বাগতম OVI X APP-এ", 12, MUTED, false));
+        TextView exploreLibrary = text("EXPLORE LIBRARY", 12, Color.rgb(255,174,193), true);
+        LinearLayout.LayoutParams exploreParams = lp(-1, 34); exploreParams.topMargin = dp(4); body.addView(exploreLibrary, exploreParams);
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Stories", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items", "Support"};
@@ -763,7 +768,7 @@ public class MainActivity extends Activity {
         loadFirestoreEntries("content", "Games", 3);
         loadFirestoreEntries("content", "Apps", 3);
         banner("OVI X Support", "Official community, help and social links in one place",
-                "OPEN SUPPORT", () -> showPage("Support"));
+                "OPEN", () -> showPage("Support"));
     }
 
     // Dedicated support page keeps external contact links away from the Home feed.
@@ -964,6 +969,7 @@ public class MainActivity extends Activity {
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X MESSENGER", "Refresh", () -> showPage("Messenger"));
+        body.addView(text("ব্যক্তিগত মেসেজ পাঠাতে Google Account দিয়ে Login করো।", 11, MUTED, false));
         if (me == null || me.isAnonymous()) {
             body.addView(text("ব্যক্তিগত মেসেজ পাঠাতে Google Account দিয়ে Login করো।", 12, MUTED, false));
             TextView login = text("LOGIN NOW  ›", 12, WHITE, true);
@@ -1019,7 +1025,7 @@ public class MainActivity extends Activity {
                 .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
         });
         LinearLayout.LayoutParams cpar=lp(-1,-2); cpar.bottomMargin=dp(14); body.addView(composer,cpar);
-        section("RECENT MESSAGES", "Reload", () -> showPage("Messenger"));
+        section("RECENT MESSAGES", "Refresh", () -> showPage("Messenger"));
         LinearLayout messageFeed=column();
         body.addView(messageFeed,lp(-1,-2));
         directMessagesListener=FirebaseFirestore.getInstance().collection("direct_messages")
@@ -1676,9 +1682,9 @@ public class MainActivity extends Activity {
 
     private void buildCatalog(String type) {
         boolean games = type.equals("Games");
-        addSearch(games ? "Search published games..." : "Search published apps...");
-        banner(games ? "GAMES" : "APPS",
-                "কনটেন্ট Owner Admin Panel থেকে প্রকাশ করা হবে", "REFRESH",
+        addSearch(games ? "Search games..." : "Search apps...");
+        banner(games ? "GAMES ZONE" : "APPS COLLECTION",
+                games ? "Discover your favourite games" : "Useful apps selected for you", "REFRESH",
                 () -> showPage(type));
         addPlayStoreSearch(games);
         section(games ? "Popular Games" : "Popular Apps", "More on Play Store",
@@ -1720,8 +1726,8 @@ public class MainActivity extends Activity {
     }
 
     private void buildFiles() {
-        addSearch("Search published files...");
-        banner("FILE LIBRARY", "Owner-এর প্রকাশ করা HTTPS ফাইল এখানে দেখা যাবে", "REFRESH",
+        addSearch("Search files...");
+        banner("YOUR DIGITAL LIBRARY", "প্রয়োজনীয় ফাইল, ভিডিও, ছবি ও তথ্য খুঁজে নাও", "REFRESH",
                 () -> showPage("Files"));
         FirebaseFirestore.getInstance().collection("files")
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
@@ -1751,14 +1757,14 @@ public class MainActivity extends Activity {
     }
 
     private void buildEducation() {
-        addSearch("Search learning resources...");
-        banner("LEARNING", "শিক্ষার কনটেন্ট Owner Admin Panel থেকে প্রকাশিত হবে",
+        addSearch("Search study...");
+        banner("EDUCATION", "Admission Guide • University Info • Books • Class Notes • Question Papers • Study Tips",
                 "REFRESH", () -> showPage("Education"));
         loadFirestoreEntries("content", "Education", 100);
     }
 
     private void buildOnline() {
-        addSearch("Search online tools and services...");
+        addSearch("Search online tools...");
         banner("OVI X WEB HUB", "আসল সার্ভিসের অফিসিয়াল ওয়েবসাইট সরাসরি খোলো", "GOOGLE SEARCH", () -> openUrl("https://www.google.com"));
         section("VIDEO & SOCIAL", "", null);
         addWebEntry("YouTube", "ভিডিও দেখা ও creator content", "https://www.youtube.com", "Online");
@@ -1869,9 +1875,10 @@ public class MainActivity extends Activity {
             loadSavedProfile(user);
         } else {
             banner("Login with Google", "প্রোফাইল কাস্টমাইজ করতে Google Login করো",
-                "LOGIN", () -> showPage("Login"));
+                "LOGIN  ›", () -> showPage("Login"));
         }
 
+        section("MY ACCOUNT", "", null);
         addCard(new Entry("Google Account", "Account sign-in and profile", "", "Profile", "All", "G"), "›");
         addCard(new Entry("Saved Items", "Your bookmarked content", "", "Profile", "All", "♡"), "›");
         addCard(new Entry("Recent Activity", "Files opened or downloaded", "", "Profile", "All", "↓"), "›");
