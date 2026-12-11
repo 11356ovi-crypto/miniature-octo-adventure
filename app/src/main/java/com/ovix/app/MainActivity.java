@@ -169,6 +169,10 @@ public class MainActivity extends Activity {
         new android.app.AlertDialog.Builder(this)
             .setTitle("OVI X আপডেট")
             .setMessage("OVI X-এর নতুন সংস্করণ প্রস্তুত। আপডেট ডাউনলোড করতে GitHub-এর অফিসিয়াল Build পেজে যাও।")
+            .setNeutralButton("TELEGRAM CHANNEL", (dialog, which) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.imem.me/panelapkmods"))); }
+                catch (Exception error) { Toast.makeText(this, "Telegram চ্যানেল খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+            })
             .setNegativeButton("পরে", null)
             .setPositiveButton("UPDATE", (dialog, which) -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/11356ovi-crypto/miniature-octo-adventure/actions/workflows/android.yml"))); }
