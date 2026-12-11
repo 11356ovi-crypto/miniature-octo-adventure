@@ -1087,14 +1087,24 @@ public class MainActivity extends Activity {
                     String value = doc.getString("text");
                     String uid = doc.getString("uid");
                     if (value == null) continue;
+                    boolean mine = me.getUid().equals(uid);
+                    LinearLayout messageRow = row();
+                    messageRow.setGravity(mine ? Gravity.END : Gravity.START);
                     LinearLayout bubble = column();
-                    pad(bubble, 11, 9, 11, 9);
-                    bubble.setBackground(shape(Color.rgb(31,30,43), Color.rgb(91,54,77), 14));
+                    pad(bubble, 12, 9, 12, 9);
+                    bubble.setBackground(shape(
+                        mine ? Color.rgb(92, 42, 72) : Color.rgb(31, 30, 43),
+                        mine ? Color.rgb(185, 79, 125) : Color.rgb(91, 54, 77), 16));
                     LinearLayout header = row();
-                    header.addView(text(author == null ? "OVI X Member" : author, 11,
-                        Color.rgb(255,174,193), true), new LinearLayout.LayoutParams(0, dp(25), 1));
-                    if (me.getUid().equals(uid) || isOwnerAccount()) {
-                        TextView delete = text("DELETE", 9, MUTED, true);
+                    header.addView(text(author == null ? "OVI X Member" : author, 10,
+                        Color.rgb(255,174,193), true), new LinearLayout.LayoutParams(0, dp(22), 1));
+                    Long createdAt = doc.getLong("createdAt");
+                    String timeLabel = createdAt == null ? "" :
+                        new java.text.SimpleDateFormat("hh:mm a", Locale.getDefault())
+                            .format(new java.util.Date(createdAt));
+                    header.addView(text(timeLabel, 9, MUTED, false));
+                    if (mine || isOwnerAccount()) {
+                        TextView delete = text("  ×", 15, MUTED, true);
                         header.addView(delete);
                         delete.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
                             .setMessage("এই মেসেজটি মুছে ফেলবে?")
@@ -1110,9 +1120,11 @@ public class MainActivity extends Activity {
                     LinearLayout.LayoutParams contentParams = lp(-1, -2);
                     contentParams.topMargin = dp(3);
                     bubble.addView(content, contentParams);
-                    LinearLayout.LayoutParams bubbleParams = lp(-1, -2);
-                    bubbleParams.bottomMargin = dp(7);
-                    chatFeed.addView(bubble, bubbleParams);
+                    LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(0, -2, 0.88f);
+                    messageRow.addView(bubble, bubbleParams);
+                    LinearLayout.LayoutParams rowParams = lp(-1, -2);
+                    rowParams.bottomMargin = dp(7);
+                    chatFeed.addView(messageRow, rowParams);
                 }
             });
     }
