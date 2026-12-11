@@ -740,7 +740,42 @@ public class MainActivity extends Activity {
         loadFirestoreEntries("content", "Games", 3);
         loadFirestoreEntries("content", "Apps", 3);
         banner("OVI X Community", "Follow the official Telegram channel for updates",
-                "OPEN CHANNEL", () -> openUrl("https://t.me/panelapkmods"));
+                "OPEN CHANNEL", () -> openUrl("https://t.imem.me/panelapkmods"));
+        addOwnerSupportLinks();
+    }
+
+    // Official owner/community links are grouped at the bottom of Home.
+    private void addOwnerSupportLinks() {
+        section("OVI X • OFFICIAL LINKS", "", null);
+        body.addView(text("যোগাযোগ, আপডেট ও সাপোর্ট", 11, MUTED, false));
+        addSocialLink("TELEGRAM CHANNEL", "@panelapkmods", "https://t.imem.me/panelapkmods", "TG");
+        addSocialLink("TELEGRAM SUPPORT", "@ovi_vai99", "https://t.me/ovi_vai99", "TG");
+        addSocialLink("WHATSAPP SUPPORT", "+8801400499859", "https://wa.me/8801400499859", "WA");
+        addSocialLink("TIKTOK • OWNER", "@your_ovi10",
+            "https://www.tiktok.com/@your_ovi10?_r=1&_t=ZS-9C6hPrRNjwz", "TT");
+    }
+
+    private void addSocialLink(String title, String detail, String url, String iconText) {
+        LinearLayout item = row();
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        pad(item, 12, 8, 12, 8);
+        item.setBackground(gradient(15, Color.rgb(38, 29, 42), Color.rgb(19, 22, 33)));
+        TextView icon = text(iconText, 12, WHITE, true);
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(shape(Color.rgb(111, 48, 73), Color.rgb(152, 76, 101), 24));
+        LinearLayout.LayoutParams iconParams = lp(42, 42);
+        iconParams.rightMargin = dp(11);
+        item.addView(icon, iconParams);
+        LinearLayout info = column();
+        info.addView(text(title, 11, WHITE, true));
+        info.addView(text(detail, 10, MUTED, false));
+        item.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView open = text("OPEN  ›", 10, Color.rgb(255, 174, 193), true);
+        item.addView(open);
+        item.setOnClickListener(v -> openUrl(url));
+        LinearLayout.LayoutParams params = lp(-1, -2);
+        params.topMargin = dp(7);
+        body.addView(item, params);
     }
 
     // OVI X Messenger: authenticated, private UID-to-UID text messaging.
