@@ -1464,7 +1464,7 @@ public class MainActivity extends Activity {
                 () -> showPage("Files"));
         section("AVAILABLE FILES", "MY DOWNLOADS", () -> {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW_DOWNLOADS));
+                startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
             } catch (Exception ex) {
                 Toast.makeText(this, "Downloads folder খোলা যায়নি", Toast.LENGTH_SHORT).show();
             }
