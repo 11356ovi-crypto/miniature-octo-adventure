@@ -1299,7 +1299,6 @@ public class MainActivity extends Activity {
         com.google.firebase.firestore.CollectionReference comments =
             FirebaseFirestore.getInstance().collection("community_posts")
                 .document(postId).collection("comments");
-        com.google.firebase.appcheck.FirebaseAppCheck.getInstance();
         comments.orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(50).get().addOnSuccessListener(snapshot -> {
                 if (!list.isAttachedToWindow()) return;
