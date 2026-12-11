@@ -688,13 +688,26 @@ public class MainActivity extends Activity {
             new android.app.AlertDialog.Builder(this).setTitle(e.name)
                 .setMessage(e.desc).setPositiveButton("Close", null).show();
         } else if (e.category.equals("Profile")) {
-            if (e.name.contains("Google")) showPage("Login");
-            else if (e.name.equals("Saved Items")) showPage("Saved Items");
+            if (e.name.equals("Google Account")) {
+                FirebaseUser account = FirebaseAuth.getInstance().getCurrentUser();
+                if (account == null || account.isAnonymous()) {
+                    showPage("Login");
+                } else {
+                    String accountName = account.getDisplayName() == null ? "OVI X Member" : account.getDisplayName();
+                    String accountEmail = account.getEmail() == null ? "Email not available" : account.getEmail();
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("Google Account")
+                        .setMessage(accountName + "\\n" + accountEmail)
+                        .setPositiveButton("Close", null).show();
+                }
+            } else if (e.name.equals("Saved Items")) showPage("Saved Items");
             else if (e.name.equals("Recent Activity")) showPage("Recent Activity");
-            else if (e.name.equals("Sign Out")) {
-                FirebaseAuth.getInstance().signOut();
-                showPage("Home");
-            } else Toast.makeText(this, e.desc, Toast.LENGTH_SHORT).show();
+            else if (e.name.equals("App Version")) {
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("OVI X APP")
+                    .setMessage("Version " + BuildConfig.VERSION_NAME + "\\nYour Digital World")
+                    .setPositiveButton("OK", null).show();
+            }
         }
     }
 
@@ -774,7 +787,10 @@ public class MainActivity extends Activity {
         body.addView(quickRow);
         section("Latest Notices", "Refresh", () -> showPage("Home"));
         loadNoticeCards();
-        section("Published Games & Apps", "Games", () -> showPage("Games"));
+        section("FEATURED ON GOOGLE PLAY", "SEE ALL", () -> showPage("Games"));
+        addStoreEntry("Subway Surfers", "Popular endless runner • Google Play", "com.kiloo.subwaysurf", true);
+        addStoreEntry("WhatsApp Messenger", "Messaging app • Google Play", "com.whatsapp", false);
+        section("OVI X PUBLISHED", "GAMES", () -> showPage("Games"));
         loadFirestoreEntries("content", "Games", 3);
         loadFirestoreEntries("content", "Apps", 3);
         banner("OVI X Support", "Official community, help and social links in one place",
@@ -1323,12 +1339,11 @@ public class MainActivity extends Activity {
         addCard(new Entry("Google Account", "Account sign-in and profile", "", "Profile", "All", "G"), "›");
         addCard(new Entry("Saved Items", "Your bookmarked content", "", "Profile", "All", "♡"), "›");
         addCard(new Entry("Recent Activity", "Files opened or downloaded", "", "Profile", "All", "↓"), "›");
-        addCard(new Entry("App Version", "OVI X • Version 1.0", "", "Profile", "All", "ⓘ"), "›");
+        addCard(new Entry("App Version", "OVI X • Version " + BuildConfig.VERSION_NAME, "", "Profile", "All", "ⓘ"), "›");
         if (user != null && !user.isAnonymous()) {
             banner("Profile Photo", "ডিভাইস থেকে নিজের ছবি বেছে নাও", "CHOOSE PHOTO",
                 () -> chooseProfilePhoto());
         }
-        addCard(new Entry("Sign Out", "Sign out of this account", "", "Profile", "All", "↪"), "›");
         if (user != null) {
             TextView signOut = text("SIGN OUT", 12, WHITE, true);
             signOut.setGravity(Gravity.CENTER);
