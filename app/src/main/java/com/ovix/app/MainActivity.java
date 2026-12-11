@@ -105,58 +105,171 @@ public class MainActivity extends Activity {
         showStartupSplash();
     }
 
-    // Brief silent intro using the same supplied anime clip as the Home banner.
-    // The existing Home Anime Music player is intentionally left unchanged.
+    // Startup intro: use the supplied Anime Music clip and wait for real media readiness.
+    // The Home Anime Music player below remains unchanged.
     private void showStartupSplash() {
         FrameLayout splash = new FrameLayout(this);
         splash.setBackgroundColor(BG);
+
         VideoView intro = new VideoView(this);
         intro.setBackgroundColor(BG);
         splash.addView(intro, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout brand = new LinearLayout(this);
-        brand.setOrientation(LinearLayout.VERTICAL);
-        brand.setGravity(Gravity.CENTER);
-        TextView title = text("OVI X", 30, WHITE, true);
+
+        LinearLayout overlay = new LinearLayout(this);
+        overlay.setOrientation(LinearLayout.VERTICAL);
+        overlay.setGravity(Gravity.CENTER);
+        overlay.setPadding(dp(28), dp(22), dp(28), dp(22));
+
+        TextView title = text("OVI X", 31, WHITE, true);
         title.setGravity(Gravity.CENTER);
-        TextView subtitle = text("OFFICIAL  •  YOUR DIGITAL WORLD", 10, Color.rgb(255,190,211), true);
+        TextView subtitle = text("OFFICIAL  •  YOUR DIGITAL WORLD", 10,
+                Color.rgb(255,190,211), true);
         subtitle.setGravity(Gravity.CENTER);
-        ProgressBar progress = new ProgressBar(this);
-        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(PURPLE));
-        brand.addView(title, lp(-1, -2));
-        LinearLayout.LayoutParams sub = lp(-1, -2); sub.topMargin = dp(5);
-        brand.addView(subtitle, sub);
-        LinearLayout.LayoutParams pr = lp(dp(34), dp(34)); pr.topMargin = dp(22);
-        brand.addView(progress, pr);
-        splash.addView(brand, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
+
+        TextView loadingLabel = text("LOADING", 10, Color.rgb(255,190,211), true);
+        loadingLabel.setGravity(Gravity.CENTER);
+        ProgressBar progress = new ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setProgress(0);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));
+            progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    Color.argb(95, 255, 255, 255)));
+        }
+        TextView percent = text("0%", 12, WHITE, true);
+        percent.setGravity(Gravity.CENTER);
+
+        overlay.addView(title, lp(-1, -2));
+        LinearLayout.LayoutParams sub = lp(-1, -2);
+        sub.topMargin = dp(5);
+        overlay.addView(subtitle, sub);
+        LinearLayout.LayoutParams labelParams = lp(-1, -2);
+        labelParams.topMargin = dp(26);
+        overlay.addView(loadingLabel, labelParams);
+        LinearLayout.LayoutParams barParams = lp(-1, 5);
+        barParams.topMargin = dp(9);
+        overlay.addView(progress, barParams);
+        LinearLayout.LayoutParams percentParams = lp(-1, -2);
+        percentParams.topMargin = dp(7);
+        overlay.addView(percent, percentParams);
+
+        FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(
+                -1, -2, Gravity.CENTER);
+        splash.addView(overlay, overlayParams);
         setContentView(splash);
+
+        final android.os.Handler handler = new android.os.Handler(getMainLooper());
+        final int[] shown = {0};
         final boolean[] completed = {false};
+        final boolean[] prepared = {false};
+        final boolean[] rendered = {false};
+
         Runnable finish = () -> {
             if (completed[0] || isFinishing()) return;
             completed[0] = true;
+            progress.setProgress(100);
+            percent.setText("100%");
             showPage("Home");
-            new android.os.Handler(getMainLooper()).postDelayed(this::showUpdateNoticeIfNeeded, 650);
+            handler.postDelayed(this::showUpdateNoticeIfNeeded, 650);
         };
-        new android.os.Handler(getMainLooper()).postDelayed(finish, 2200);
+
+        Runnable updateUi = () -> {
+            if (!completed[0]) {
+                progress.setProgress(shown[0]);
+                percent.setText(shown[0] + "%");
+            }
+        };
+
         intro.setOnPreparedListener(mp -> {
-            mp.setLooping(false); mp.setVolume(0f, 0f); intro.start();
-            new android.os.Handler(getMainLooper()).postDelayed(finish, 1050);
+            if (completed[0]) return;
+            prepared[0] = true;
+            mp.setLooping(false);
+            // Play the same clip with its original music during the intro.
+            mp.setVolume(1f, 1f);
+            intro.start();
+            shown[0] = Math.max(shown[0], 88);
+            updateUi.run();
+            // The 100% transition is triggered by the video-rendered callback below.
+            // This is only a safety fallback for Android devices that omit that callback.
+            handler.postDelayed(() -> {
+                if (!completed[0] && prepared[0]) {
+                    shown[0] = 100;
+                    updateUi.run();
+                    finish.run();
+                }
+            }, 1800);
         });
+
+        intro.setOnInfoListener((mp, what, extra) -> {
+            if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START
+                    && !completed[0]) {
+                rendered[0] = true;
+                shown[0] = 100;
+                updateUi.run();
+                finish.run();
+                return true;
+            }
+            return false;
+        });
+
         intro.setOnErrorListener((mp, what, extra) -> {
-            new android.os.Handler(getMainLooper()).postDelayed(finish, 700); return true;
+            if (!completed[0]) {
+                Toast.makeText(this, "Anime intro চালু হয়নি; Home খুলছে",
+                        Toast.LENGTH_SHORT).show();
+                finish.run();
+            }
+            return true;
         });
+
         Thread loader = new Thread(() -> {
             java.io.File clip = new java.io.File(getCacheDir(), "OVI_X_Home_Anime.mp4");
             try {
                 if (!clip.exists() || clip.length() == 0) {
                     try (InputStream in = getAssets().open("OVI_X_Home_Anime.mp4");
                          java.io.FileOutputStream out = new java.io.FileOutputStream(clip)) {
-                        byte[] buffer = new byte[16384]; int count;
-                        while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                        long total = Math.max(1, in.available());
+                        long copied = 0;
+                        byte[] buffer = new byte[16384];
+                        int count;
+                        while ((count = in.read(buffer)) != -1) {
+                            out.write(buffer, 0, count);
+                            copied += count;
+                            final int copyProgress = (int) Math.min(78,
+                                    (copied * 78L) / total);
+                            runOnUiThread(() -> {
+                                if (!completed[0] && !prepared[0]) {
+                                    shown[0] = Math.max(shown[0], copyProgress);
+                                    updateUi.run();
+                                }
+                            });
+                        }
                         out.flush();
                     }
+                } else {
+                    runOnUiThread(() -> {
+                        if (!completed[0]) {
+                            shown[0] = Math.max(shown[0], 78);
+                            updateUi.run();
+                        }
+                    });
                 }
-                runOnUiThread(() -> { if (!completed[0] && !isFinishing()) intro.setVideoPath(clip.getAbsolutePath()); });
-            } catch (Exception error) { runOnUiThread(finish); }
+                runOnUiThread(() -> {
+                    if (!completed[0] && !isFinishing()) {
+                        shown[0] = Math.max(shown[0], 82);
+                        updateUi.run();
+                        intro.setVideoPath(clip.getAbsolutePath());
+                    }
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (!completed[0]) {
+                        Toast.makeText(this, "Anime intro লোড হয়নি; Home খুলছে",
+                                Toast.LENGTH_SHORT).show();
+                        finish.run();
+                    }
+                });
+            }
         }, "ovi-x-startup-anime");
         loader.start();
     }
