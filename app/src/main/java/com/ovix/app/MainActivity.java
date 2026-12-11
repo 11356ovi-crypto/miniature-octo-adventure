@@ -743,12 +743,82 @@ public class MainActivity extends Activity {
         };
         card.setOnClickListener(v -> {
             animatePress(card);
-            listener.onClick(v);
+            if (e.category.equals("Games") || e.category.equals("Apps")) {
+                recordHistory(e);
+                showStoreDetails(e);
+            } else {
+                listener.onClick(v);
+            }
         });
         btn.setOnClickListener(v -> {
             animatePress(btn);
             listener.onClick(card);
         });
+    }
+
+    private void showStoreDetails(Entry e) {
+        boolean game = "Games".equals(e.category);
+        String packageName = "";
+        if (e.targetUrl != null && e.targetUrl.startsWith(
+                "https://play.google.com/store/apps/details?id=")) {
+            packageName = e.targetUrl.substring(e.targetUrl.indexOf("id=") + 3);
+        }
+        boolean installed = !packageName.isEmpty() && isAppInstalled(packageName);
+        String status = packageName.isEmpty()
+            ? "Official website / store page"
+            : (installed ? "ইনস্টল করা আছে • Open করা যাবে"
+                         : "ইনস্টল করা নেই • Google Play থেকে Install করো");
+        LinearLayout details = column();
+        pad(details, 16, 12, 16, 12);
+        details.setBackground(shape(Color.rgb(25, 22, 34), Color.rgb(112, 62, 82), 16));
+        details.addView(text(game ? "GAME INFORMATION" : "APP INFORMATION",
+            10, Color.rgb(255, 174, 193), true));
+        TextView title = text(e.name, 19, WHITE, true);
+        LinearLayout.LayoutParams titleParams = lp(-1, -2);
+        titleParams.topMargin = dp(7);
+        details.addView(title, titleParams);
+        TextView description = text(e.desc == null ? "" : e.desc, 12, MUTED, false);
+        LinearLayout.LayoutParams descriptionParams = lp(-1, -2);
+        descriptionParams.topMargin = dp(5);
+        details.addView(description, descriptionParams);
+        TextView state = text(status, 11,
+            installed ? Color.rgb(104, 235, 169) : Color.rgb(255, 190, 135), true);
+        LinearLayout.LayoutParams stateParams = lp(-1, -2);
+        stateParams.topMargin = dp(12);
+        details.addView(state, stateParams);
+        if (!packageName.isEmpty()) {
+            TextView packageLabel = text("PACKAGE  •  " + packageName, 9, MUTED, false);
+            packageLabel.setTextIsSelectable(true);
+            LinearLayout.LayoutParams packageParams = lp(-1, -2);
+            packageParams.topMargin = dp(5);
+            details.addView(packageLabel, packageParams);
+        }
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+            .setView(details)
+            .setNegativeButton("CLOSE", null)
+            .setNeutralButton("GOOGLE PLAY", (d, w) -> {
+                if (e.targetUrl != null && e.targetUrl.startsWith("https://")) {
+                    openUrl(e.targetUrl);
+                } else {
+                    openAppSearch(e.name);
+                }
+            })
+            .setPositiveButton(installed ? "OPEN APP" : "INSTALL", (d, w) -> {
+                if (installed) {
+                    try {
+                        Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+                        if (launch != null) startActivity(launch);
+                        else openUrl(e.targetUrl);
+                    } catch (Exception ex) {
+                        Toast.makeText(this, "অ্যাপটি খোলা যায়নি", Toast.LENGTH_SHORT).show();
+                    }
+                } else if (e.targetUrl != null && e.targetUrl.startsWith("https://")) {
+                    openUrl(e.targetUrl);
+                } else {
+                    openAppSearch(e.name);
+                }
+            }).create();
+        dialog.show();
     }
 
     private void handleEntry(Entry e) {
