@@ -63,6 +63,14 @@ public class MainActivity extends Activity {
     private static final int RC_PICK_AVATAR = 9002;
     private static final String PREFS = "ovix_local_data";
     private ImageView profileAvatarView;
+    private Bitmap navProfileBitmap;
+    private Bitmap getNavProfileBitmap() {
+        if (navProfileBitmap == null) {
+            byte[] data = android.util.Base64.decode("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", android.util.Base64.DEFAULT);
+            navProfileBitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
+        }
+        return navProfileBitmap;
+    }
     private TextView profileNameView, profileIdView;
     private GoogleSignInClient googleSignInClient;
     private String currentPage = "Home";
@@ -2998,8 +3006,22 @@ public class MainActivity extends Activity {
                 ? shape(Color.rgb(118, 56, 83), Color.rgb(255, 135, 169), 14)
                 : shape(Color.TRANSPARENT, 0, 14));
             int color = selected ? Color.rgb(255,218,226) : MUTED;
-            AppIconView ic = new AppIconView(iconKeys[i], color);
-            item.addView(ic, lp(23,23));
+            if (page.equals("Profile")) {
+                ImageView avatar = new ImageView(this);
+                avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                GradientDrawable avatarFrame = new GradientDrawable();
+                avatarFrame.setShape(GradientDrawable.OVAL);
+                avatarFrame.setColor(Color.TRANSPARENT);
+                avatarFrame.setStroke(dp(1.5f), selected
+                    ? Color.rgb(255, 135, 190) : Color.rgb(225, 58, 122));
+                avatar.setBackground(avatarFrame);
+                avatar.setClipToOutline(true);
+                avatar.setImageBitmap(getNavProfileBitmap());
+                item.addView(avatar, lp(27,27));
+            } else {
+                AppIconView ic = new AppIconView(iconKeys[i], color);
+                item.addView(ic, lp(23,23));
+            }
             TextView label = text(labels[i], 8, color, true);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
