@@ -799,6 +799,36 @@ public class MainActivity extends Activity {
             root.addView(header, headerParams);
         }
 
+        // Keep the OVI X identity pinned at the very top on Home.
+        if (page.equals("Home")) {
+            LinearLayout homeTop = row();
+            homeTop.setGravity(Gravity.CENTER_VERTICAL);
+            pad(homeTop, 14, 3, 14, 3);
+            TextView brandMark = text("X", 29, PURPLE, true);
+            brandMark.setGravity(Gravity.CENTER);
+            homeTop.addView(brandMark, lp(38, 42));
+            LinearLayout brandTitle = column();
+            brandTitle.addView(text("OVI X OFFICIAL 〘VIP〙", 16, WHITE, true));
+            brandTitle.addView(text("YOUR DIGITAL WORLD", 8, MUTED, true));
+            homeTop.addView(brandTitle, new LinearLayout.LayoutParams(0, -2, 1));
+            if (isOwnerAccount()) {
+                TextView admin = text("ADMIN", 10, WHITE, true);
+                admin.setGravity(Gravity.CENTER);
+                admin.setBackground(shape(PANEL2, PURPLE2, 14));
+                homeTop.addView(admin, lp(58, 34));
+                admin.setOnClickListener(v -> showPage("Admin Panel"));
+            } else {
+                TextView profile = text("●", 17, PURPLE, true);
+                profile.setGravity(Gravity.CENTER);
+                profile.setBackground(shape(PANEL2, PURPLE2, 30));
+                homeTop.addView(profile, lp(34, 34));
+                profile.setOnClickListener(v -> showPage("Profile"));
+            }
+            LinearLayout.LayoutParams topParams = lp(-1, 48);
+            topParams.setMargins(dp(8), dp(1), dp(8), dp(2));
+            root.addView(homeTop, topParams);
+        }
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
         body = column();
@@ -1195,23 +1225,32 @@ public class MainActivity extends Activity {
         String greetingName = activeUser != null && activeUser.getDisplayName() != null
             ? activeUser.getDisplayName() : "OVI X User";
 
-        LinearLayout brand = row();
-        brand.setGravity(Gravity.CENTER_VERTICAL);
-        pad(brand, 4, 5, 4, 8);
-        TextView mark = text("X", 34, Color.rgb(225,58,122), true);
-        mark.setGravity(Gravity.CENTER);
-        brand.addView(mark, lp(48, 48));
-        LinearLayout brandText = column();
-        brandText.addView(text("OVI X APP", 23, WHITE, true));
-        brandText.addView(text("Your Digital World", 12, MUTED, false));
-        brand.addView(brandText, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView notification = text("●", 20, Color.rgb(225,58,122), true);
-        notification.setGravity(Gravity.CENTER);
-        notification.setBackground(shape(Color.rgb(35,22,39), Color.rgb(80,42,68), 30));
-        brand.addView(notification, lp(42,42));
-        body.addView(brand);
-
+        // Brand is pinned above the scroll area; keep the original Anime Music hero intact.
         addAnimeHero();
+
+        LinearLayout quickAccess = row();
+        quickAccess.setGravity(Gravity.CENTER_VERTICAL);
+        String[] quickNames = {"MESSAGES", "COMMUNITY", "STUDY", "MARKET"};
+        String[] quickPages = {"Messenger", "Community", "Education", "Marketplace"};
+        String[] quickIcons = {"chat", "chat", "education", "apps"};
+        for (int qi = 0; qi < quickNames.length; qi++) {
+            final String destination = quickPages[qi];
+            LinearLayout quickItem = column();
+            quickItem.setGravity(Gravity.CENTER);
+            quickItem.setBackground(shape(PANEL, Color.rgb(80,42,68), 14));
+            AppIconView quickIcon = new AppIconView(quickIcons[qi], Color.rgb(255,86,174));
+            quickItem.addView(quickIcon, lp(22,22));
+            TextView quickLabel = text(quickNames[qi], 8, WHITE, true);
+            quickLabel.setGravity(Gravity.CENTER);
+            quickItem.addView(quickLabel);
+            LinearLayout.LayoutParams quickParams = new LinearLayout.LayoutParams(0, dp(58), 1);
+            quickParams.setMargins(dp(3), 0, dp(3), 0);
+            quickAccess.addView(quickItem, quickParams);
+            quickItem.setOnClickListener(v -> { animatePress(quickItem); showPage(destination); });
+        }
+        LinearLayout.LayoutParams quickRowParams = lp(-1, 62);
+        quickRowParams.bottomMargin = dp(5);
+        body.addView(quickAccess, quickRowParams);
 
         LinearLayout gameShopEntry = column();
         pad(gameShopEntry, 16, 14, 16, 14);
