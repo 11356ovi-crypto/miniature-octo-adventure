@@ -3137,18 +3137,75 @@ public class MainActivity extends Activity {
                 } else if(index==1) showPage("Saved Items");
                 else if(index==2) showPage("Recent Activity");
                 else if(index==3) Toast.makeText(this,"OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show();
-                else if(user!=null) new android.app.AlertDialog.Builder(this)
-                    .setTitle("Sign Out?")
-                    .setMessage("তুমি কি OVI X থেকে Sign Out করতে চাও?")
-                    .setNegativeButton("Cancel",null)
-                    .setPositiveButton("Sign Out",(d,w)->{
-                        FirebaseAuth.getInstance().signOut();
-                        GoogleSignIn.getClient(this,new GoogleSignInOptions.Builder(
-                            GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
-                        showPage("Home");
-                    }).show();
+                else if(user!=null) showSignOutDialog();
                 else showPage("Login");
             });
+        }
+    }
+
+
+    // Premium confirmation for a real sign-out action; this does not delete the account.
+    private void showSignOutDialog() {
+        LinearLayout card = column();
+        pad(card, 22, 22, 22, 20);
+        card.setBackground(gradient(24, Color.rgb(31, 25, 36),
+            Color.rgb(16, 22, 29)));
+
+        TextView eyebrow = text("OVI X  •  ACCOUNT SECURITY", 9,
+            Color.rgb(139, 232, 211), true);
+        eyebrow.setGravity(Gravity.CENTER);
+        eyebrow.setLetterSpacing(0.13f);
+        card.addView(eyebrow, lp(-1, -2));
+
+        TextView heading = text("সাইন আউট করতে চাও?", 22, WHITE, true);
+        heading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hp = lp(-1, -2);
+        hp.topMargin = dp(13);
+        card.addView(heading, hp);
+
+        TextView message = text(
+            "এই ডিভাইস থেকে তোমার OVI X সেশন বন্ধ হবে। তোমার অ্যাকাউন্ট বা সংরক্ষিত তথ্য মুছে যাবে না।",
+            13, MUTED, false);
+        message.setGravity(Gravity.CENTER);
+        message.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams mp = lp(-1, -2);
+        mp.topMargin = dp(9);
+        mp.bottomMargin = dp(20);
+        card.addView(message, mp);
+
+        TextView stay = text("না, OVI X-এ থাকব", 12, WHITE, true);
+        stay.setGravity(Gravity.CENTER);
+        stay.setBackground(shape(Color.rgb(39, 53, 53),
+            Color.rgb(75, 132, 122), 15));
+        card.addView(stay, lp(-1, 47));
+
+        TextView confirm = text("সাইন আউট করো", 12, Color.rgb(255, 239, 244), true);
+        confirm.setGravity(Gravity.CENTER);
+        confirm.setBackground(shape(Color.rgb(116, 43, 72),
+            Color.rgb(205, 91, 128), 15));
+        LinearLayout.LayoutParams cp = lp(-1, 47);
+        cp.topMargin = dp(9);
+        card.addView(confirm, cp);
+
+        android.app.AlertDialog dialog =
+            new android.app.AlertDialog.Builder(this).setView(card).create();
+        stay.setOnClickListener(v -> dialog.dismiss());
+        confirm.setOnClickListener(v -> {
+            dialog.dismiss();
+            FirebaseAuth.getInstance().signOut();
+            GoogleSignIn.getClient(this, new GoogleSignInOptions.Builder(
+                GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
+            showPage("Home");
+            Toast.makeText(this, "তুমি OVI X থেকে সাইন আউট হয়েছো",
+                Toast.LENGTH_SHORT).show();
+        });
+        dialog.setCancelable(true);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(
+                Math.min(getResources().getDisplayMetrics().widthPixels - dp(36), dp(420)),
+                -2);
         }
     }
 
