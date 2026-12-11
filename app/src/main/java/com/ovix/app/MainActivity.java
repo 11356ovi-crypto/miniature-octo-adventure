@@ -1701,7 +1701,7 @@ public class MainActivity extends Activity {
             if(bodyText.length()>2000) { Toast.makeText(this,"মেসেজ ২০০০ অক্ষরের মধ্যে রাখো",Toast.LENGTH_SHORT).show(); return; }
             send.setEnabled(false);
             FirebaseFirestore.getInstance().collection("public_profiles")
-                .whereEqualTo("memberId",to).limit(1).get()
+                .whereEqualTo("memberId",to).whereEqualTo("discoveryEnabled",true).limit(1).get()
                 .addOnSuccessListener(found -> {
                     if(found.isEmpty()) {
                         send.setEnabled(true);
@@ -2793,15 +2793,19 @@ public class MainActivity extends Activity {
             displayName.trim().isEmpty() || displayName.length() > 30) return;
         com.google.firebase.firestore.DocumentReference ref =
             FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
-        Map<String, Object> publicData = new HashMap<>();
-        publicData.put("displayName", displayName.trim());
-        publicData.put("memberId", getOviMemberId(user));
-        publicData.put("updatedAt", System.currentTimeMillis());
-        // Merge creates the public directory entry on first profile sync and
-        // safely updates only the two public fields on later syncs.
-        ref.set(publicData, com.google.firebase.firestore.SetOptions.merge())
-            .addOnFailureListener(error -> android.util.Log.w(
-                "OVI_X_PROFILE", "Public profile sync failed", error));
+        // Respect the member's cloud privacy choice instead of recreating a hidden listing.
+        ref.get().addOnSuccessListener(existing -> {
+            if (existing.exists() && Boolean.FALSE.equals(existing.getBoolean("discoveryEnabled"))) return;
+            Map<String, Object> publicData = new HashMap<>();
+            publicData.put("displayName", displayName.trim());
+            publicData.put("memberId", getOviMemberId(user));
+            publicData.put("discoveryEnabled", true);
+            publicData.put("updatedAt", System.currentTimeMillis());
+            ref.set(publicData, com.google.firebase.firestore.SetOptions.merge())
+                .addOnFailureListener(error -> android.util.Log.w(
+                    "OVI_X_PROFILE", "Public profile sync failed", error));
+        }).addOnFailureListener(error -> android.util.Log.w(
+            "OVI_X_PROFILE", "Public profile privacy check failed", error));
     }
 
     private void managePublicProfile(FirebaseUser user) {
@@ -2809,29 +2813,33 @@ public class MainActivity extends Activity {
         com.google.firebase.firestore.DocumentReference ref =
             FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
         ref.get().addOnSuccessListener(doc -> {
-            if (doc.exists()) {
+            boolean enabled = doc.exists() && !Boolean.FALSE.equals(doc.getBoolean("discoveryEnabled"));
+            if (enabled) {
                 new android.app.AlertDialog.Builder(this)
                     .setTitle("Member Discovery চালু আছে")
-                    .setMessage("তোমার OVI X display name সদস্য খোঁজার তালিকায় দেখা যাচ্ছে। বন্ধ করলে নতুন করে আর খুঁজে পাওয়া যাবে না।")
+                    .setMessage("তোমার নাম ও Member ID সদস্য খোঁজার তালিকায় দেখা যাচ্ছে। বন্ধ করলে অন্যরা আর খুঁজে পাবে না।")
                     .setNegativeButton("ফিরে যাও", null)
-                    .setPositiveButton("বন্ধ করো", (d, w) -> ref.delete()
+                    .setPositiveButton("বন্ধ করো", (d, w) -> ref.update(
+                        "discoveryEnabled", false, "updatedAt", System.currentTimeMillis())
                         .addOnSuccessListener(done -> Toast.makeText(this,
                             "Member Discovery বন্ধ হয়েছে", Toast.LENGTH_SHORT).show())
                         .addOnFailureListener(error -> Toast.makeText(this,
-                            "পরিবর্তন করা যায়নি", Toast.LENGTH_SHORT).show()))
+                            "পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show()))
                     .show();
             } else {
                 new android.app.AlertDialog.Builder(this)
                     .setTitle("Member Discovery চালু করবে?")
-                    .setMessage("চালু করলে শুধু তোমার OVI X display name অন্য সাইন-ইন করা সদস্যরা খুঁজতে পারবে। ইমেইল বা ছবি প্রকাশ হবে না।")
+                    .setMessage("চালু করলে তোমার নাম ও ৯ সংখ্যার Member ID অন্য সাইন-ইন করা সদস্যরা খুঁজতে পারবে। ইমেইল বা ছবি প্রকাশ হবে না।")
                     .setNegativeButton("এখন নয়", null)
                     .setPositiveButton("চালু করো", (d, w) -> {
-                        String name = user.getDisplayName() == null ? "OVI X User" : user.getDisplayName();
+                        String name = localPrefs().getString(localAccountKey("profile_display_name"), "");
+                        if (name.trim().isEmpty()) name = user.getDisplayName() == null ? "OVI X User" : user.getDisplayName();
                         Map<String, Object> publicData = new HashMap<>();
                         publicData.put("displayName", name);
                         publicData.put("memberId", getOviMemberId(user));
+                        publicData.put("discoveryEnabled", true);
                         publicData.put("updatedAt", System.currentTimeMillis());
-                        ref.set(publicData)
+                        ref.set(publicData, com.google.firebase.firestore.SetOptions.merge())
                             .addOnSuccessListener(done -> Toast.makeText(this,
                                 "Member Discovery চালু হয়েছে", Toast.LENGTH_SHORT).show())
                             .addOnFailureListener(error -> Toast.makeText(this,
