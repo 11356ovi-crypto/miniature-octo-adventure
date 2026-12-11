@@ -3462,26 +3462,33 @@ public class MainActivity extends Activity {
     private void socialRow() {
         LinearLayout r = row();
         String[] names = {"WhatsApp", "Telegram", "Channel", "TikTok"};
-        String[] iconKeys = {"whatsapp", "telegram", "channel", "tiktok"};
+        String[] urls = {
+            "https://wa.me/8801400499859",
+            "https://t.me/ovi_vai99",
+            "https://t.imem.me/panelapkmods",
+            "https://www.tiktok.com/@your_ovi10?_r=1&_t=ZS-9C6hPrRNjwz"
+        };
+        // Use recognizable brand artwork from each service's own website favicon,
+        // rather than the simplified placeholder drawings used previously.
+        String[] logoHosts = {"whatsapp.com", "telegram.org", "telegram.org", "tiktok.com"};
         for (int i=0; i<names.length; i++) {
-            final String name = names[i];
-            LinearLayout c = column();
-            c.setGravity(Gravity.CENTER);
-            AppIconView ic = new AppIconView(iconKeys[i], WHITE);
-            ic.setBackground(shape(PURPLE2, PURPLE, 40));
-            c.addView(ic, lp(45, 45));
-            TextView label = text(name, 10, WHITE, true);
-            label.setGravity(Gravity.CENTER);
-            c.addView(label);
-            r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
-            String[] urls = {
-                "https://wa.me/8801400499859",
-                "https://t.me/ovi_vai99",
-                "https://t.imem.me/panelapkmods",
-                "https://www.tiktok.com/@your_ovi10?_r=1&_t=ZS-9C6hPrRNjwz"
-            };
             final String url = urls[i];
-            c.setOnClickListener(v -> openUrl(url));
+            LinearLayout item = column();
+            item.setGravity(Gravity.CENTER);
+            ImageView logo = new ImageView(this);
+            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            logo.setPadding(dp(5), dp(5), dp(5), dp(5));
+            logo.setBackground(shape(PANEL2, PURPLE, 14));
+            logo.setContentDescription(names[i] + " official brand icon");
+            loadCardImage(logo, "https://www.google.com/s2/favicons?domain=" + logoHosts[i] + "&sz=256");
+            item.addView(logo, lp(45, 45));
+            TextView label = text(names[i], 10, WHITE, true);
+            label.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams labelParams = lp(-1, -2);
+            labelParams.topMargin = dp(3);
+            item.addView(label, labelParams);
+            r.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
+            item.setOnClickListener(v -> openUrl(url));
         }
         body.addView(r);
     }
