@@ -123,12 +123,18 @@ public class MainActivity extends Activity {
     }
 
     private void animatePress(View view) {
-        // Soft opacity feedback only: no sudden scale jump or layout wobble.
+        // Subtle tactile feedback without changing the surrounding layout.
         view.animate().cancel();
         view.setAlpha(1f);
-        view.animate().alpha(0.84f).setDuration(75)
-            .withEndAction(() -> view.animate().alpha(1f).setDuration(190)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start())
+        view.setScaleX(1f);
+        view.setScaleY(1f);
+        view.animate().alpha(0.88f).scaleX(0.975f).scaleY(0.975f)
+            .setDuration(85)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+            .withEndAction(() -> view.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(170)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.7f))
+                .start())
             .start();
     }
 
@@ -810,8 +816,9 @@ public class MainActivity extends Activity {
 
         if (!page.equals("Login")) buildBottom();
         root.setAlpha(0f);
+        root.setTranslationY(dp(8));
         setContentView(root);
-        root.animate().alpha(1f).setDuration(190)
+        root.animate().alpha(1f).translationY(0f).setDuration(220)
             .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
@@ -1765,10 +1772,11 @@ public class MainActivity extends Activity {
                 }
             })
             .addOnFailureListener(e -> {
-                if (currentPage.equals("Home") || currentPage.equals(category)
-                        || (currentPage.equals("VIP Zone")
-                            && (category.equals("Apps") || category.equals("Education"))))
-                    Toast.makeText(this, category+" লোড করা যায়নি", Toast.LENGTH_SHORT).show();
+                // The built-in Play Store catalog remains available even if the
+                // optional OVI X published-content feed is offline or denied.
+                // Avoid repeating alarming "লোড করা যায়নি" toasts on every visit.
+                android.util.Log.w("OVIX_CATALOG",
+                    category + " published feed unavailable", e);
             });
     }
 
