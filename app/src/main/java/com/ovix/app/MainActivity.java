@@ -2267,7 +2267,8 @@ public class MainActivity extends Activity {
                     return;
                 }
 
-                String name = doc.getString("displayName");
+                String name = localPrefs().getString(localAccountKey("profile_display_name"), "");
+                if (name.trim().isEmpty()) name = doc.getString("displayName");
                 if (name != null && profileNameView != null) {
                     profileNameView.setText(name);
                     syncPublicProfile(user, name);
