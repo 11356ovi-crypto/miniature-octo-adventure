@@ -416,6 +416,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Stories": buildStories(); break;
             case "Reels": buildReels(); break;
             case "Community": buildCommunity(); break;
             case "Messenger": buildMessenger(); break;
@@ -696,8 +697,8 @@ public class MainActivity extends Activity {
         loadAnimeMotionVideos();
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
-        String[] icons = {"🎮", "▣", "▶", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡"};
+        String[] names = {"Games", "Apps", "Stories", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
+        String[] icons = {"🎮", "▣", "◌", "▶", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
@@ -735,6 +736,86 @@ public class MainActivity extends Activity {
 
     // OVI X Messenger: authenticated, private UID-to-UID text messaging.
     // OVI X Reels: vertical short-video feed with play, likes and native sharing.
+    // Owner-published 24-hour Stories. Media must be hosted on an HTTPS URL.
+    private void buildStories() {
+        section("OVI X STORIES", "Refresh", () -> showPage("Stories"));
+        body.addView(text("Stories • ছবি ও ভিডিও • ২৪ ঘণ্টা পর স্বয়ংক্রিয়ভাবে লুকানো হবে",10,MUTED,false));
+        LinearLayout feed=column();
+        body.addView(feed,lp(-1,-2));
+        long cutoff=System.currentTimeMillis()-24L*60L*60L*1000L;
+        FirebaseFirestore.getInstance().collection("content")
+            .whereEqualTo("category","Stories").limit(50).get()
+            .addOnSuccessListener(snapshot->{
+                if(!"Stories".equals(currentPage)) return;
+                int shown=0;
+                ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs=
+                    new ArrayList<>(snapshot.getDocuments());
+                java.util.Collections.sort(docs,(a,b)->Long.compare(
+                    b.getLong("createdAt")==null?0:b.getLong("createdAt"),
+                    a.getLong("createdAt")==null?0:a.getLong("createdAt")));
+                for(com.google.firebase.firestore.DocumentSnapshot doc:docs) {
+                    Long created=doc.getLong("createdAt");
+                    if(created==null || created<cutoff) continue;
+                    String title=doc.getString("title");
+                    String description=doc.getString("description");
+                    String url=doc.getString("url");
+                    String imageUrl=doc.getString("imageUrl");
+                    LinearLayout card=column(); pad(card,10,10,10,10);
+                    card.setBackground(gradient(18,Color.rgb(35,27,42),Color.rgb(17,23,34)));
+                    card.addView(text(title==null?"OVI X Story":title,14,WHITE,true));
+                    boolean video=url!=null && url.startsWith("https://") &&
+                        (url.toLowerCase(Locale.ROOT).contains(".mp4") ||
+                         url.toLowerCase(Locale.ROOT).contains(".m3u8"));
+                    if(video) {
+                        VideoView player=new VideoView(this);
+                        player.setBackground(shape(Color.BLACK,Color.rgb(130,74,97),14));
+                        LinearLayout.LayoutParams vp=lp(-1,260); vp.topMargin=dp(8);
+                        card.addView(player,vp);
+                        MediaController controls=new MediaController(this);
+                        controls.setAnchorView(player); player.setMediaController(controls);
+                        player.setVideoURI(Uri.parse(url));
+                        player.setOnPreparedListener(mp->mp.setLooping(true));
+                        player.setOnErrorListener((mp,what,extra)->{
+                            Toast.makeText(this,"Story ভিডিও চালানো যায়নি",Toast.LENGTH_SHORT).show();
+                            return true;
+                        });
+                    } else {
+                        String picture=(imageUrl!=null && imageUrl.startsWith("https://"))
+                            ? imageUrl : ((url!=null && url.startsWith("https://"))?url:"");
+                        if(!picture.isEmpty()) {
+                            ImageView image=new ImageView(this);
+                            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                            image.setBackground(shape(Color.rgb(29,25,37),Color.rgb(130,74,97),14));
+                            LinearLayout.LayoutParams ip=lp(-1,230); ip.topMargin=dp(8);
+                            card.addView(image,ip);
+                            loadCardImage(image,picture);
+                            image.setOnClickListener(v->openUrl(picture));
+                        } else {
+                            card.addView(text("এই Story-তে কোনো ছবি বা ভিডিও লিংক নেই।",11,MUTED,false));
+                        }
+                    }
+                    if(description!=null && !description.isEmpty()) {
+                        TextView caption=text(description,11,MUTED,false);
+                        LinearLayout.LayoutParams cp=lp(-1,-2); cp.topMargin=dp(7);
+                        card.addView(caption,cp);
+                    }
+                    TextView time=text("Published "+android.text.format.DateUtils.getRelativeTimeSpanString(
+                        created,System.currentTimeMillis(),android.text.format.DateUtils.MINUTE_IN_MILLIS),9,
+                        Color.rgb(255,174,193),false);
+                    LinearLayout.LayoutParams tp=lp(-1,-2); tp.topMargin=dp(6); card.addView(time,tp);
+                    LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(10);
+                    feed.addView(card,cardp); shown++;
+                }
+                if(shown==0) feed.addView(text(
+                    "গত ২৪ ঘণ্টায় কোনো Story প্রকাশ হয়নি। Owner Admin → Add Content থেকে Stories category-তে HTTPS ছবি/ভিডিও লিংক যোগ করতে হবে।",
+                    12,MUTED,false));
+            })
+            .addOnFailureListener(e->{
+                if("Stories".equals(currentPage)) feed.addView(text(
+                    "Stories লোড হয়নি। Internet ও Firestore Rules পরীক্ষা করো।",11,MUTED,false));
+            });
+    }
+
     private void buildReels() {
         FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X REELS", "Refresh", () -> showPage("Reels"));
@@ -1737,7 +1818,7 @@ public class MainActivity extends Activity {
         } else if (action.equals("Add Content")) {
             EditText title = adminField("Content title", false);
             EditText description = adminField("Short description", true);
-            EditText category = adminField("Category (Games / Apps / Education / Anime / Reels)", false);
+            EditText category = adminField("Category (Games / Apps / Education / Anime / Reels / Stories)", false);
             EditText url = adminField("Optional HTTPS link", false);
             EditText imageUrl = adminField("Optional cover image HTTPS link", false);
             LinearLayout form = column();
