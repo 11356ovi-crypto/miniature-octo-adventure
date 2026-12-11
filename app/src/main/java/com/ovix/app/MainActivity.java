@@ -475,8 +475,26 @@ public class MainActivity extends Activity {
             back.setGravity(Gravity.CENTER);
             header.addView(back, lp(42, 44));
             back.setOnClickListener(v -> {
-                if (page.equals("Home")) showPage("Profile");
-                else showPage("Home");
+                if (!page.equals("Home")) {
+                    showPage("Home");
+                    return;
+                }
+                PopupMenu navMenu = new PopupMenu(this, back);
+                String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
+                    "Files", "Education", "Online", "Saved Items", "Recent Activity", "Support", "Profile"};
+                for (String destination : destinations) {
+                    navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
+                        showPage(item.getTitle().toString());
+                        return true;
+                    });
+                }
+                if (isOwnerAccount()) {
+                    navMenu.getMenu().add("Admin Panel").setOnMenuItemClickListener(item -> {
+                        showPage("Admin Panel");
+                        return true;
+                    });
+                }
+                navMenu.show();
             });
             LinearLayout titleBox = column();
             String pageTitle = page.equals("Messenger") ? "OVI X MESSENGER" : page.equals("Community") ? "OVI X COMMUNITY" : page;
@@ -485,10 +503,10 @@ public class MainActivity extends Activity {
             if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
             header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
             if (!page.equals("Home") || isOwnerAccount()) {
-                TextView action = text(page.equals("Home") ? "♧" : "⋯", 23, WHITE, true);
+                TextView action = text(page.equals("Home") ? "ADMIN" : "↻", 12, WHITE, true);
                 action.setGravity(Gravity.CENTER);
-                header.addView(action, lp(40, 44));
-                action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : "Home"));
+                header.addView(action, lp(page.equals("Home") ? 58 : 40, 44));
+                action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : page));
             }
             LinearLayout.LayoutParams headerParams = lp(-1, 58);
             headerParams.setMargins(dp(10), dp(11), dp(10), dp(5));
