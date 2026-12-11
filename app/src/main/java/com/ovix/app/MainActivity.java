@@ -328,9 +328,9 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(-1, -1);
         frame.addView(video, videoParams);
 
-        final boolean[] soundOn = {false};
+        final boolean[] soundOn = {true};
         final MediaPlayer[] player = {null};
-        TextView sound = text("SOUND OFF", 9, WHITE, true);
+        TextView sound = text("SOUND ON", 9, WHITE, true);
         sound.setGravity(Gravity.CENTER);
         sound.setPadding(dp(11), 0, dp(11), 0);
         sound.setBackground(shape(Color.argb(220, 31, 18, 39), Color.rgb(225,58,122), 18));
@@ -351,7 +351,7 @@ public class MainActivity extends Activity {
         video.setOnPreparedListener(mp -> {
             player[0] = mp;
             mp.setLooping(true);
-            mp.setVolume(0f, 0f);
+            mp.setVolume(soundOn[0] ? 1f : 0f, soundOn[0] ? 1f : 0f);
 
             // Cover the full banner from left edge to right edge.
             // Scale proportionally and crop only the overflow, avoiding blank side gaps.
