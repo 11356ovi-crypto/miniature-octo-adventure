@@ -1308,15 +1308,16 @@ public class MainActivity extends Activity {
         addSearch("Search files...");
         banner("YOUR DIGITAL LIBRARY", "প্রয়োজনীয় ফাইল, ভিডিও, ছবি ও তথ্য খুঁজে নাও", "REFRESH",
                 () -> showPage("Files"));
+        TextView loading = text("ফাইল লোড হচ্ছে...", 12, MUTED, false);
+        loading.setGravity(Gravity.CENTER);
+        body.addView(loading, lp(-1, 64));
         FirebaseFirestore.getInstance().collection("files")
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(100).get()
             .addOnSuccessListener(snapshot -> {
-                if (!currentPage.equals("Files")) return;
-                if (snapshot.isEmpty()) {
-                    body.addView(text("এখনো কোনো ফাইল প্রকাশ করা হয়নি।", 13, MUTED, false));
-                    return;
-                }
+                if (!currentPage.equals("Files") || loading.getParent() == null) return;
+                body.removeView(loading);
+                int shown = 0;
                 for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
                     String title=doc.getString("title");
                     String desc=doc.getString("description");
@@ -1327,11 +1328,17 @@ public class MainActivity extends Activity {
                         (desc == null || desc.isEmpty() ? "" : " • "+desc), "",
                         "Files", type == null ? "All" : type.toUpperCase(Locale.ROOT),
                         "↓", url), "OPEN");
+                    shown++;
+                }
+                if (shown == 0) {
+                    TextView empty = text("এখনো কোনো ডাউনলোডযোগ্য ফাইল প্রকাশ করা হয়নি।", 13, MUTED, false);
+                    empty.setGravity(Gravity.CENTER);
+                    body.addView(empty, lp(-1, 84));
                 }
             })
             .addOnFailureListener(e -> {
-                if (currentPage.equals("Files"))
-                    body.addView(text("ফাইল লোড করা যায়নি। পরে আবার চেষ্টা করো।", 12, MUTED, false));
+                if (!currentPage.equals("Files") || loading.getParent() == null) return;
+                loading.setText("ফাইল লোড করা যায়নি। Internet সংযোগ পরীক্ষা করে আবার Refresh করো।");
             });
     }
 
