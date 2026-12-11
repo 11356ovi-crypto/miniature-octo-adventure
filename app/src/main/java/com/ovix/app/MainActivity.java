@@ -911,8 +911,9 @@ public class MainActivity extends Activity {
         addAnimeHero();
         body.addView(text("YOUR DIGITAL LIBRARY", 11, WHITE, true));
         body.addView(text("স্বাগতম OVI X APP-এ", 12, MUTED, false));
-        TextView exploreLibrary = text("EXPLORE LIBRARY", 12, Color.rgb(255,174,193), true);
+        TextView exploreLibrary = text("EXPLORE LIBRARY  ›", 12, Color.rgb(255,174,193), true);
         LinearLayout.LayoutParams exploreParams = lp(-1, 34); exploreParams.topMargin = dp(4); body.addView(exploreLibrary, exploreParams);
+        exploreLibrary.setOnClickListener(v -> { animatePress(exploreLibrary); showPage("Explore"); });
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Tools", "Education", "Video & Editing", "Photo & Design",
@@ -1153,8 +1154,9 @@ public class MainActivity extends Activity {
         LinearLayout messageFeed=column();
         body.addView(messageFeed,lp(-1,-2));
         directMessagesListener=FirebaseFirestore.getInstance().collection("direct_messages")
-            .whereArrayContains("participants",me.getUid()).limit(50)
-            .addSnapshotListener((snapshot,error)->{
+            .whereArrayContains("participants",me.getUid())
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50).addSnapshotListener((snapshot,error)->{
                 if(!"Messenger".equals(currentPage) || messageFeed.getParent()==null) return;
                 messageFeed.removeAllViews();
                 if(error!=null) {
@@ -1496,7 +1498,9 @@ public class MainActivity extends Activity {
             .whereEqualTo("category", category)
             .limit(limit).get()
             .addOnSuccessListener(snapshot -> {
-                if (!currentPage.equals("Home") && !currentPage.equals(category)) return;
+                if (!currentPage.equals("Home") && !currentPage.equals(category)
+                        && !(currentPage.equals("VIP Zone")
+                            && (category.equals("Apps") || category.equals("Education")))) return;
                 for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
                     String title=doc.getString("title");
                     String desc=doc.getString("description");
@@ -1508,7 +1512,9 @@ public class MainActivity extends Activity {
                 }
             })
             .addOnFailureListener(e -> {
-                if (currentPage.equals("Home") || currentPage.equals(category))
+                if (currentPage.equals("Home") || currentPage.equals(category)
+                        || (currentPage.equals("VIP Zone")
+                            && (category.equals("Apps") || category.equals("Education"))))
                     Toast.makeText(this, category+" লোড করা যায়নি", Toast.LENGTH_SHORT).show();
             });
     }
@@ -1582,7 +1588,8 @@ public class MainActivity extends Activity {
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(100).get()
             .addOnSuccessListener(snapshot -> {
-                if (!currentPage.equals("Files") || loading.getParent() == null) return;
+                if (!(currentPage.equals("Files") || currentPage.equals("Downloads"))
+                        || loading.getParent() == null) return;
                 body.removeView(loading);
                 int shown = 0;
                 for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
@@ -1617,7 +1624,8 @@ public class MainActivity extends Activity {
                 }
             })
             .addOnFailureListener(e -> {
-                if (!currentPage.equals("Files") || loading.getParent() == null) return;
+                if (!(currentPage.equals("Files") || currentPage.equals("Downloads"))
+                        || loading.getParent() == null) return;
                 resultCount.setText("ফাইল তালিকা পাওয়া যায়নি");
                 loading.setText("ইন্টারনেট বা Firestore Rules পরীক্ষা করে আবার চেষ্টা করো।\nএখানে চাপ দিয়ে Reload করো।");
                 loading.setTextColor(PURPLE);
@@ -1720,7 +1728,7 @@ public class MainActivity extends Activity {
         profileAvatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         profileAvatarView.setBackground(shape(PANEL2,PURPLE,70));
         profileAvatarView.setClipToOutline(true);
-        String localPhoto=localPrefs().getString("profile_photo_uri","");
+        String localPhoto=localPrefs().getString(localAccountKey("profile_photo_uri"),"");
         if(!localPhoto.isEmpty()) {
             try { profileAvatarView.setImageURI(Uri.parse(localPhoto)); }
             catch(Exception ignored) { profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces); }
@@ -1814,7 +1822,7 @@ public class MainActivity extends Activity {
                                 getContentResolver().releasePersistableUriPermission(
                                     Uri.parse(localPhoto), Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             } catch (Exception ignored) { }
-                            localPrefs().edit().remove("profile_photo_uri").apply();
+                            localPrefs().edit().remove(localAccountKey("profile_photo_uri")).apply();
                             Toast.makeText(this,"Profile photo reset হয়েছে",
                                 Toast.LENGTH_SHORT).show();
                             showPage("Profile");
@@ -1968,12 +1976,19 @@ public class MainActivity extends Activity {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
     }
 
+    // Keep saved items, history and local profile photos separate for each account.
+    private String localAccountKey(String key) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        String accountId = user == null ? "guest" : user.getUid();
+        return key + "_" + accountId;
+    }
+
     private String entryKey(Entry e) {
         return e.category + "|" + e.name + "|" + (e.targetUrl == null ? "" : e.targetUrl);
     }
 
     private JSONArray readArray(String key) {
-        try { return new JSONArray(localPrefs().getString(key, "[]")); }
+        try { return new JSONArray(localPrefs().getString(localAccountKey(key), "[]")); }
         catch (Exception ignored) { return new JSONArray(); }
     }
 
@@ -2030,7 +2045,7 @@ public class MainActivity extends Activity {
                 .setMessage("এই তালিকার সব তথ্য মুছে যাবে।")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Clear",(d,w)->{
-                    localPrefs().edit().putString(key,"[]").apply();
+                    localPrefs().edit().putString(localAccountKey(key),"[]").apply();
                     showPage(history?"Recent Activity":"Saved Items");
                 }).show());
         JSONArray arr=readArray(key);
@@ -2057,8 +2072,19 @@ public class MainActivity extends Activity {
             request.setTitle(e.name);
             request.setDescription("Downloading from OVI X");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                Uri.parse(e.targetUrl).getLastPathSegment()==null?"ovix_download":Uri.parse(e.targetUrl).getLastPathSegment());
+            String rawName = Uri.parse(e.targetUrl).getLastPathSegment();
+            if (rawName == null || rawName.trim().isEmpty()) rawName = "ovix_download";
+            rawName = Uri.decode(rawName);
+            StringBuilder safeName = new StringBuilder();
+            for (int i = 0; i < rawName.length(); i++) {
+                char ch = rawName.charAt(i);
+                safeName.append(Character.isLetterOrDigit(ch) || ch == '.' || ch == '_' || ch == '-'
+                    ? ch : '_');
+            }
+            String fileName = safeName.toString();
+            if (fileName.isEmpty() || fileName.equals(".") || fileName.equals(".."))
+                fileName = "ovix_download";
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
             DownloadManager manager=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
             if(manager==null) throw new IllegalStateException("Download service unavailable");
             manager.enqueue(request);
@@ -2310,7 +2336,7 @@ public class MainActivity extends Activity {
                 LinearLayout panel = column();
                 EditText search = adminField("নাম, ইমেইল বা User ID দিয়ে খুঁজুন", false);
                 panel.addView(search, lp(-1, 52));
-                TextView count = text("মোট সদস্য: " + users.size(), 12, MUTED, true);
+                TextView count = text("সর্বোচ্চ ১০০ জনের তালিকা • " + users.size() + " জন লোড হয়েছে", 11, MUTED, true);
                 panel.addView(count);
                 TextView results = text("", 12, WHITE, false);
                 results.setTextIsSelectable(true);
@@ -2338,7 +2364,7 @@ public class MainActivity extends Activity {
                     if (shown == 0) out.append(query.isEmpty()
                         ? "এখনো কোনো user profile নেই।" : "কোনো সদস্য পাওয়া যায়নি।");
                     results.setText(out.toString());
-                    count.setText("দেখানো হচ্ছে: " + shown + " / " + users.size());
+                    count.setText("মিলে গেছে: " + shown + " / লোড হয়েছে: " + users.size() + " (সর্বোচ্চ ১০০)");
                 };
                 filter.run();
                 search.addTextChangedListener(new android.text.TextWatcher() {
@@ -2575,7 +2601,7 @@ public class MainActivity extends Activity {
                 try {
                     getContentResolver().takePersistableUriPermission(uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    localPrefs().edit().putString("profile_photo_uri",uri.toString()).apply();
+                    localPrefs().edit().putString(localAccountKey("profile_photo_uri"),uri.toString()).apply();
                     if(profileAvatarView!=null) profileAvatarView.setImageURI(uri);
                     Toast.makeText(this,"Profile photo সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show();
                 } catch(Exception e) {
@@ -2651,8 +2677,18 @@ public class MainActivity extends Activity {
     }
 
     private void openUrl(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
-        catch (Exception e) { Toast.makeText(this, "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+        try {
+            Uri uri = Uri.parse(url == null ? "" : url.trim());
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+                Toast.makeText(this, "শুধু নিরাপদ HTTPS লিংক খোলা যাবে", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void buildBottom() {
@@ -2666,13 +2702,28 @@ public class MainActivity extends Activity {
         String[] icons = {"⌂", "⌕", "↓", "♡", "♙"};
         for (int i=0; i<pages.length; i++) {
             final String page = pages[i];
+            boolean selected;
+            if (page.equals("Home")) {
+                selected = currentPage.equals("Home");
+            } else if (page.equals("Explore")) {
+                selected = currentPage.equals("Explore") || currentPage.equals("Online")
+                    || currentPage.equals("Games") || currentPage.equals("Apps")
+                    || currentPage.equals("Education") || currentPage.equals("Community")
+                    || currentPage.equals("Messenger") || currentPage.equals("VIP Zone");
+            } else if (page.equals("Downloads")) {
+                selected = currentPage.equals("Downloads") || currentPage.equals("Files");
+            } else if (page.equals("Saved")) {
+                selected = currentPage.equals("Saved") || currentPage.equals("Saved Items")
+                    || currentPage.equals("Recent Activity");
+            } else {
+                selected = currentPage.equals("Profile") || currentPage.equals("My Account");
+            }
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
-            item.setBackground(currentPage.equals(page) || (page.equals("Games") && currentPage.equals("Apps"))
+            item.setBackground(selected
                 ? shape(Color.rgb(118, 56, 83), Color.rgb(255, 135, 169), 14)
                 : shape(Color.TRANSPARENT, 0, 14));
-            int color = currentPage.equals(page) || (page.equals("Games") && currentPage.equals("Apps"))
-                ? Color.rgb(255,218,226) : MUTED;
+            int color = selected ? Color.rgb(255,218,226) : MUTED;
             TextView ic = text(icons[i], 19, color, true);
             ic.setGravity(Gravity.CENTER);
             item.addView(ic);
