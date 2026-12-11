@@ -1688,8 +1688,7 @@ public class MainActivity extends Activity {
             {"＋", "Add Content"}, {"▤", "Manage Content"},
             {"📁", "Add File"}, {"▣", "Manage Files"},
             {"♙", "View Users"}, {"✉", "Send Notice"},
-            {"▧", "Manage Notices"}, {"⚙", "App Settings"},
-            {"▥", "Statistics"}
+            {"▧", "Manage Notices"}, {"▥", "Statistics"}
         };
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
@@ -1742,7 +1741,7 @@ public class MainActivity extends Activity {
         } else if (action.equals("Add Content")) {
             EditText title = adminField("Content title", false);
             EditText description = adminField("Short description", true);
-            EditText category = adminField("Category (Games / Apps / Education / Anime)", false);
+            EditText category = adminField("Category (Games / Apps / Education)", false);
             EditText url = adminField("Optional HTTPS link", false);
             EditText imageUrl = adminField("Optional cover image HTTPS link", false);
             LinearLayout form = column();
@@ -1755,9 +1754,6 @@ public class MainActivity extends Activity {
                     String link=url.getText().toString().trim();
                     String image=imageUrl.getText().toString().trim();
                     String selectedCategory=category.getText().toString().trim();
-                    String lowerLink=link.toLowerCase(Locale.ROOT);
-                    boolean animeLinkOk=lowerLink.startsWith("https://") &&
-                        (lowerLink.contains(".mp4") || lowerLink.contains(".m3u8"));
                     if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://")) ||
                         (!image.isEmpty() && !image.startsWith("https://")) ||
                         (selectedCategory.equalsIgnoreCase("Anime") && !animeLinkOk)) {
@@ -1825,23 +1821,6 @@ public class MainActivity extends Activity {
                     new android.app.AlertDialog.Builder(this).setTitle("Users ("+snapshot.size()+")")
                         .setMessage(out.toString()).setPositiveButton("Close",null).show();
                 }).addOnFailureListener(e->adminError(e));
-        } else if (action.equals("App Settings")) {
-            EditText key=adminField("Setting name",false);
-            EditText value=adminField("Setting value",true);
-            LinearLayout form=column(); form.addView(key); form.addView(value);
-            new android.app.AlertDialog.Builder(this).setTitle("Save App Setting").setView(form)
-                .setMessage("এটি settings/app ডকুমেন্টে একটি সাধারণ setting সংরক্ষণ করবে।")
-                .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{
-                    String k=key.getText().toString().trim(), v=value.getText().toString().trim();
-                    if(k.isEmpty() || k.equals("owner") || k.equals("admin")) {
-                        Toast.makeText(this,"এই setting name ব্যবহার করা যাবে না",Toast.LENGTH_SHORT).show(); return;
-                    }
-                    Map<String,Object> data=new HashMap<>(); data.put(k,v); data.put("updatedAt",System.currentTimeMillis());
-                    FirebaseFirestore.getInstance().collection("settings").document("app")
-                        .set(data,com.google.firebase.firestore.SetOptions.merge())
-                        .addOnSuccessListener(x->Toast.makeText(this,"Setting save হয়েছে",Toast.LENGTH_SHORT).show())
-                        .addOnFailureListener(e->adminError(e));
-                }).show();
         } else if (action.equals("Statistics")) {
             TextView result=text("Statistics লোড হচ্ছে...",13,WHITE,false);
             new android.app.AlertDialog.Builder(this).setTitle("OVI X Statistics")
