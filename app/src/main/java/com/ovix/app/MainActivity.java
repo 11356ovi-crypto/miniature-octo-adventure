@@ -2553,6 +2553,10 @@ public class MainActivity extends Activity {
         addWebEntry("মুক্তপাঠ (Muktopaath)", "বাংলা ভাষায় অনলাইন কোর্স, কুইজ ও দক্ষতা উন্নয়ন", "https://muktopaath.gov.bd/", "Education", "School");
         addWebEntry("NCTB E-Books", "জাতীয় পাঠ্যপুস্তক বোর্ডের পাঠ্যবই ও ই-বুক", "https://nctb.gov.bd/pages/ebooks/", "Education", "Books");
         addWebEntry("NCTB Official", "জাতীয় শিক্ষাক্রম, পাঠ্যবই ও শিক্ষা নোটিশ", "https://nctb.gov.bd/", "Education", "School");
+        addWebEntry("E-Book Bangladesh", "সরকারি ই-বুক ও ডিজিটাল পাঠ্যবই পোর্টাল", "https://ebook.gov.bd/", "Education", "Books");
+        addWebEntry("শিক্ষক বাতায়ন", "শিক্ষক-শিক্ষার্থীদের শিক্ষা উপকরণ ও পাঠ", "https://teachers.gov.bd/", "Education", "School");
+        addWebEntry("NISE", "জাতীয় দক্ষতা উন্নয়ন ও প্রশিক্ষণ তথ্য", "https://nise.gov.bd/", "Education", "Skills");
+        addWebEntry("Konnect", "তরুণদের শিক্ষা ও শেখার রিসোর্স", "https://konnect.edu.bd/", "Education", "Skills");
         section("LEARN & STUDY", "বিষয়ভিত্তিক শেখা ও পরীক্ষার প্রস্তুতি", null);
         addWebEntry("Khan Academy", "গণিত, বিজ্ঞান ও অন্যান্য বিষয়ে বিনামূল্যে শেখা", "https://www.khanacademy.org", "Education", "School");
         addWebEntry("BBC Bitesize", "স্কুলের বিষয়, অনুশীলন ও রিভিশন", "https://www.bbc.co.uk/bitesize", "Education", "School");
