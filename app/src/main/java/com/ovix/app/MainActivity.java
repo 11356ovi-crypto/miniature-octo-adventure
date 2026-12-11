@@ -542,10 +542,18 @@ public class MainActivity extends Activity {
             case "Messenger": buildMessenger(); break;
             case "Games": buildCatalog("Games"); break;
             case "Apps": buildCatalog("Apps"); break;
-            case "Files": buildFiles(); break;
+            case "Files": case "Digital Files": buildFiles(); break;
             case "Profile": buildProfile(); break;
             case "Education": buildEducation(); break;
-            case "Online": case "Explore": buildOnline(); break;
+            case "Books & PDF": buildEducation("Books"); break;
+            case "Admission & Study": buildEducation("School"); break;
+            case "Online": case "Explore": case "Tools": buildOnline(); break;
+            case "Video & Editing": buildOnline("Video"); break;
+            case "Photo & Design": buildOnline("Design"); break;
+            case "Music & Audio": buildOnline("Music"); break;
+            case "Social & Communication": buildOnline("Social"); break;
+            case "Productivity": buildOnline("Productivity"); break;
+            case "Wallpapers & Themes": buildOnline("Wallpapers"); break;
             case "VIP Zone": buildVipZone(); break;
             case "My Account": buildProfile(); break;
             case "Downloads": buildFiles(); break;
@@ -919,8 +927,9 @@ public class MainActivity extends Activity {
         String[] names = {"Games", "Apps", "Tools", "Education", "Video & Editing", "Photo & Design",
             "Music & Audio", "Social & Communication", "Productivity", "Books & PDF",
             "Wallpapers & Themes", "Admission & Study", "Digital Files", "VIP Zone"};
-        String[] destinations = {"Games", "Apps", "Apps", "Education", "Online", "Online",
-            "Online", "Online", "Online", "Files", "Files", "Education", "Files", "VIP Zone"};
+        String[] destinations = {"Games", "Apps", "Tools", "Education", "Video & Editing", "Photo & Design",
+            "Music & Audio", "Social & Communication", "Productivity", "Books & PDF",
+            "Wallpapers & Themes", "Admission & Study", "Digital Files", "VIP Zone"};
         String[] icons = {"🎮", "📲", "🧰", "🎓", "🎬", "🎨", "🎧", "💬", "🗂", "📚", "🖼", "📝", "📁", "◆"};
         String[] descriptions = {"Discover games", "Explore apps", "Useful utilities", "Study resources",
             "Video tools", "Design resources", "Music services", "Social platforms", "Work tools",
@@ -1634,6 +1643,11 @@ public class MainActivity extends Activity {
     }
 
     private void buildEducation() {
+        buildEducation("All");
+    }
+
+    private void buildEducation(String initialFilter) {
+        activeFilter = initialFilter;
         addSearch("Search courses, subjects, books...");
         banner("EDUCATION", "পড়াশোনা, নতুন দক্ষতা ও গবেষণার নির্ভরযোগ্য রিসোর্স",
                 "REFRESH", () -> showPage("Education"));
@@ -1656,9 +1670,14 @@ public class MainActivity extends Activity {
     }
 
     private void buildOnline() {
+        buildOnline("All");
+    }
+
+    private void buildOnline(String initialFilter) {
+        activeFilter = initialFilter;
         addSearch("Search online tools...");
         banner("OVI X WEB HUB", "আসল সার্ভিসের অফিসিয়াল ওয়েবসাইট সরাসরি খোলো", "GOOGLE SEARCH", () -> openUrl("https://www.google.com"));
-        chips(new String[]{"All", "Social", "Create", "More"});
+        chips(new String[]{"All", "Social", "Create", "More", "Video", "Design", "Music", "Productivity", "Wallpapers"});
         section("VIDEO & SOCIAL", "", null);
         addWebEntry("YouTube", "ভিডিও দেখা ও creator content", "https://www.youtube.com", "Online", "Social");
         addWebEntry("TikTok", "Short videos and creators", "https://www.tiktok.com", "Online", "Social");
@@ -1666,14 +1685,21 @@ public class MainActivity extends Activity {
         addWebEntry("Discord", "Communities, servers and voice", "https://discord.com/app", "Online", "Social");
         addWebEntry("Telegram", "Chats, groups and channels", "https://web.telegram.org", "Online", "Social");
         section("CREATE & LEARN", "", null);
-        addWebEntry("CapCut", "Video editing", "https://www.capcut.com", "Online", "Create");
-        addWebEntry("Canva", "Graphics, posters and designs", "https://www.canva.com", "Online", "Create");
+        addWebEntry("CapCut", "Video editing", "https://www.capcut.com", "Online", "Video");
+        addWebEntry("Canva", "Graphics, posters and designs", "https://www.canva.com", "Online", "Design");
+        addWebEntry("Photopea", "Browser-based photo editor", "https://www.photopea.com", "Online", "Design");
+        addWebEntry("Unsplash", "Free photos and visual inspiration", "https://unsplash.com", "Online", "Design");
+        addWebEntry("Pexels", "Free stock photos and videos", "https://www.pexels.com", "Online", "Design");
         addWebEntry("Microsoft Copilot", "AI assistant and writing", "https://copilot.microsoft.com", "Online", "Create");
-        addWebEntry("Notion", "Notes and workspace", "https://www.notion.so", "Online", "Create");
-        addWebEntry("Trello", "Tasks and project boards", "https://trello.com", "Online", "Create");
+        addWebEntry("Notion", "Notes and workspace", "https://www.notion.so", "Online", "Productivity");
+        addWebEntry("Trello", "Tasks and project boards", "https://trello.com", "Online", "Productivity");
         addWebEntry("Duolingo", "Language learning", "https://www.duolingo.com", "Online", "Create");
         section("MUSIC, GAMES & SHOPPING", "", null);
-        addWebEntry("Spotify", "Music and podcasts", "https://open.spotify.com", "Online", "More");
+        addWebEntry("Spotify", "Music and podcasts", "https://open.spotify.com", "Online", "Music");
+        addWebEntry("YouTube Music", "Music streaming and playlists", "https://music.youtube.com", "Online", "Music");
+        addWebEntry("SoundCloud", "Discover music and audio", "https://soundcloud.com", "Online", "Music");
+        addWebEntry("Zedge", "Wallpapers and ringtones", "https://www.zedge.net", "Online", "Wallpapers");
+        addWebEntry("Wallhaven", "Wallpaper discovery", "https://wallhaven.cc", "Online", "Wallpapers");
         addWebEntry("Netflix", "Movies and series", "https://www.netflix.com", "Online", "More");
         addWebEntry("Steam", "PC games and community", "https://store.steampowered.com", "Online", "More");
         addWebEntry("Epic Games", "PC games store", "https://store.epicgames.com", "Online", "More");
@@ -2708,8 +2734,13 @@ public class MainActivity extends Activity {
             } else if (page.equals("Explore")) {
                 selected = currentPage.equals("Explore") || currentPage.equals("Online")
                     || currentPage.equals("Games") || currentPage.equals("Apps")
-                    || currentPage.equals("Education") || currentPage.equals("Community")
-                    || currentPage.equals("Messenger") || currentPage.equals("VIP Zone");
+                    || currentPage.equals("Tools") || currentPage.equals("Education")
+                    || currentPage.equals("Books & PDF") || currentPage.equals("Admission & Study")
+                    || currentPage.equals("Video & Editing") || currentPage.equals("Photo & Design")
+                    || currentPage.equals("Music & Audio") || currentPage.equals("Social & Communication")
+                    || currentPage.equals("Productivity") || currentPage.equals("Wallpapers & Themes")
+                    || currentPage.equals("Community") || currentPage.equals("Messenger")
+                    || currentPage.equals("VIP Zone");
             } else if (page.equals("Downloads")) {
                 selected = currentPage.equals("Downloads") || currentPage.equals("Files");
             } else if (page.equals("Saved")) {
