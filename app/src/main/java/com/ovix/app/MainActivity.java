@@ -439,9 +439,6 @@ public class MainActivity extends Activity {
         root.setAlpha(0f);
         root.setTranslationY(dp(8));
         setContentView(root);
-        root.animate().alpha(1f).translationY(0f).setDuration(220).start();
-        root.setAlpha(0f);
-        root.setTranslationY(dp(8));
         root.animate().alpha(1f).translationY(0f).setDuration(230).start();
     }
 
