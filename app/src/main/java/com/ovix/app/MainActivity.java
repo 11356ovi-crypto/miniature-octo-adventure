@@ -895,7 +895,7 @@ public class MainActivity extends Activity {
             })
             .addOnFailureListener(e->{
                 if("Stories".equals(currentPage)) feed.addView(text(
-                    "Stories লোড হয়নি। Internet ও Firestore Rules পরীক্ষা করো।",11,MUTED,false));
+                    "Stories এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false));
             });
     }
 
@@ -953,7 +953,7 @@ public class MainActivity extends Activity {
                     LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(12);feed.addView(card,cp);added++;
                 }
                 if(added==0)feed.addView(text("এখনো চালানোর মতো Reels ভিডিও নেই।",11,MUTED,false));
-            }).addOnFailureListener(e->{if("Reels".equals(currentPage))feed.addView(text("Reels লোড হয়নি। Internet/Firestore Rules পরীক্ষা করো।",11,MUTED,false));});
+            }).addOnFailureListener(e->{if("Reels".equals(currentPage))feed.addView(text("Reels এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false));});
     }
 
     private void buildMessenger() {
@@ -1326,7 +1326,7 @@ public class MainActivity extends Activity {
             FirebaseFirestore.getInstance().collection("community_posts").document(postId)
                 .update("likedBy", change)
                 .addOnSuccessListener(x -> showPage("Community"))
-                .addOnFailureListener(e -> Toast.makeText(this, "Like হয়নি: Firestore Rules পরীক্ষা করো", Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(e -> Toast.makeText(this, "Like করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_SHORT).show());
         });
         comment.setOnClickListener(v -> openCommunityComments(postId));
         share.setOnClickListener(v -> {
@@ -1398,7 +1398,7 @@ public class MainActivity extends Activity {
                     list.addView(card, cp);
                 }
             }).addOnFailureListener(error -> list.addView(text(
-                "মন্তব্য লোড হয়নি। Firestore Rules পরীক্ষা করো।", 11, MUTED, false)));
+                "মন্তব্যগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।", 11, MUTED, false)));
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
             .setTitle("POST COMMENTS")
             .setView(root)
@@ -1430,7 +1430,7 @@ public class MainActivity extends Activity {
                 showPage("Community");
             }).addOnFailureListener(error -> {
                 dialog.getButton(-1).setEnabled(true);
-                Toast.makeText(this, "মন্তব্য হয়নি: Firestore Rules পরীক্ষা করো", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "মন্তব্য প্রকাশ করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_LONG).show();
             });
         }));
         dialog.show();
@@ -1746,7 +1746,7 @@ public class MainActivity extends Activity {
                             Toast.LENGTH_SHORT).show();
                     })
                     .addOnFailureListener(e -> Toast.makeText(this,
-                        "Save হয়নি: Firebase Rules পরীক্ষা করতে হবে",
+                        "সংরক্ষণ করা যায়নি। আবার চেষ্টা করো",
                         Toast.LENGTH_LONG).show());
             }).show();
     }
@@ -1986,7 +1986,7 @@ public class MainActivity extends Activity {
             }
             body.addView(r);
         }
-        TextView footer = text("Owner-only • Changes are protected by Firestore Rules", 10, MUTED, false);
+        TextView footer = text("নিরাপদ Owner Management", 10, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         body.addView(footer);
     }
