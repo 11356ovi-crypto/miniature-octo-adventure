@@ -38,6 +38,14 @@
           }
         },
         {
+          "client_id": "1003586587320-et2e4ikeuf5nn60l4asejm2984ob3idr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ovix.app",
+            "certificate_hash": "37d512121e4908b95cdf00764b965c9abb285402"
+          }
+        },
+        {
           "client_id": "1003586587320-g5uucop18o0sf5akio6log41rs64uhq4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
