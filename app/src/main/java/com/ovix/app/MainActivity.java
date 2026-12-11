@@ -423,7 +423,7 @@ public class MainActivity extends Activity {
                 else showPage("Home");
             });
             LinearLayout titleBox = column();
-            TextView pageTitle = page.equals("Messenger") ? "OVI X MESSENGER" : page.equals("Community") ? "OVI X COMMUNITY" : page.equals("Reels") ? "OVI X REELS" : page;
+            String pageTitle = page.equals("Messenger") ? "OVI X MESSENGER" : page.equals("Community") ? "OVI X COMMUNITY" : page.equals("Reels") ? "OVI X REELS" : page;
             TextView title = text(page.equals("Home") ? "OVI X APP" : pageTitle, 19, WHITE, true);
             titleBox.addView(title);
             if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
