@@ -40,6 +40,7 @@ import android.text.TextWatcher;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.security.MessageDigest;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.GoogleAuthProvider;
@@ -1631,8 +1632,8 @@ public class MainActivity extends Activity {
         pad(idCard, 12, 8, 12, 8);
         idCard.setBackground(shape(Color.rgb(26,25,37), Color.rgb(83,55,76), 13));
         LinearLayout idText = column();
-        idText.addView(text("YOUR OVI X USER ID", 9, Color.rgb(255,174,193), true));
-        TextView myId = text(me.getUid(), 10, MUTED, false);
+        idText.addView(text("YOUR OVI X MEMBER ID", 9, Color.rgb(255,174,193), true));
+        TextView myId = text(getOviMemberId(me), 16, WHITE, true);
         myId.setMaxLines(1);
         myId.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         idText.addView(myId);
@@ -1643,8 +1644,8 @@ public class MainActivity extends Activity {
         idCard.addView(copyId, lp(62, 32));
         View.OnClickListener copyAction = v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X User ID", me.getUid()));
-            Toast.makeText(this, "তোমার User ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID", getOviMemberId(me)));
+            Toast.makeText(this, "তোমার Member ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
         };
         copyId.setOnClickListener(copyAction);
         idCard.setOnClickListener(copyAction);
@@ -2508,6 +2509,19 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams pp=lp(-1,-2); pp.bottomMargin=dp(16); body.addView(panel,pp);
     }
 
+    private String getOviMemberId(FirebaseUser user) {
+        if (user == null || user.isAnonymous()) return "";
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(user.getUid().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            long value = 0;
+            for (int i = 0; i < 8; i++) value = (value * 256 + (hash[i] & 0xff)) % 900000000L;
+            return String.valueOf(100000000L + value);
+        } catch (Exception ignored) {
+            long value = Math.abs((long) user.getUid().hashCode()) % 900000000L;
+            return String.valueOf(100000000L + value);
+        }
+    }
+
     private void buildProfile() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         boolean signedIn = user != null && !user.isAnonymous();
@@ -2531,7 +2545,13 @@ public class MainActivity extends Activity {
         } else {
             profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces);
         }
+        profileAvatarView.setElevation(dp(5));
         hero.addView(profileAvatarView,lp(106,106));
+        TextView accountState = text(signedIn ? "●  GOOGLE ACCOUNT CONNECTED" : "●  GUEST MODE",9,
+            signedIn ? Color.rgb(113,220,164) : MUTED,true);
+        accountState.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams stateParams=lp(-1,-2); stateParams.topMargin=dp(8);
+        hero.addView(accountState,stateParams);
 
         String savedDisplayName = localPrefs().getString(localAccountKey("profile_display_name"), "");
         String displayName = !savedDisplayName.trim().isEmpty() ? savedDisplayName :
@@ -2542,8 +2562,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(12);
         hero.addView(profileNameView,np);
 
-        profileIdView = text(signedIn ? "ID: " + user.getUid() : "ID: Not logged in",
-            10,MUTED,false);
+        String memberId = signedIn ? getOviMemberId(user) : "";
+        profileIdView = text(signedIn ? "OVI X MEMBER ID  •  " + memberId : "GUEST ACCOUNT  •  Sign in to get a Member ID",
+            11,Color.rgb(255,190,211),true);
         profileIdView.setGravity(Gravity.CENTER);
         profileIdView.setTextIsSelectable(true);
         LinearLayout.LayoutParams ip=lp(-1,-2); ip.topMargin=dp(5);
@@ -2551,12 +2572,32 @@ public class MainActivity extends Activity {
         if (signedIn) {
             profileIdView.setOnClickListener(v -> {
                 android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                cb.setPrimaryClip(android.content.ClipData.newPlainText("OVI X User ID",user.getUid()));
-                Toast.makeText(this,"User ID কপি হয়েছে",Toast.LENGTH_SHORT).show();
+                cb.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID",memberId));
+                Toast.makeText(this,"Member ID কপি হয়েছে",Toast.LENGTH_SHORT).show();
             });
         }
         LinearLayout.LayoutParams hp=lp(-1,-2); hp.bottomMargin=dp(14);
         body.addView(hero,hp);
+        if (signedIn) {
+            LinearLayout memberCard=column();
+            pad(memberCard,14,12,14,12);
+            memberCard.setBackground(gradient(17,Color.rgb(48,25,43),Color.rgb(22,16,26)));
+            LinearLayout memberTop=row(); memberTop.setGravity(Gravity.CENTER_VERTICAL);
+            TextView memberTitle=text("YOUR OVI X ID",10,Color.rgb(255,184,207),true);
+            memberTop.addView(memberTitle,new LinearLayout.LayoutParams(0,-2,1));
+            TextView copy=text("COPY",9,WHITE,true); copy.setGravity(Gravity.CENTER);
+            copy.setBackground(shape(PURPLE2,0,10)); memberTop.addView(copy,lp(58,29));
+            memberCard.addView(memberTop);
+            TextView number=text(memberId,24,WHITE,true); number.setGravity(Gravity.CENTER);
+            number.setLetterSpacing(0.12f);
+            LinearLayout.LayoutParams numberParams=lp(-1,-2); numberParams.topMargin=dp(7);
+            memberCard.addView(number,numberParams);
+            TextView note=text("এই নম্বরটি তোমার অ্যাকাউন্টের স্থায়ী Member ID",9,MUTED,false); note.setGravity(Gravity.CENTER);
+            memberCard.addView(note);
+            View.OnClickListener copyMember=v->{android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE); cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID",memberId)); Toast.makeText(this,"Member ID কপি হয়েছে",Toast.LENGTH_SHORT).show();};
+            copy.setOnClickListener(copyMember); number.setOnClickListener(copyMember); memberCard.setOnClickListener(copyMember);
+            LinearLayout.LayoutParams memberParams=lp(-1,-2); memberParams.bottomMargin=dp(12); body.addView(memberCard,memberParams);
+        }
         addVipMembershipCard();
         addCoinWallet();
 
@@ -2634,8 +2675,8 @@ public class MainActivity extends Activity {
                     else new android.app.AlertDialog.Builder(this)
                         .setTitle("Google Account")
                         .setMessage("Name: "+(user.getDisplayName()==null?"OVI X User":user.getDisplayName())+
-                            "\\nEmail: "+(user.getEmail()==null?"Not available":user.getEmail())+
-                            "\\nUser ID: "+user.getUid())
+                            "\\nOVI X Member ID: "+getOviMemberId(user)+
+                            "\\nEmail: "+(user.getEmail()==null?"Not available":user.getEmail()))
                         .setPositiveButton("OK",null).show();
                 } else if(index==1) showPage("Saved Items");
                 else if(index==2) showPage("Recent Activity");
@@ -2736,6 +2777,7 @@ public class MainActivity extends Activity {
             FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
         Map<String, Object> publicData = new HashMap<>();
         publicData.put("displayName", displayName.trim());
+        publicData.put("memberId", getOviMemberId(user));
         publicData.put("updatedAt", System.currentTimeMillis());
         // Merge creates the public directory entry on first profile sync and
         // safely updates only the two public fields on later syncs.
@@ -2769,6 +2811,7 @@ public class MainActivity extends Activity {
                         String name = user.getDisplayName() == null ? "OVI X User" : user.getDisplayName();
                         Map<String, Object> publicData = new HashMap<>();
                         publicData.put("displayName", name);
+                        publicData.put("memberId", getOviMemberId(user));
                         publicData.put("updatedAt", System.currentTimeMillis());
                         ref.set(publicData)
                             .addOnSuccessListener(done -> Toast.makeText(this,
