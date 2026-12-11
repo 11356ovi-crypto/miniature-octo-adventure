@@ -2135,18 +2135,7 @@ public class MainActivity extends Activity {
                         .addOnFailureListener(e->adminError(e));
                 }).show();
         } else if (action.equals("View Users")) {
-            FirebaseFirestore.getInstance().collection("users").limit(100).get()
-                .addOnSuccessListener(snapshot->{
-                    StringBuilder out=new StringBuilder();
-                    for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()) {
-                        String name=doc.getString("displayName");
-                        out.append(name==null?"OVI X User":name).append("\n")
-                           .append(doc.getId()).append("\n\n");
-                    }
-                    if(out.length()==0) out.append("এখনো কোনো user profile নেই।");
-                    new android.app.AlertDialog.Builder(this).setTitle("Users ("+snapshot.size()+")")
-                        .setMessage(out.toString()).setPositiveButton("Close",null).show();
-                }).addOnFailureListener(e->adminError(e));
+            showAdminUsers();
         } else if (action.equals("Statistics")) {
             TextView result=text("Statistics লোড হচ্ছে...",13,WHITE,false);
             new android.app.AlertDialog.Builder(this).setTitle("OVI X Statistics")
@@ -2164,6 +2153,56 @@ public class MainActivity extends Activity {
                 }).addOnFailureListener(e->adminError(e));
             }
         }
+    }
+
+    private void showAdminUsers() {
+        FirebaseFirestore.getInstance().collection("users").limit(100).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!currentPage.equals("Admin Panel")) return;
+                java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> users =
+                    new java.util.ArrayList<>(snapshot.getDocuments());
+                LinearLayout panel = column();
+                EditText search = adminField("নাম, ইমেইল বা User ID দিয়ে খুঁজুন", false);
+                panel.addView(search, lp(-1, 52));
+                TextView count = text("মোট সদস্য: " + users.size(), 12, MUTED, true);
+                panel.addView(count);
+                TextView results = text("", 12, WHITE, false);
+                results.setTextIsSelectable(true);
+                ScrollView scroll = new ScrollView(this);
+                scroll.addView(results);
+                panel.addView(scroll, new LinearLayout.LayoutParams(-1, dp(360)));
+                Runnable filter = () -> {
+                    String query = search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+                    StringBuilder out = new StringBuilder();
+                    int shown = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : users) {
+                        String name = doc.getString("displayName");
+                        String email = doc.getString("email");
+                        String uid = doc.getId();
+                        String safeName = name == null || name.trim().isEmpty() ? "OVI X User" : name.trim();
+                        String safeEmail = email == null ? "" : email;
+                        String haystack = (safeName + " " + safeEmail + " " + uid)
+                            .toLowerCase(java.util.Locale.ROOT);
+                        if (!query.isEmpty() && !haystack.contains(query)) continue;
+                        shown++;
+                        out.append(safeName).append("\\n");
+                        if (!safeEmail.isEmpty()) out.append(safeEmail).append("\\n");
+                        out.append("UID: ").append(uid).append("\\n\\n");
+                    }
+                    if (shown == 0) out.append(query.isEmpty()
+                        ? "এখনো কোনো user profile নেই।" : "কোনো সদস্য পাওয়া যায়নি।");
+                    results.setText(out.toString());
+                    count.setText("দেখানো হচ্ছে: " + shown + " / " + users.size());
+                };
+                filter.run();
+                search.addTextChangedListener(new android.text.TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
+                    @Override public void onTextChanged(CharSequence value, int start, int before, int count) { filter.run(); }
+                    @Override public void afterTextChanged(android.text.Editable value) { }
+                });
+                new android.app.AlertDialog.Builder(this).setTitle("Member Directory")
+                    .setView(panel).setPositiveButton("Close", null).show();
+            }).addOnFailureListener(e -> adminError(e));
     }
 
     private void manageCollection(String collection, String heading) {
