@@ -1715,6 +1715,17 @@ public class MainActivity extends Activity {
         profileIdView.setGravity(Gravity.CENTER);
         profileIdView.setTextIsSelectable(true);
         profileIdView.setMaxLines(2);
+        if (user != null) {
+            profileIdView.setOnClickListener(v -> {
+                android.content.ClipboardManager clipboard =
+                    (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("OVI X User ID", user.getUid()));
+                Toast.makeText(this, "OVI X User ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
+            });
+            profileIdView.setBackground(shape(Color.rgb(32,27,40), Color.rgb(105,61,88), 12));
+            profileIdView.setPadding(dp(8), dp(7), dp(8), dp(7));
+            profileIdView.setCompoundDrawablePadding(dp(5));
+        }
         LinearLayout.LayoutParams idViewParams=lp(-1,-2);
         idViewParams.topMargin=dp(8);
         hero.addView(profileIdView,idViewParams);
