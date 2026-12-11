@@ -332,7 +332,7 @@ public class MainActivity extends Activity {
             animatePress(sound);
         });
 
-        String videoUrl = "https://raw.githubusercontent.com/11356ovi-crypto/miniature-octo-adventure/main/app/src/main/assets/ovi_x_home_anime.mp4";
+        String videoUrl = "https://raw.githubusercontent.com/11356ovi-crypto/miniature-octo-adventure/main/app/src/main/assets/OVI_X_Home_Anime.mp4";
         video.setVideoURI(Uri.parse(videoUrl));
         video.setOnPreparedListener(mp -> {
             player[0] = mp;
