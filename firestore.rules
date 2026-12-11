@@ -90,6 +90,33 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Community marketplace: members can submit listings for review.
+    // Only the app owner can publish or modify approved listings.
+    match /marketplace_submissions/{submissionId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'url', 'category', 'uid', 'status', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 2
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 240
+        && request.resource.data.url is string
+        && request.resource.data.url.matches('https://.*')
+        && request.resource.data.category in ['Website', 'Android App', 'Game', 'Digital Service']
+        && request.resource.data.createdAt is int;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+      allow update, delete: if isOwner();
+    }
+
+    match /marketplace/{listingId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isOwner();
+    }
+
     match /admins/{adminId} {
       allow read, write: if false;
     }
