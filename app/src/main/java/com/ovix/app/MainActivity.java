@@ -767,7 +767,7 @@ public class MainActivity extends Activity {
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
                 String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Marketplace", "How to Use", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -860,6 +860,7 @@ public class MainActivity extends Activity {
             case "VIP Zone": buildVipZone(); break;
             case "Marketplace": buildMarketplace(); break;
             case "How to Use": buildGuide(); break;
+            case "Connection Check": buildConnectionCheck(); break;
             case "bKash Payment": buildBkashPayment(); break;
             case "My Account": buildProfile(); break;
             case "Wallet": buildBkashPayment(); break;
@@ -1435,10 +1436,90 @@ public class MainActivity extends Activity {
         addGuideItem("Profile, Saved & History", "নিজের নাম/ছবি দেখো, পছন্দের আইটেম Save করো এবং আগে খোলা আইটেম History-তে দেখো।", "Profile", "MY PROFILE");
         addGuideItem("VIP Zone", "এখন এটি Preview মাত্র। বাস্তব পেমেন্ট বা পেইড VIP সদস্যপদ এখনো চালু নেই।", "VIP Zone", "PREVIEW");
         addGuideItem("Support", "OVI X-এর প্রকাশিত যোগাযোগ ও সহায়তার লিংক দেখো।", "Support", "GET HELP");
+        addGuideItem("Connection Check", "Login, internet ও Firestore-এর অনলাইন অনুমতি পরীক্ষা করো।", "Connection Check", "CHECK STATUS");
         TextView note=text("নোট: কিছু অনলাইন কনটেন্ট, চ্যাট ও Marketplace ফিচার Firebase Rules এবং ইন্টারনেট সংযোগের ওপর নির্ভর করে। কোনো ফিচার কাজ না করলে পরে দেখানো error message অনুসরণ করো।",10,MUTED,false);
         pad(note,12,10,12,10);
         note.setBackground(shape(PANEL,Color.rgb(105,61,88),14));
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(10); body.addView(note,np);
+    }
+
+    private void buildConnectionCheck() {
+        banner("OVI X • CONNECTION CHECK", "অনলাইন ফিচার চালু আছে কি না পরীক্ষা করো", "RETRY",
+            () -> showPage("Connection Check"));
+
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        LinearLayout authCard = column();
+        pad(authCard, 13, 12, 13, 12);
+        authCard.setBackground(shape(PANEL, Color.rgb(105,61,88), 15));
+        authCard.addView(text("ACCOUNT STATUS", 10, Color.rgb(255,174,193), true));
+        authCard.addView(text(user == null ? "Login করা নেই" :
+            (user.isAnonymous() ? "Guest Login সক্রিয়" :
+                "Google / Registered Login সক্রিয়"), 13, WHITE, true));
+        TextView uidHint = text(user == null ? "অনলাইন ডেটা পরীক্ষা করতে Login করো।" :
+            "Account UID: " + user.getUid().substring(0, Math.min(8, user.getUid().length())) + "…",
+            10, MUTED, false);
+        LinearLayout.LayoutParams uip = lp(-1, -2);
+        uip.topMargin = dp(4);
+        authCard.addView(uidHint, uip);
+        body.addView(authCard, lp(-1, -2));
+
+        section("FIRESTORE ACCESS", "RETRY", () -> showPage("Connection Check"));
+        TextView explanation = text(
+            "প্রতিটি পরীক্ষা শুধু ওই বিভাগের ডেটা পড়ার অনুমতি যাচাই করে। এটি Firebase Rules প্রকাশ করা আছে কি না এবং ইন্টারনেট ঠিক আছে কি না বুঝতে সাহায্য করবে।",
+            10, MUTED, false);
+        LinearLayout.LayoutParams ep = lp(-1, -2);
+        ep.bottomMargin = dp(8);
+        body.addView(explanation, ep);
+
+        String[] collections = {"content", "files", "notices", "marketplace", "community_chat"};
+        String[] labels = {"Published Content", "Files & Downloads", "Notices", "Marketplace", "Community Chat"};
+        for (int i = 0; i < collections.length; i++) {
+            LinearLayout card = row();
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            pad(card, 12, 10, 12, 10);
+            card.setBackground(shape(PANEL, Color.rgb(70,48,67), 13));
+            LinearLayout info = column();
+            info.addView(text(labels[i], 12, WHITE, true));
+            TextView status = text("পরীক্ষা করা হচ্ছে…", 10, MUTED, false);
+            LinearLayout.LayoutParams stp = lp(-1, -2);
+            stp.topMargin = dp(3);
+            info.addView(status, stp);
+            card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView mark = text("…", 16, MUTED, true);
+            card.addView(mark, lp(28, 28));
+            LinearLayout.LayoutParams cp = lp(-1, -2);
+            cp.bottomMargin = dp(7);
+            body.addView(card, cp);
+
+            final String collection = collections[i];
+            if (user == null) {
+                status.setText("Login প্রয়োজন");
+                mark.setText("!");
+                mark.setTextColor(Color.rgb(255,190,120));
+            } else {
+                FirebaseFirestore.getInstance().collection(collection).limit(1).get()
+                    .addOnSuccessListener(snapshot -> {
+                        if (!"Connection Check".equals(currentPage) || status.getParent() == null) return;
+                        status.setText("ডেটা পড়ার অনুমতি আছে");
+                        mark.setText("OK");
+                        mark.setTextColor(Color.rgb(115,220,160));
+                    })
+                    .addOnFailureListener(error -> {
+                        if (!"Connection Check".equals(currentPage) || status.getParent() == null) return;
+                        status.setText("পড়া যায়নি • Rules / Internet পরীক্ষা করো");
+                        mark.setText("!");
+                        mark.setTextColor(Color.rgb(255,150,150));
+                    });
+            }
+        }
+        TextView note = text(
+            "মনে রেখো: এই পরীক্ষা শুধু read access যাচাই করে। Messenger-এর private access, Marketplace submission, Owner review এবং payment আলাদাভাবে পরীক্ষা করতে হবে।",
+            10, MUTED, false);
+        pad(note, 12, 10, 12, 10);
+        note.setBackground(shape(PANEL, Color.rgb(105,61,88), 14));
+        LinearLayout.LayoutParams np = lp(-1, -2);
+        np.topMargin = dp(8);
+        body.addView(note, np);
     }
 
     private void addGuideItem(String title, String description, String destination, String action) {
