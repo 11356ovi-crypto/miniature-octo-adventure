@@ -346,8 +346,8 @@ public class MainActivity extends Activity {
             animatePress(sound);
         });
 
-        String videoUrl = "https://raw.githubusercontent.com/11356ovi-crypto/miniature-octo-adventure/main/app/src/main/assets/OVI_X_Home_Anime.mp4";
-        video.setVideoURI(Uri.parse(videoUrl));
+        // Play the supplied anime clip from the APK assets, not from a network URL.
+        // This makes the Home animation available offline and avoids GitHub streaming failures.
         video.setOnPreparedListener(mp -> {
             player[0] = mp;
             mp.setLooping(true);
@@ -381,8 +381,31 @@ public class MainActivity extends Activity {
         });
         video.setOnErrorListener((mp, what, extra) -> {
             video.setVisibility(View.GONE);
+            fallback.setVisibility(View.VISIBLE);
             return true;
         });
+
+        Thread animeLoader = new Thread(() -> {
+            java.io.File localVideo = new java.io.File(getCacheDir(), "OVI_X_Home_Anime.mp4");
+            try {
+                if (!localVideo.exists() || localVideo.length() == 0) {
+                    try (java.io.InputStream in = getAssets().open("OVI_X_Home_Anime.mp4");
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(localVideo)) {
+                        byte[] buffer = new byte[8192];
+                        int count;
+                        while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                        out.flush();
+                    }
+                }
+                runOnUiThread(() -> video.setVideoPath(localVideo.getAbsolutePath()));
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    video.setVisibility(View.GONE);
+                    fallback.setVisibility(View.VISIBLE);
+                });
+            }
+        }, "ovi-x-anime-loader");
+        animeLoader.start();
 
         LinearLayout.LayoutParams p=lp(-1,220);
         p.setMargins(dp(1),dp(1),dp(1),dp(8));
