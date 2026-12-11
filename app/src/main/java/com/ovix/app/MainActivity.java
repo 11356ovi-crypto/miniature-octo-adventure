@@ -1657,6 +1657,23 @@ public class MainActivity extends Activity {
         if (signedIn) {
             banner("Profile Photo","ডিভাইস থেকে নিজের ছবি বেছে নাও","CHOOSE PHOTO",
                 ()->chooseProfilePhoto());
+            if (!localPhoto.isEmpty()) {
+                banner("Reset Profile Photo","Google account-এর ছবি বা ডিফল্ট avatar-এ ফিরে যাও",
+                    "RESET",()->new android.app.AlertDialog.Builder(this)
+                        .setTitle("Profile photo reset?")
+                        .setMessage("তোমার বেছে নেওয়া স্থানীয় ছবিটি সরিয়ে দেওয়া হবে।")
+                        .setNegativeButton("Cancel",null)
+                        .setPositiveButton("Reset",(d,w)->{
+                            try {
+                                getContentResolver().releasePersistableUriPermission(
+                                    Uri.parse(localPhoto), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            } catch (Exception ignored) { }
+                            localPrefs().edit().remove("profile_photo_uri").apply();
+                            Toast.makeText(this,"Profile photo reset হয়েছে",
+                                Toast.LENGTH_SHORT).show();
+                            showPage("Profile");
+                        }).show());
+            }
         }
         if (user != null) {
             TextView signOut = text("SIGN OUT",12,WHITE,true);
