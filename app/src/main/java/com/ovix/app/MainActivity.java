@@ -2010,7 +2010,7 @@ public class MainActivity extends Activity {
             else next.put(item);
         }
         if(!found) next.put(entryJson(e));
-        localPrefs().edit().putString("saved",next.toString()).apply();
+        localPrefs().edit().putString(localAccountKey("saved"),next.toString()).apply();
         return !found;
     }
 
@@ -2033,7 +2033,7 @@ public class MainActivity extends Activity {
             JSONObject item=old.optJSONObject(i);
             if(item!=null && !k.equals(item.optString("key"))) next.put(item);
         }
-        localPrefs().edit().putString("history",next.toString()).apply();
+        localPrefs().edit().putString(localAccountKey("history"),next.toString()).apply();
     }
 
     private void buildSavedItems(boolean history) {
