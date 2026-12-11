@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
             percent.setText("100%");
             try { intro.stopPlayback(); } catch (Exception ignored) { }
             showPage("Home");
-            handler.postDelayed(this::showUpdateNoticeIfNeeded, 650);
+            handler.postDelayed(this::checkForUpdateNotice, 650);
         };
 
         Runnable updateUi = () -> {
@@ -288,11 +288,32 @@ public class MainActivity extends Activity {
         loader.start();
     }
 
-    private void showUpdateNoticeIfNeeded() {
-        int currentVersion = BuildConfig.VERSION_CODE;
-        int seenVersion = localPrefs().getInt("last_seen_app_version", 0);
-        if (seenVersion >= currentVersion || isFinishing()) return;
-        localPrefs().edit().putInt("last_seen_app_version", currentVersion).apply();
+    // Only show an update notice when Firestore publishes a version newer than this APK.
+    // The public version document is readable before Google sign-in; no document means no popup.
+    private void checkForUpdateNotice() {
+        if (isFinishing()) return;
+        FirebaseFirestore.getInstance()
+                .collection("app_config")
+                .document("version")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (isFinishing() || !snapshot.exists()) return;
+                    Object remoteCode = snapshot.get("latestVersionCode");
+                    if (!(remoteCode instanceof Number)) return;
+                    int latestVersion = ((Number) remoteCode).intValue();
+                    if (latestVersion <= BuildConfig.VERSION_CODE) return;
+
+                    String versionName = snapshot.getString("versionName");
+                    String releaseNotes = snapshot.getString("releaseNotes");
+                    showUpdateNotice(versionName, releaseNotes);
+                })
+                .addOnFailureListener(error -> {
+                    // Offline or unavailable config must never create a false update notice.
+                });
+    }
+
+    private void showUpdateNotice(String versionName, String releaseNotes) {
+        if (isFinishing()) return;
 
         LinearLayout card = column();
         pad(card, 22, 20, 22, 18);
@@ -305,15 +326,25 @@ public class MainActivity extends Activity {
         eyebrow.setGravity(Gravity.CENTER);
         card.addView(eyebrow, lp(-1, -2));
 
-        TextView heading = text("আপডেট সেন্টার", 24, WHITE, true);
+        TextView heading = text("নতুন আপডেট এসেছে", 24, WHITE, true);
         heading.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams headingParams = lp(-1, -2);
         headingParams.topMargin = dp(12);
         card.addView(heading, headingParams);
 
-        TextView description = text(
-                "OVI X-এর নতুন ফিচার, সংস্করণ ও আপডেটের খবর জানতে আমাদের অফিসিয়াল Telegram চ্যানেলে যুক্ত থাকো।",
-                13, MUTED, false);
+        String versionLine = (versionName == null || versionName.trim().isEmpty())
+                ? "নতুন সংস্করণ উপলব্ধ"
+                : "নতুন সংস্করণ  •  " + versionName.trim();
+        TextView version = text(versionLine, 11, Color.rgb(139, 232, 211), true);
+        version.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams versionParams = lp(-1, -2);
+        versionParams.topMargin = dp(7);
+        card.addView(version, versionParams);
+
+        String details = (releaseNotes == null || releaseNotes.trim().isEmpty())
+                ? "OVI X-এর নতুন সংস্করণ ও আপডেট পেতে আমাদের অফিসিয়াল Telegram চ্যানেলে যাও।"
+                : releaseNotes.trim();
+        TextView description = text(details, 13, MUTED, false);
         description.setGravity(Gravity.CENTER);
         description.setLineSpacing(dp(4), 1f);
         LinearLayout.LayoutParams descriptionParams = lp(-1, -2);
@@ -344,13 +375,7 @@ public class MainActivity extends Activity {
                 new android.app.AlertDialog.Builder(this).setView(card).create();
         View.OnClickListener openTelegram = v -> {
             dialog.dismiss();
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://t.imem.me/panelapkmods")));
-            } catch (Exception error) {
-                Toast.makeText(this, "Telegram চ্যানেল খোলা যায়নি",
-                        Toast.LENGTH_SHORT).show();
-            }
+            openUrl("https://t.imem.me/panelapkmods");
         };
         channelButton.setOnClickListener(openTelegram);
         updateButton.setOnClickListener(openTelegram);
