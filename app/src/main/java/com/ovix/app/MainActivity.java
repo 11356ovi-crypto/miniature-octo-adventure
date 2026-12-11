@@ -2433,6 +2433,18 @@ public class MainActivity extends Activity {
             addStoreEntry("Spotify","Music streaming","com.spotify.music",false);
             addStoreEntry("Google Maps","Maps and navigation","com.google.android.apps.maps",false);
             addStoreEntry("Gmail","Email by Google","com.google.android.gm",false);
+            addStoreEntry("Google Drive","Cloud storage and file sharing","com.google.android.apps.docs",false);
+            addStoreEntry("Google Meet","Video meetings and calls","com.google.android.apps.meetings",false);
+            addStoreEntry("Google Docs","Documents and writing","com.google.android.apps.docs.editors.docs",false);
+            addStoreEntry("Google Sheets","Spreadsheets and data","com.google.android.apps.docs.editors.sheets",false);
+            addStoreEntry("Google Photos","Photo backup and gallery","com.google.android.apps.photos",false);
+            addStoreEntry("Files by Google","File manager and cleanup","com.google.android.apps.nbu.files",false);
+            addStoreEntry("Zoom Workplace","Video meetings","us.zoom.videomeetings",false);
+            addStoreEntry("Microsoft 365","Office documents and tools","com.microsoft.office.officehubrow",false);
+            addStoreEntry("VLC for Android","Video and audio player","org.videolan.vlc",false);
+            addStoreEntry("Firefox Browser","Web browser","org.mozilla.firefox",false);
+            addStoreEntry("Adobe Acrobat Reader","PDF reader","com.adobe.reader",false);
+            addStoreEntry("Snapseed","Photo editing","com.niksoftware.snapseed",false);
             addWebEntry("Discord","Servers, communities and voice chat","https://discord.com/app","Apps");
             addWebEntry("Netflix","Movies and series","https://www.netflix.com","Apps");
             addWebEntry("CapCut","Video editing tools","https://www.capcut.com","Apps");
@@ -2446,6 +2458,14 @@ public class MainActivity extends Activity {
             addWebEntry("AliExpress","Online marketplace","https://www.aliexpress.com","Apps");
             addWebEntry("Uber","Ride and delivery services","https://www.uber.com","Apps");
             addWebEntry("Grab","Transport and delivery services","https://www.grab.com","Apps");
+            addWebEntry("Google Drive","Cloud files and sharing","https://drive.google.com","Apps");
+            addWebEntry("Google Docs","Write and collaborate on documents","https://docs.google.com","Apps");
+            addWebEntry("Google Sheets","Create and edit spreadsheets","https://sheets.google.com","Apps");
+            addWebEntry("Google Meet","Online video meetings","https://meet.google.com","Apps");
+            addWebEntry("Microsoft 365","Documents, spreadsheets and presentations","https://www.microsoft365.com","Apps");
+            addWebEntry("Adobe Acrobat Online","View and work with PDF documents","https://www.adobe.com/acrobat/online.html","Apps");
+            addWebEntry("Mozilla Firefox","Privacy-focused web browser","https://www.mozilla.org/firefox/","Apps");
+            addWebEntry("Brave Browser","Web browser with privacy controls","https://brave.com","Apps");
         }
         loadFirestoreEntries("content", type, 100);
     }
