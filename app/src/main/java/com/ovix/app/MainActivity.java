@@ -342,18 +342,13 @@ public class MainActivity extends Activity {
             // Fit the complete original video inside the banner. Do not crop
             // the top/bottom or sides when the phone and video aspect ratios differ.
             frame.post(() -> {
-                int fw = frame.getWidth();
-                int fh = frame.getHeight();
-                int vw = mp.getVideoWidth();
-                int vh = mp.getVideoHeight();
-                if (fw > 0 && fh > 0 && vw > 0 && vh > 0) {
-                    float scale = Math.min((float) fw / vw, (float) fh / vh);
-                    int fittedW = Math.max(1, Math.round(vw * scale));
-                    int fittedH = Math.max(1, Math.round(vh * scale));
-                    FrameLayout.LayoutParams fitted = new FrameLayout.LayoutParams(
-                        fittedW, fittedH, Gravity.CENTER);
-                    video.setLayoutParams(fitted);
-                }
+                // Fill the entire rounded hero frame edge-to-edge.
+                // This removes the unused strip at the right side of the banner.
+                FrameLayout.LayoutParams fill = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER);
+                video.setLayoutParams(fill);
                 video.start();
                 fallback.setVisibility(View.GONE);
             });
