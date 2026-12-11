@@ -1548,9 +1548,11 @@ public class MainActivity extends Activity {
     }
 
     private void buildFiles() {
-        addSearch("Search files...");
-        banner("YOUR DIGITAL LIBRARY", "প্রকাশিত ফাইল খুঁজে নাও এবং নিরাপদ HTTPS লিংক থেকে ডাউনলোড করো", "REFRESH",
-                () -> showPage("Files"));
+        addSearch("Search files by name or type...");
+        banner("YOUR DIGITAL LIBRARY",
+            "প্রকাশিত ফাইল খুঁজে নাও • নিরাপদ HTTPS লিংক থেকে ডাউনলোড করো",
+            "REFRESH", () -> showPage("Files"));
+        chips(new String[]{"All", "APK", "PDF", "ZIP", "DOC", "OTHER"});
         section("AVAILABLE FILES", "MY DOWNLOADS", () -> {
             try {
                 startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
@@ -1558,6 +1560,10 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Downloads folder খোলা যায়নি", Toast.LENGTH_SHORT).show();
             }
         });
+        TextView resultCount = text("প্রকাশিত ফাইল খোঁজা হচ্ছে...", 10, MUTED, false);
+        LinearLayout.LayoutParams countParams = lp(-1, 28);
+        countParams.leftMargin = dp(4);
+        body.addView(resultCount, countParams);
         TextView loading = text("ফাইল লোড হচ্ছে...", 12, MUTED, false);
         loading.setGravity(Gravity.CENTER);
         body.addView(loading, lp(-1, 64));
@@ -1569,26 +1575,40 @@ public class MainActivity extends Activity {
                 body.removeView(loading);
                 int shown = 0;
                 for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
-                    String title=doc.getString("title");
-                    String desc=doc.getString("description");
-                    String type=doc.getString("type");
-                    String url=doc.getString("downloadUrl");
-                    if (title == null || title.trim().isEmpty() || url == null || !url.startsWith("https://")) continue;
-                    addCard(new Entry(title, (type == null ? "File" : type) +
-                        (desc == null || desc.isEmpty() ? "" : " • "+desc), "",
-                        "Files", type == null ? "All" : type.toUpperCase(Locale.ROOT),
-                        "↓", url), "DOWNLOAD");
+                    String title = doc.getString("title");
+                    String desc = doc.getString("description");
+                    String type = doc.getString("type");
+                    String url = doc.getString("downloadUrl");
+                    if (title == null || title.trim().isEmpty() || url == null ||
+                            !url.trim().toLowerCase(Locale.ROOT).startsWith("https://")) continue;
+                    String rawType = type == null ? "File" : type.trim();
+                    String upperType = rawType.toUpperCase(Locale.ROOT);
+                    String filterType = "OTHER";
+                    if (upperType.contains("APK") || upperType.contains("ANDROID")) filterType = "APK";
+                    else if (upperType.contains("PDF")) filterType = "PDF";
+                    else if (upperType.contains("ZIP") || upperType.contains("RAR") ||
+                            upperType.contains("ARCHIVE")) filterType = "ZIP";
+                    else if (upperType.contains("DOC") || upperType.contains("WORD")) filterType = "DOC";
+                    String details = rawType + (desc == null || desc.trim().isEmpty()
+                        ? "" : " • " + desc.trim());
+                    addCard(new Entry(title.trim(), details, "", "Files",
+                        filterType, "↓", url.trim()), "DOWNLOAD");
                     shown++;
                 }
+                resultCount.setText(shown + "টি ডাউনলোডযোগ্য ফাইল পাওয়া গেছে");
                 if (shown == 0) {
-                    TextView empty = text("এখনো কোনো ডাউনলোডযোগ্য ফাইল প্রকাশ করা হয়নি।", 13, MUTED, false);
+                    TextView empty = text(
+                        "এখনো কোনো ডাউনলোডযোগ্য ফাইল প্রকাশ করা হয়নি।\nনতুন ফাইল প্রকাশ হলে এখানে দেখা যাবে।",
+                        13, MUTED, false);
                     empty.setGravity(Gravity.CENTER);
-                    body.addView(empty, lp(-1, 84));
+                    pad(empty, 12, 18, 12, 18);
+                    body.addView(empty, lp(-1, 100));
                 }
             })
             .addOnFailureListener(e -> {
                 if (!currentPage.equals("Files") || loading.getParent() == null) return;
-                loading.setText("ফাইল লোড করা যায়নি। Internet সংযোগ পরীক্ষা করে এখানে চাপ দিয়ে আবার চেষ্টা করো।");
+                resultCount.setText("ফাইল তালিকা পাওয়া যায়নি");
+                loading.setText("ইন্টারনেট বা Firestore Rules পরীক্ষা করে আবার চেষ্টা করো।\nএখানে চাপ দিয়ে Reload করো।");
                 loading.setTextColor(PURPLE);
                 loading.setOnClickListener(v -> showPage("Files"));
             });
