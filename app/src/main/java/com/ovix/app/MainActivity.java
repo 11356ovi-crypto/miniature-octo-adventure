@@ -722,7 +722,6 @@ public class MainActivity extends Activity {
         welcomeParams.bottomMargin = dp(0);
         body.addView(welcome, welcomeParams);
         addAnimeHero();
-        loadAnimeMotionVideos();
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Stories", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items", "Support"};
@@ -957,46 +956,6 @@ public class MainActivity extends Activity {
             }).addOnFailureListener(e->{if("Reels".equals(currentPage))feed.addView(text("Reels লোড হয়নি। Internet/Firestore Rules পরীক্ষা করো।",11,MUTED,false));});
     }
 
-    // Plays owner-published licensed Anime videos. No unlicensed clips or demo media.
-    private void loadAnimeMotionVideos() {
-        section("ANIME MOTION", "Refresh", () -> showPage("Home"));
-        LinearLayout feed=column();
-        body.addView(feed,lp(-1,-2));
-        FirebaseFirestore.getInstance().collection("content")
-            .whereEqualTo("category", "Anime").limit(6).get()
-            .addOnSuccessListener(snapshot -> {
-                if (!"Home".equals(currentPage)) return;
-                if (snapshot.isEmpty()) {
-                    feed.addView(text("এখনো কোনো অনুমতিপ্রাপ্ত Anime ভিডিও প্রকাশ করা হয়নি। Owner Admin থেকে Anime category-তে ভিডিও লিংক যোগ করলে এখানে দেখা যাবে।",11,MUTED,false));
-                    return;
-                }
-                int added=0;
-                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
-                    String title=doc.getString("title"), desc=doc.getString("description"), url=doc.getString("url");
-                    if (url==null || !url.startsWith("https://") || !(url.toLowerCase(Locale.ROOT).contains(".mp4") || url.toLowerCase(Locale.ROOT).contains(".m3u8"))) continue;
-                    LinearLayout card=column(); pad(card,9,9,9,9);
-                    card.setBackground(gradient(18,Color.rgb(35,27,42),Color.rgb(17,23,34)));
-                    card.addView(text(title==null?"Anime Motion":title,13,WHITE,true));
-                    VideoView video=new VideoView(this);
-                    video.setBackground(shape(Color.BLACK,Color.rgb(105,70,88),13));
-                    LinearLayout.LayoutParams vp=lp(-1,190); vp.topMargin=dp(7); card.addView(video,vp);
-                    TextView play=text("▶  TAP TO PLAY",10,Color.rgb(255,174,193),true);
-                    card.addView(play,lp(-1,30));
-                    if(desc!=null&&!desc.isEmpty()) card.addView(text(desc,10,MUTED,false));
-                    MediaController controls=new MediaController(this);
-                    controls.setAnchorView(video); video.setMediaController(controls);
-                    video.setVideoURI(Uri.parse(url));
-                    video.setOnPreparedListener(mp->mp.setLooping(true));
-                    video.setOnErrorListener((mp,what,extra)->{play.setText("ভিডিও চালানো যায়নি — লিংক পরীক্ষা করো");return true;});
-                    play.setOnClickListener(v->{if(video.isPlaying()){video.pause();play.setText("▶  RESUME VIDEO");}else{video.start();play.setText("Ⅱ  PAUSE VIDEO");}});
-                    LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(10);feed.addView(card,cp);
-                    added++;
-                }
-                if(added==0) feed.addView(text("এখনো চালানোর মতো HTTPS MP4/HLS ভিডিও লিংক নেই।",11,MUTED,false));
-            })
-            .addOnFailureListener(e->{if("Home".equals(currentPage))feed.addView(text("Anime ভিডিও লোড হয়নি। Internet/Firestore Rules পরীক্ষা করো।",11,MUTED,false));});
-    }
-
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X MESSENGER", "Refresh", () -> showPage("Messenger"));
@@ -1072,7 +1031,7 @@ public class MainActivity extends Activity {
                     card.setOnClickListener(v -> { recipient.setText(peer); message.requestFocus(); Toast.makeText(this,"উপরের ঘরে উত্তর লিখে পাঠাও",Toast.LENGTH_SHORT).show(); });
                 }
             })
-            .addOnFailureListener(e -> { if("Messenger".equals(currentPage)) body.addView(text("Inbox লোড হয়নি। Firestore Rules প্রকাশ হয়েছে কি না পরীক্ষা করো।",11,MUTED,false)); });
+            .addOnFailureListener(e -> { if("Messenger".equals(currentPage)) body.addView(text("Inbox এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false)); });
     }
 
     // OVI X Groups: create/join private text rooms and chat with members.
@@ -1101,7 +1060,7 @@ public class MainActivity extends Activity {
             data.put("name",name); data.put("ownerUid",me.getUid()); data.put("members",members); data.put("createdAt",System.currentTimeMillis());
             FirebaseFirestore.getInstance().collection("group_rooms").add(data)
                 .addOnSuccessListener(ref->{activeGroupId=ref.getId();activeGroupName=name;showPage("Group Chat");})
-                .addOnFailureListener(e->{create.setEnabled(true);Toast.makeText(this,"গ্রুপ তৈরি হয়নি। Firestore Rules প্রকাশ করো।",Toast.LENGTH_LONG).show();});
+                .addOnFailureListener(e->{create.setEnabled(true);Toast.makeText(this,"গ্রুপ তৈরি করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করো।",Toast.LENGTH_LONG).show();});
         });
         EditText invite=new EditText(this); invite.setSingleLine(true); invite.setTextColor(WHITE);
         invite.setHintTextColor(MUTED); invite.setHint("গ্রুপ ID দিয়ে Join করো");
@@ -1119,7 +1078,7 @@ public class MainActivity extends Activity {
                     FirebaseFirestore.getInstance().collection("group_rooms").document(id)
                         .update("members",com.google.firebase.firestore.FieldValue.arrayUnion(me.getUid()))
                         .addOnSuccessListener(done->{activeGroupId=id;String n=doc.getString("name");activeGroupName=n==null?"OVI X Group":n;showPage("Group Chat");})
-                        .addOnFailureListener(e->{join.setEnabled(true);Toast.makeText(this,"Join করা যায়নি। Rules পরীক্ষা করো।",Toast.LENGTH_LONG).show();});
+                        .addOnFailureListener(e->{join.setEnabled(true);Toast.makeText(this,"গ্রুপে যোগ দেওয়া যায়নি। আমন্ত্রণের লিংকটি ঠিক আছে কি না দেখো।",Toast.LENGTH_LONG).show();});
                 }).addOnFailureListener(e->{join.setEnabled(true);Toast.makeText(this,"Group খোলা যায়নি",Toast.LENGTH_SHORT).show();});
         });
         LinearLayout.LayoutParams pp=lp(-1,-2); pp.bottomMargin=dp(14); body.addView(panel,pp);
@@ -1140,7 +1099,7 @@ public class MainActivity extends Activity {
                     LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);body.addView(card,cp);
                     card.setOnClickListener(v->{activeGroupId=id;activeGroupName=name==null?"OVI X Group":name;showPage("Group Chat");});
                 }
-            }).addOnFailureListener(e->{if("Groups".equals(currentPage))body.addView(text("গ্রুপ লোড হয়নি। Firestore Rules প্রকাশ হয়েছে কি না দেখো।",11,MUTED,false));});
+            }).addOnFailureListener(e->{if("Groups".equals(currentPage))body.addView(text("গ্রুপগুলো এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false));});
     }
 
     private void buildGroupChat() {
@@ -1179,7 +1138,7 @@ public class MainActivity extends Activity {
                     TextView bodyText=text(msg==null?"":msg,12,WHITE,false);LinearLayout.LayoutParams bp=lp(-1,-2);bp.topMargin=dp(4);card.addView(bodyText,bp);
                     LinearLayout.LayoutParams cardp=lp(-1,-2);cardp.bottomMargin=dp(6);body.addView(card,cardp);
                 }
-            }).addOnFailureListener(e->{if("Group Chat".equals(currentPage))body.addView(text("মেসেজ লোড হয়নি। গ্রুপের সদস্য কি না এবং Rules পরীক্ষা করো।",11,MUTED,false));});
+            }).addOnFailureListener(e->{if("Group Chat".equals(currentPage))body.addView(text("মেসেজগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।",11,MUTED,false));});
     }
 
     // OVI X Community: real Firestore text posts, likes and comments.
@@ -1231,7 +1190,7 @@ public class MainActivity extends Activity {
                 })
                 .addOnFailureListener(e -> {
                     publish.setEnabled(true);
-                    Toast.makeText(this, "পোস্ট হয়নি: Firestore Rules বা Internet পরীক্ষা করো", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "পোস্ট প্রকাশ করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_LONG).show();
                 });
         });
         LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(14); body.addView(composer, cp);
@@ -1263,7 +1222,7 @@ public class MainActivity extends Activity {
             })
             .addOnFailureListener(e -> {
                 if ("Community".equals(currentPage))
-                    body.addView(text("পোস্ট লোড হয়নি। Firestore Rules বা Internet পরীক্ষা করো।", 11, MUTED, false));
+                    body.addView(text("পোস্টগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।", 11, MUTED, false));
             });
     }
 
@@ -1314,7 +1273,7 @@ public class MainActivity extends Activity {
                             follow.setEnabled(true);
                         }).addOnFailureListener(err -> {
                             follow.setEnabled(true);
-                            Toast.makeText(this, "Follow হয়নি: Firestore Rules প্রকাশ হয়েছে কি না দেখো", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, "Follow করা যায়নি। আবার চেষ্টা করো", Toast.LENGTH_LONG).show();
                         });
                     }
                 }).addOnFailureListener(err -> {
@@ -2430,8 +2389,8 @@ public class MainActivity extends Activity {
             String[] urls = {
                 "https://wa.me/8801400499859",
                 "https://t.me/ovi_vai99",
-                "https://t.me/panelapkmods",
-                "https://www.tiktok.com/"
+                "https://t.imem.me/panelapkmods",
+                "https://www.tiktok.com/@your_ovi10?_r=1&_t=ZS-9C6hPrRNjwz"
             };
             final String url = urls[i];
             c.setOnClickListener(v -> openUrl(url));
