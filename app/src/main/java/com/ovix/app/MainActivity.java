@@ -2473,6 +2473,11 @@ public class MainActivity extends Activity {
                     if (task.isSuccessful()) {
                         Toast.makeText(this, "Google Login Successful!",
                             Toast.LENGTH_SHORT).show();
+                        FirebaseUser signedIn = FirebaseAuth.getInstance().getCurrentUser();
+                        if (signedIn != null && !signedIn.isAnonymous()) {
+                            syncPublicProfile(signedIn, signedIn.getDisplayName() == null
+                                ? "OVI X User" : signedIn.getDisplayName());
+                        }
                         showPage("Home");
                     } else {
                         String error = task.getException() == null
