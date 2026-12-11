@@ -68,16 +68,29 @@ jobs:
               print("WARNING: Firebase OAuth configuration is incomplete. APK build will continue, but Google Sign-In may not work until Firebase OAuth clients and SHA fingerprints are configured.")
           PY
 
-      - name: Restore stable Android debug signing key
+      - name: Restore persistent Android debug signing key cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ovix-android-debug-signing-v1
+
+      - name: Restore or create stable Android debug signing key
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
+          mkdir -p "$HOME/.android"
           if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-            mkdir -p "$HOME/.android"
             echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
-            echo "Stable debug signing key restored."
+            echo "Stable debug signing key restored from repository secret."
+          elif [ -f "$HOME/.android/debug.keystore" ]; then
+            echo "Stable debug signing key restored from Actions cache."
           else
-            echo "::warning::DEBUG_KEYSTORE_BASE64 is not configured. This build uses a temporary runner key; Google Sign-In Error 10 may continue."
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Created persistent debug signing key; Actions cache will preserve it."
           fi
 
       - name: Build Debug APK
