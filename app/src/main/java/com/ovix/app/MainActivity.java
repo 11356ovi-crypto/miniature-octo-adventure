@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private TextView profileNameView, profileIdView;
     private GoogleSignInClient googleSignInClient;
     private String currentPage = "Home";
+    private final ArrayList<String> pageHistory = new ArrayList<>();
     private com.google.firebase.firestore.ListenerRegistration directMessagesListener;
     private com.google.firebase.firestore.ListenerRegistration communityChatListener;
     private String activeFilter = "All";
@@ -101,8 +102,89 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        showPage("Home");
+        showStartupSplash();
     }
+
+    // Brief silent intro using the same supplied anime clip as the Home banner.
+    // The existing Home Anime Music player is intentionally left unchanged.
+    private void showStartupSplash() {
+        FrameLayout splash = new FrameLayout(this);
+        splash.setBackgroundColor(BG);
+        VideoView intro = new VideoView(this);
+        intro.setBackgroundColor(BG);
+        splash.addView(intro, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setGravity(Gravity.CENTER);
+        TextView title = text("OVI X", 30, WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        TextView subtitle = text("OFFICIAL  •  YOUR DIGITAL WORLD", 10, Color.rgb(255,190,211), true);
+        subtitle.setGravity(Gravity.CENTER);
+        ProgressBar progress = new ProgressBar(this);
+        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(PURPLE));
+        brand.addView(title, lp(-1, -2));
+        LinearLayout.LayoutParams sub = lp(-1, -2); sub.topMargin = dp(5);
+        brand.addView(subtitle, sub);
+        LinearLayout.LayoutParams pr = lp(dp(34), dp(34)); pr.topMargin = dp(22);
+        brand.addView(progress, pr);
+        splash.addView(brand, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
+        setContentView(splash);
+        final boolean[] completed = {false};
+        Runnable finish = () -> {
+            if (completed[0] || isFinishing()) return;
+            completed[0] = true;
+            showPage("Home");
+            new android.os.Handler(getMainLooper()).postDelayed(this::showUpdateNoticeIfNeeded, 650);
+        };
+        new android.os.Handler(getMainLooper()).postDelayed(finish, 2200);
+        intro.setOnPreparedListener(mp -> {
+            mp.setLooping(false); mp.setVolume(0f, 0f); intro.start();
+            new android.os.Handler(getMainLooper()).postDelayed(finish, 1050);
+        });
+        intro.setOnErrorListener((mp, what, extra) -> {
+            new android.os.Handler(getMainLooper()).postDelayed(finish, 700); return true;
+        });
+        Thread loader = new Thread(() -> {
+            java.io.File clip = new java.io.File(getCacheDir(), "OVI_X_Home_Anime.mp4");
+            try {
+                if (!clip.exists() || clip.length() == 0) {
+                    try (InputStream in = getAssets().open("OVI_X_Home_Anime.mp4");
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(clip)) {
+                        byte[] buffer = new byte[16384]; int count;
+                        while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                        out.flush();
+                    }
+                }
+                runOnUiThread(() -> { if (!completed[0] && !isFinishing()) intro.setVideoPath(clip.getAbsolutePath()); });
+            } catch (Exception error) { runOnUiThread(finish); }
+        }, "ovi-x-startup-anime");
+        loader.start();
+    }
+
+    private void showUpdateNoticeIfNeeded() {
+        int currentVersion = BuildConfig.VERSION_CODE;
+        int seenVersion = localPrefs().getInt("last_seen_app_version", 0);
+        if (seenVersion >= currentVersion || isFinishing()) return;
+        localPrefs().edit().putInt("last_seen_app_version", currentVersion).apply();
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("OVI X আপডেট")
+            .setMessage("OVI X-এর নতুন সংস্করণ প্রস্তুত। আপডেট ডাউনলোড করতে GitHub-এর অফিসিয়াল Build পেজে যাও।")
+            .setNegativeButton("পরে", null)
+            .setPositiveButton("UPDATE", (dialog, which) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/11356ovi-crypto/miniature-octo-adventure/actions/workflows/android.yml"))); }
+                catch (Exception error) { Toast.makeText(this, "GitHub পেজ খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+            }).show();
+    }
+
+    private void navigateBack() {
+        if (!pageHistory.isEmpty()) {
+            String previous = pageHistory.remove(pageHistory.size() - 1);
+            showPage(previous, false);
+        } else if (!"Home".equals(currentPage)) { showPage("Home", false); }
+        else { super.onBackPressed(); }
+    }
+
+    @Override public void onBackPressed() { navigateBack(); }
 
     private int dp(float v) {
         return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
@@ -741,7 +823,13 @@ public class MainActivity extends Activity {
                 && BuildConfig.OWNER_UID.equals(user.getUid());
     }
 
-    private void showPage(String page) {
+    private void showPage(String page) { showPage(page, true); }
+
+    private void showPage(String page, boolean rememberCurrent) {
+        if (rememberCurrent && currentPage != null && !currentPage.equals(page)) {
+            pageHistory.add(currentPage);
+            if (pageHistory.size() > 24) pageHistory.remove(0);
+        }
         if (directMessagesListener != null) { directMessagesListener.remove(); directMessagesListener = null; }
         if (communityChatListener != null) { communityChatListener.remove(); communityChatListener = null; }
         if ("Admin Panel".equals(page) && !isOwnerAccount()) {
@@ -771,7 +859,7 @@ public class MainActivity extends Activity {
             header.addView(back, lp(42, 44));
             back.setOnClickListener(v -> {
                 if (!page.equals("Home")) {
-                    showPage("Home");
+                    navigateBack();
                     return;
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
@@ -1030,21 +1118,23 @@ public class MainActivity extends Activity {
 
         int id = imageId(e.icon);
         if (e.appIcon != null || (e.imageUrl != null && !e.imageUrl.isEmpty()) || id != 0) {
+            FrameLayout iconBox = new FrameLayout(this);
+            iconBox.setBackground(shape(PANEL2, Color.rgb(91,48,72), 14));
+            iconBox.setClipToOutline(true);
             ImageView icon = new ImageView(this);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            icon.setPadding(dp(4), dp(4), dp(4), dp(4));
-            icon.setBackground(shape(PANEL2, PURPLE, 12));
-            icon.setClipToOutline(true);
+            icon.setAdjustViewBounds(true);
             if (e.appIcon != null) icon.setImageDrawable(e.appIcon);
             else if (id != 0) icon.setImageResource(id);
             if (e.appIcon == null && e.imageUrl != null && !e.imageUrl.isEmpty())
                 loadCardImage(icon, e.imageUrl);
-            card.addView(icon, lp(49, 49));
+            iconBox.addView(icon, new FrameLayout.LayoutParams(dp(35), dp(35), Gravity.CENTER));
+            card.addView(iconBox, lp(52, 52));
         } else {
             TextView icon = text(e.action, 23, WHITE, true);
             icon.setGravity(Gravity.CENTER);
-            icon.setBackground(shape(PANEL2, PURPLE, 12));
-            card.addView(icon, lp(49, 49));
+            icon.setBackground(shape(PANEL2, Color.rgb(91,48,72), 14));
+            card.addView(icon, lp(52, 52));
         }
 
         LinearLayout mid = column();
