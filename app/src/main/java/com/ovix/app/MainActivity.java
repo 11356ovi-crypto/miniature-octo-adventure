@@ -1354,7 +1354,12 @@ public class MainActivity extends Activity {
                             .setNegativeButton("না", null)
                             .setPositiveButton("মুছো", (dialog, which) ->
                                 FirebaseFirestore.getInstance().collection("community_chat")
-                                    .document(doc.getId()).delete())
+                                    .document(doc.getId()).delete()
+                                    .addOnSuccessListener(done ->
+                                        Toast.makeText(this, "মেসেজ মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show())
+                                    .addOnFailureListener(err ->
+                                        Toast.makeText(this, "মেসেজ মুছতে পারিনি। Permission বা Internet পরীক্ষা করো।",
+                                            Toast.LENGTH_LONG).show()))
                             .show());
                     }
                     bubble.addView(header);
