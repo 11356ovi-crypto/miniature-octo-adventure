@@ -1754,16 +1754,23 @@ public class MainActivity extends Activity {
                     String link=url.getText().toString().trim();
                     String image=imageUrl.getText().toString().trim();
                     String selectedCategory=category.getText().toString().trim();
-                    if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://")) ||
-                        (!image.isEmpty() && !image.startsWith("https://")) ||
-                        (selectedCategory.equalsIgnoreCase("Anime") && !animeLinkOk)) {
-                        Toast.makeText(this, "Title/HTTPS link ঠিক করো। Anime হলে direct MP4 বা HLS link দিতে হবে।", Toast.LENGTH_LONG).show();
+                    boolean validCategory = selectedCategory.equalsIgnoreCase("Games")
+                        || selectedCategory.equalsIgnoreCase("Apps")
+                        || selectedCategory.equalsIgnoreCase("Education");
+                    if (t.isEmpty() || !validCategory
+                        || (!link.isEmpty() && !link.startsWith("https://"))
+                        || (!image.isEmpty() && !image.startsWith("https://"))) {
+                        Toast.makeText(this, "Title, সঠিক Category (Games / Apps / Education) এবং HTTPS link ঠিক করো.",
+                            Toast.LENGTH_LONG).show();
                         return;
                     }
+                    if (selectedCategory.equalsIgnoreCase("Games")) selectedCategory = "Games";
+                    else if (selectedCategory.equalsIgnoreCase("Apps")) selectedCategory = "Apps";
+                    else selectedCategory = "Education";
                     Map<String,Object> data=new HashMap<>();
                     data.put("title",t);
                     data.put("description",description.getText().toString().trim());
-                    data.put("category",category.getText().toString().trim());
+                    data.put("category",selectedCategory);
                     data.put("url",link);
                     data.put("imageUrl",image);
                     data.put("createdAt",System.currentTimeMillis());
