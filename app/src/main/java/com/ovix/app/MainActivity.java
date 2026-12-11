@@ -763,8 +763,9 @@ public class MainActivity extends Activity {
                 "https://play.google.com/store/apps/details?id=")) {
             packageName = e.targetUrl.substring(e.targetUrl.indexOf("id=") + 3);
         }
-        boolean installed = !packageName.isEmpty() && isAppInstalled(packageName);
-        String status = packageName.isEmpty()
+        final String targetPackage = packageName;
+        boolean installed = !targetPackage.isEmpty() && isAppInstalled(targetPackage);
+        String status = targetPackage.isEmpty()
             ? "Official website / store page"
             : (installed ? "ইনস্টল করা আছে • Open করা যাবে"
                          : "ইনস্টল করা নেই • Google Play থেকে Install করো");
@@ -787,7 +788,7 @@ public class MainActivity extends Activity {
         stateParams.topMargin = dp(12);
         details.addView(state, stateParams);
         if (!packageName.isEmpty()) {
-            TextView packageLabel = text("PACKAGE  •  " + packageName, 9, MUTED, false);
+            TextView packageLabel = text("PACKAGE  •  " + targetPackage, 9, MUTED, false);
             packageLabel.setTextIsSelectable(true);
             LinearLayout.LayoutParams packageParams = lp(-1, -2);
             packageParams.topMargin = dp(5);
@@ -806,7 +807,7 @@ public class MainActivity extends Activity {
             .setPositiveButton(installed ? "OPEN APP" : "INSTALL", (d, w) -> {
                 if (installed) {
                     try {
-                        Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+                        Intent launch = getPackageManager().getLaunchIntentForPackage(targetPackage);
                         if (launch != null) startActivity(launch);
                         else openUrl(e.targetUrl);
                     } catch (Exception ex) {
