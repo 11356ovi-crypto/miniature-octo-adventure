@@ -1260,6 +1260,24 @@ public class MainActivity extends Activity {
                 });
             });
         }
+        if (viewer != null && (viewer.getUid().equals(ownerUid) || isOwnerAccount())) {
+            TextView removePost = text("DELETE", 9, MUTED, true);
+            removePost.setPadding(dp(8), 0, dp(4), 0);
+            authorRow.addView(removePost);
+            removePost.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                .setTitle("পোস্ট মুছবে?")
+                .setMessage("এই পোস্ট ও এর মন্তব্য মুছে ফেলা হবে না; শুধু পোস্টটি সরানো হবে।")
+                .setNegativeButton("না", null)
+                .setPositiveButton("মুছো", (d, w) ->
+                    FirebaseFirestore.getInstance().collection("community_posts").document(postId).delete()
+                        .addOnSuccessListener(done -> {
+                            Toast.makeText(this, "পোস্ট মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show();
+                            showPage("Community");
+                        })
+                        .addOnFailureListener(error -> Toast.makeText(this,
+                            "পোস্ট মুছতে পারিনি", Toast.LENGTH_SHORT).show()))
+                .show());
+        }
         card.addView(authorRow);
         TextView content = text(message, 13, WHITE, false);
         content.setGravity(Gravity.TOP);
