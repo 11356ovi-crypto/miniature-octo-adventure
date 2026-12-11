@@ -767,7 +767,7 @@ public class MainActivity extends Activity {
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
                 String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                    "Files", "Education", "Online", "Marketplace", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -828,6 +828,7 @@ public class MainActivity extends Activity {
             case "Productivity": buildOnline("Productivity"); break;
             case "Wallpapers & Themes": buildOnline("Wallpapers"); break;
             case "VIP Zone": buildVipZone(); break;
+            case "Marketplace": buildMarketplace(); break;
             case "bKash Payment": buildBkashPayment(); break;
             case "My Account": buildProfile(); break;
             case "Wallet": buildBkashPayment(); break;
@@ -2051,6 +2052,123 @@ public class MainActivity extends Activity {
         loadFirestoreEntries("content", "Education", 100);
     }
 
+    private void buildMarketplace() {
+        addSearch("Search apps, websites and digital products...");
+        banner("OVI X MARKETPLACE", "অন্যদের প্রকাশিত ওয়েবসাইট, অ্যাপ ও ডিজিটাল সার্ভিস খুঁজে নাও",
+            "REFRESH", () -> showPage("Marketplace"));
+        TextView safety = text("অফিসিয়াল ওয়েবসাইট ব্যবহার করো। অচেনা লিংকে টাকা, পাসওয়ার্ড বা OTP দিও না।", 10, MUTED, false);
+        pad(safety, 12, 10, 12, 10);
+        safety.setBackground(shape(PANEL, Color.rgb(105,61,88), 14));
+        body.addView(safety, lp(-1,-2));
+        section("POPULAR OFFICIAL SERVICES", "EXPLORE", null);
+        addWebEntry("Google Play", "অফিসিয়াল Android অ্যাপ ও গেম", "https://play.google.com/store", "Online");
+        addWebEntry("Steam", "PC গেম ও গেমিং কমিউনিটি", "https://store.steampowered.com", "Online");
+        addWebEntry("Epic Games Store", "গেম ও গেমিং অফার", "https://store.epicgames.com", "Online");
+        addWebEntry("Canva", "ডিজাইন ও ক্রিয়েটিভ টুল", "https://www.canva.com", "Online");
+        addWebEntry("CapCut", "ভিডিও এডিটিং টুল", "https://www.capcut.com", "Online");
+        addWebEntry("Discord", "গেমিং সার্ভার ও কমিউনিটি", "https://discord.com", "Online");
+        addWebEntry("GitHub", "সফটওয়্যার ও ওপেন-সোর্স প্রজেক্ট", "https://github.com", "Online");
+        section("COMMUNITY LISTINGS", "REFRESH", () -> showPage("Marketplace"));
+        TextView loading = text("প্রকাশিত লিস্টিং লোড হচ্ছে...", 11, MUTED, false);
+        body.addView(loading, lp(-1, 42));
+        FirebaseFirestore.getInstance().collection("marketplace")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(100).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!"Marketplace".equals(currentPage) || loading.getParent() == null) return;
+                body.removeView(loading);
+                int count = 0;
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String title = doc.getString("title"), desc = doc.getString("description");
+                    String url = doc.getString("url"), category = doc.getString("category");
+                    if (title == null || url == null || !url.startsWith("https://")) continue;
+                    addCard(new Entry(title, desc == null ? "Community listing" : desc,
+                        "", "Online", "All", "›", url), category == null ? "OPEN" : category);
+                    count++;
+                }
+                if (count == 0) body.addView(text("এখনো কমিউনিটির কোনো অনুমোদিত লিস্টিং নেই।", 11, MUTED, false));
+            }).addOnFailureListener(error -> {
+                if ("Marketplace".equals(currentPage) && loading.getParent() != null)
+                    loading.setText("লিস্টিং লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করো।");
+            });
+        section("ADD YOUR WEBSITE OR APP", "SUBMIT", null);
+        LinearLayout submit = column();
+        pad(submit, 13, 12, 13, 12);
+        submit.setBackground(gradient(18, Color.rgb(43,25,42), Color.rgb(17,15,24)));
+        submit.addView(text("নিজের বৈধ ওয়েবসাইট বা অ্যাপের লিংক প্রস্তাব করো", 13, WHITE, true));
+        EditText title = adminField("Website / App name", false);
+        EditText description = adminField("কী কাজে লাগে? (ছোট বর্ণনা)", true);
+        EditText url = adminField("Official HTTPS website link", false);
+        Spinner category = new Spinner(this);
+        String[] categories = {"Website", "Android App", "Game", "Digital Service"};
+        category.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, categories));
+        LinearLayout.LayoutParams fieldParams = lp(-1, 48); fieldParams.topMargin = dp(7);
+        submit.addView(title, fieldParams);
+        submit.addView(description, lp(-1, 76));
+        submit.addView(url, lp(-1, 48));
+        submit.addView(category, lp(-1, 48));
+        TextView send = text("SUBMIT FOR REVIEW  ›", 12, WHITE, true);
+        send.setGravity(Gravity.CENTER); send.setBackground(gradient(18, PURPLE, PURPLE2));
+        LinearLayout.LayoutParams sendParams = lp(-1, 44); sendParams.topMargin = dp(8);
+        submit.addView(send, sendParams);
+        send.setOnClickListener(v -> {
+            FirebaseUser member = FirebaseAuth.getInstance().getCurrentUser();
+            if (member == null || member.isAnonymous()) { showPage("Login"); return; }
+            String t = title.getText().toString().trim(), d = description.getText().toString().trim();
+            String link = url.getText().toString().trim();
+            if (t.length() < 2 || t.length() > 60 || d.length() > 240 ||
+                !link.startsWith("https://") || link.contains(" ")) {
+                Toast.makeText(this, "নাম, ছোট বর্ণনা ও সঠিক HTTPS লিংক দাও", Toast.LENGTH_LONG).show(); return;
+            }
+            send.setEnabled(false);
+            Map<String,Object> data = new HashMap<>();
+            data.put("title", t); data.put("description", d); data.put("url", link);
+            data.put("category", categories[category.getSelectedItemPosition()]);
+            data.put("uid", member.getUid()); data.put("status", "pending");
+            data.put("createdAt", System.currentTimeMillis());
+            FirebaseFirestore.getInstance().collection("marketplace_submissions").add(data)
+                .addOnSuccessListener(ref -> {
+                    send.setEnabled(true); title.setText(""); description.setText(""); url.setText("");
+                    Toast.makeText(this, "প্রস্তাব জমা হয়েছে। যাচাইয়ের পর প্রকাশ হবে।", Toast.LENGTH_LONG).show();
+                }).addOnFailureListener(error -> {
+                    send.setEnabled(true);
+                    Toast.makeText(this, "জমা হয়নি। Login ও Firestore Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show();
+                });
+        });
+        body.addView(submit, lp(-1,-2));
+    }
+
+    private void reviewMarketplaceSubmissions() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        db.collection("marketplace_submissions").whereEqualTo("status", "pending").limit(50).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!isOwnerAccount()) return;
+                if (snapshot.isEmpty()) {
+                    new android.app.AlertDialog.Builder(this).setMessage("এখন কোনো pending submission নেই।").setPositiveButton("ঠিক আছে", null).show();
+                    return;
+                }
+                ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs = new ArrayList<>(snapshot.getDocuments());
+                String[] labels = new String[docs.size()];
+                for (int i=0;i<docs.size();i++) { String n=docs.get(i).getString("title"); labels[i]=n==null?"Untitled":n; }
+                new android.app.AlertDialog.Builder(this).setTitle("Review community listings").setItems(labels, (dialog, which) -> {
+                    com.google.firebase.firestore.DocumentSnapshot doc=docs.get(which);
+                    String title=doc.getString("title"), description=doc.getString("description"), url=doc.getString("url"), category=doc.getString("category");
+                    new android.app.AlertDialog.Builder(this).setTitle(title==null?"Submission":title)
+                        .setMessage((description==null?"":description)+"\n"+(url==null?"":url))
+                        .setNegativeButton("Reject",(d,w)->doc.getReference().delete())
+                        .setNeutralButton("Close",null)
+                        .setPositiveButton("Approve",(d,w)->{
+                            if(url==null || !url.startsWith("https://")) { Toast.makeText(this,"শুধু HTTPS লিংক অনুমোদন করা যাবে",Toast.LENGTH_SHORT).show(); return; }
+                            Map<String,Object> listing=new HashMap<>();
+                            listing.put("title",title==null?"Untitled":title);
+                            listing.put("description",description==null?"":description);
+                            listing.put("url",url); listing.put("category",category==null?"Website":category);
+                            listing.put("createdAt",System.currentTimeMillis());
+                            db.collection("marketplace").add(listing).addOnSuccessListener(ref->doc.getReference().delete());
+                        }).show();
+                }).show();
+            }).addOnFailureListener(error -> adminError(error));
+    }
+
     private void buildOnline() {
         buildOnline("All");
     }
@@ -2691,6 +2809,7 @@ public class MainActivity extends Activity {
                 () -> showPage("Admin Panel"));
         String[][] actions = {
             {"＋", "Add Content"}, {"▤", "Manage Content"},
+            {"◇", "Review Marketplace"},
             {"📁", "Add File"}, {"▣", "Manage Files"},
             {"♙", "View Users"}, {"✉", "Send Notice"},
             {"▧", "Manage Notices"}, {"▥", "Statistics"}
@@ -2736,7 +2855,9 @@ public class MainActivity extends Activity {
     }
 
     private void openAdminAction(String action) {
-        if (action.equals("Manage Content")) {
+        if (action.equals("Review Marketplace")) {
+            reviewMarketplaceSubmissions();
+        } else if (action.equals("Manage Content")) {
             manageCollection("content", "Manage Content");
         } else if (action.equals("Manage Files")) {
             manageCollection("files", "Manage Files");
@@ -3209,9 +3330,9 @@ public class MainActivity extends Activity {
             Color.rgb(17, 20, 31)));
         bottom.setElevation(dp(10));
         pad(bottom, 3, 5, 3, 5);
-        String[] pages = {"Home", "Explore", "Downloads", "Saved", "Profile"};
-        String[] labels = {"Home", "Explore", "Files", "Saved", "Profile"};
-        String[] iconKeys = {"home", "explore", "download", "saved", "profile"};
+        String[] pages = {"Home", "Explore", "Marketplace", "Downloads", "Saved", "Profile"};
+        String[] labels = {"Home", "Explore", "Market", "Files", "Saved", "Profile"};
+        String[] iconKeys = {"home", "explore", "apps", "download", "saved", "profile"};
         for (int i=0; i<pages.length; i++) {
             final String page = pages[i];
             boolean selected;
@@ -3226,7 +3347,7 @@ public class MainActivity extends Activity {
                     || currentPage.equals("Music & Audio") || currentPage.equals("Social & Communication")
                     || currentPage.equals("Productivity") || currentPage.equals("Wallpapers & Themes")
                     || currentPage.equals("Community") || currentPage.equals("Messenger")
-                    || currentPage.equals("VIP Zone");
+                    || currentPage.equals("VIP Zone") || currentPage.equals("Marketplace");
             } else if (page.equals("Downloads")) {
                 selected = currentPage.equals("Downloads") || currentPage.equals("Files");
             } else if (page.equals("Saved")) {
