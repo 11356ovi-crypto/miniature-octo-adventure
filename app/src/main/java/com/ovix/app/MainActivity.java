@@ -2411,6 +2411,15 @@ public class MainActivity extends Activity {
             addStoreEntry("Free Fire","Battle royale game","com.dts.freefireth",true);
             addStoreEntry("PUBG MOBILE","Battle royale game","com.tencent.ig",true);
             addStoreEntry("Mobile Legends","MOBA game","com.mobile.legends",true);
+            addStoreEntry("Call of Duty: Mobile","Official mobile shooter","com.activision.callofduty.shooter",true);
+            addStoreEntry("Clash of Clans","Strategy and village-building game","com.supercell.clashofclans",true);
+            addStoreEntry("Clash Royale","Real-time strategy game","com.supercell.clashroyale",true);
+            addStoreEntry("Brawl Stars","Multiplayer action game","com.supercell.brawlstars",true);
+            addStoreEntry("eFootball","Football game by KONAMI","com.konami.pesam",true);
+            addWebEntry("Free Fire Official Website","Game news, updates and official information","https://ff.garena.com/en/","Games");
+            addWebEntry("Free Fire Help Center","Official account and game support","https://ffsupport.garena.com/","Games");
+            addWebEntry("PUBG MOBILE Official","Official game news and support","https://www.pubgmobile.com/","Games");
+            addWebEntry("Mobile Legends Official","Official game news and information","https://www.mobilelegends.com/","Games");
             addWebEntry("Steam","PC games and community","https://store.steampowered.com","Games");
             addWebEntry("Epic Games Store","PC games and game launcher","https://store.epicgames.com","Games");
         } else {
