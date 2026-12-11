@@ -1233,7 +1233,7 @@ public class MainActivity extends Activity {
         quickAccess.setGravity(Gravity.CENTER_VERTICAL);
         String[] quickNames = {"MESSAGES", "COMMUNITY", "STUDY", "MARKET", "GUIDE"};
         String[] quickPages = {"Messenger", "Community", "Education", "Marketplace", "How to Use"};
-        String[] quickIcons = {"chat", "chat", "education", "apps", "help"};
+        String[] quickIcons = {"chat", "chat", "education", "apps", "info"};
         for (int qi = 0; qi < quickNames.length; qi++) {
             final String destination = quickPages[qi];
             LinearLayout quickItem = column();
@@ -3423,7 +3423,8 @@ public class MainActivity extends Activity {
                     || currentPage.equals("Music & Audio") || currentPage.equals("Social & Communication")
                     || currentPage.equals("Productivity") || currentPage.equals("Wallpapers & Themes")
                     || currentPage.equals("Community") || currentPage.equals("Messenger")
-                    || currentPage.equals("VIP Zone") || currentPage.equals("Marketplace");
+                    || currentPage.equals("VIP Zone") || currentPage.equals("Marketplace")
+                    || currentPage.equals("How to Use");
             } else if (page.equals("Downloads")) {
                 selected = currentPage.equals("Downloads") || currentPage.equals("Files");
             } else if (page.equals("Saved")) {
