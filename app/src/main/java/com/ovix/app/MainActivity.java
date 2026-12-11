@@ -409,9 +409,13 @@ public class MainActivity extends Activity {
     // Open real third-party services through their official public websites.
     // OVI X does not imitate or claim ownership of those external services.
     private void addWebEntry(String name, String description, String url, String category) {
+        addWebEntry(name, description, url, category, "All");
+    }
+
+    private void addWebEntry(String name, String description, String url, String category, String filter) {
         String host = Uri.parse(url).getHost();
         String iconUrl = host == null ? "" : "https://www.google.com/s2/favicons?domain=" + host + "&sz=128";
-        addCard(new Entry(name, description, "", category, "All", "›", url, iconUrl), "OPEN");
+        addCard(new Entry(name, description, "", category, filter, "›", url, iconUrl), "OPEN");
     }
 
     private TextView text(String s, int size, int color, boolean bold) {
@@ -1509,12 +1513,13 @@ public class MainActivity extends Activity {
         addSearch("Search study...");
         banner("EDUCATION", "বিশ্বস্ত শিক্ষামূলক ওয়েবসাইট ও প্রকাশিত স্টাডি রিসোর্স",
                 "REFRESH", () -> showPage("Education"));
+        chips(new String[]{"All", "School", "Research", "Books"});
         section("STUDY RESOURCES", "", null);
-        addWebEntry("Khan Academy", "বিনামূল্যে বিষয়ভিত্তিক শেখার রিসোর্স", "https://www.khanacademy.org", "Education");
-        addWebEntry("BBC Bitesize", "স্কুলের বিষয় ও রিভিশন", "https://www.bbc.co.uk/bitesize", "Education");
-        addWebEntry("Google Scholar", "গবেষণাপত্র ও একাডেমিক লেখা খুঁজুন", "https://scholar.google.com", "Education");
-        addWebEntry("Wikipedia", "বিষয়ভিত্তিক তথ্য ও রেফারেন্স", "https://www.wikipedia.org", "Education");
-        addWebEntry("OpenStax", "বিনামূল্যে অনলাইন পাঠ্যবই", "https://openstax.org", "Education");
+        addWebEntry("Khan Academy", "বিনামূল্যে বিষয়ভিত্তিক শেখার রিসোর্স", "https://www.khanacademy.org", "Education", "School");
+        addWebEntry("BBC Bitesize", "স্কুলের বিষয় ও রিভিশন", "https://www.bbc.co.uk/bitesize", "Education", "School");
+        addWebEntry("Google Scholar", "গবেষণাপত্র ও একাডেমিক লেখা খুঁজুন", "https://scholar.google.com", "Education", "Research");
+        addWebEntry("Wikipedia", "বিষয়ভিত্তিক তথ্য ও রেফারেন্স", "https://www.wikipedia.org", "Education", "Research");
+        addWebEntry("OpenStax", "বিনামূল্যে অনলাইন পাঠ্যবই", "https://openstax.org", "Education", "Books");
         section("OVI X PUBLISHED RESOURCES", "", null);
         loadFirestoreEntries("content", "Education", 100);
     }
@@ -1522,33 +1527,34 @@ public class MainActivity extends Activity {
     private void buildOnline() {
         addSearch("Search online tools...");
         banner("OVI X WEB HUB", "আসল সার্ভিসের অফিসিয়াল ওয়েবসাইট সরাসরি খোলো", "GOOGLE SEARCH", () -> openUrl("https://www.google.com"));
+        chips(new String[]{"All", "Social", "Create", "More"});
         section("VIDEO & SOCIAL", "", null);
-        addWebEntry("YouTube", "ভিডিও দেখা ও creator content", "https://www.youtube.com", "Online");
-        addWebEntry("TikTok", "Short videos and creators", "https://www.tiktok.com", "Online");
-        addWebEntry("Instagram", "Photos, Reels and messages", "https://www.instagram.com", "Online");
-        addWebEntry("Discord", "Communities, servers and voice", "https://discord.com/app", "Online");
-        addWebEntry("Telegram", "Chats, groups and channels", "https://web.telegram.org", "Online");
+        addWebEntry("YouTube", "ভিডিও দেখা ও creator content", "https://www.youtube.com", "Online", "Social");
+        addWebEntry("TikTok", "Short videos and creators", "https://www.tiktok.com", "Online", "Social");
+        addWebEntry("Instagram", "Photos, Reels and messages", "https://www.instagram.com", "Online", "Social");
+        addWebEntry("Discord", "Communities, servers and voice", "https://discord.com/app", "Online", "Social");
+        addWebEntry("Telegram", "Chats, groups and channels", "https://web.telegram.org", "Online", "Social");
         section("CREATE & LEARN", "", null);
-        addWebEntry("CapCut", "Video editing", "https://www.capcut.com", "Online");
-        addWebEntry("Canva", "Graphics, posters and designs", "https://www.canva.com", "Online");
-        addWebEntry("Microsoft Copilot", "AI assistant and writing", "https://copilot.microsoft.com", "Online");
-        addWebEntry("Notion", "Notes and workspace", "https://www.notion.so", "Online");
-        addWebEntry("Trello", "Tasks and project boards", "https://trello.com", "Online");
-        addWebEntry("Duolingo", "Language learning", "https://www.duolingo.com", "Online");
+        addWebEntry("CapCut", "Video editing", "https://www.capcut.com", "Online", "Create");
+        addWebEntry("Canva", "Graphics, posters and designs", "https://www.canva.com", "Online", "Create");
+        addWebEntry("Microsoft Copilot", "AI assistant and writing", "https://copilot.microsoft.com", "Online", "Create");
+        addWebEntry("Notion", "Notes and workspace", "https://www.notion.so", "Online", "Create");
+        addWebEntry("Trello", "Tasks and project boards", "https://trello.com", "Online", "Create");
+        addWebEntry("Duolingo", "Language learning", "https://www.duolingo.com", "Online", "Create");
         section("MUSIC, GAMES & SHOPPING", "", null);
-        addWebEntry("Spotify", "Music and podcasts", "https://open.spotify.com", "Online");
-        addWebEntry("Netflix", "Movies and series", "https://www.netflix.com", "Online");
-        addWebEntry("Steam", "PC games and community", "https://store.steampowered.com", "Online");
-        addWebEntry("Epic Games", "PC games store", "https://store.epicgames.com", "Online");
-        addWebEntry("Amazon", "Online shopping", "https://www.amazon.com", "Online");
-        addWebEntry("AliExpress", "Online marketplace", "https://www.aliexpress.com", "Online");
-        addWebEntry("Uber", "Ride and delivery services", "https://www.uber.com", "Online");
-        addWebEntry("Grab", "Transport and delivery services", "https://www.grab.com", "Online");
+        addWebEntry("Spotify", "Music and podcasts", "https://open.spotify.com", "Online", "More");
+        addWebEntry("Netflix", "Movies and series", "https://www.netflix.com", "Online", "More");
+        addWebEntry("Steam", "PC games and community", "https://store.steampowered.com", "Online", "More");
+        addWebEntry("Epic Games", "PC games store", "https://store.epicgames.com", "Online", "More");
+        addWebEntry("Amazon", "Online shopping", "https://www.amazon.com", "Online", "More");
+        addWebEntry("AliExpress", "Online marketplace", "https://www.aliexpress.com", "Online", "More");
+        addWebEntry("Uber", "Ride and delivery services", "https://www.uber.com", "Online", "More");
+        addWebEntry("Grab", "Transport and delivery services", "https://www.grab.com", "Online", "More");
         section("GOOGLE TOOLS", "", null);
-        addWebEntry("Google Search", "Search the web", "https://www.google.com", "Online");
-        addWebEntry("Google Translate", "Translate languages", "https://translate.google.com", "Online");
-        addWebEntry("Google Drive", "Cloud files and documents", "https://drive.google.com", "Online");
-        addWebEntry("Google Maps", "Maps and directions", "https://maps.google.com", "Online");
+        addWebEntry("Google Search", "Search the web", "https://www.google.com", "Online", "More");
+        addWebEntry("Google Translate", "Translate languages", "https://translate.google.com", "Online", "More");
+        addWebEntry("Google Drive", "Cloud files and documents", "https://drive.google.com", "Online", "More");
+        addWebEntry("Google Maps", "Maps and directions", "https://maps.google.com", "Online", "More");
     }
 
 
