@@ -1597,13 +1597,38 @@ public class MainActivity extends Activity {
     }
 
     private void buildVip() {
-        banner("OVI X VIP", "VIP membership is not active yet. No payment is collected in this version.",
-                "LEARN MORE", () -> new android.app.AlertDialog.Builder(this)
-                    .setTitle("OVI X VIP")
-                    .setMessage("VIP সুবিধা চালু হলে এখানে যাচাই করা তথ্য ও নিয়ম দেখানো হবে। বর্তমানে কোনো পেমেন্ট বা সদস্যতা চালু নেই।")
-                    .setPositiveButton("OK", null).show());
-        section("Membership status", "", null);
-        body.addView(text("Not available yet", 13, MUTED, false));
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        banner("OVI X MEMBERSHIP", "তোমার অ্যাকাউন্টের বর্তমান সদস্যপদ এখানে দেখা যাবে।",
+            user == null || user.isAnonymous() ? "LOGIN" : "REFRESH",
+            () -> showPage(user == null || user.isAnonymous() ? "Login" : "VIP Zone"));
+        if (user == null || user.isAnonymous()) {
+            body.addView(text("সদস্যপদের তথ্য দেখতে Google Account দিয়ে Login করো।",
+                12, MUTED, false));
+            return;
+        }
+        LinearLayout card = column();
+        pad(card, 15, 15, 15, 15);
+        card.setBackground(gradient(19, Color.rgb(40,30,47), Color.rgb(17,21,33)));
+        card.addView(text("ACCOUNT MEMBERSHIP", 10, Color.rgb(255,174,193), true));
+        TextView tier = text("তথ্য লোড হচ্ছে...", 20, WHITE, true);
+        LinearLayout.LayoutParams tp = lp(-1, 46);
+        tp.topMargin = dp(5);
+        card.addView(tier, tp);
+        card.addView(text("Account: " + (user.getDisplayName() == null
+            ? "OVI X Member" : user.getDisplayName()), 11, MUTED, false));
+        body.addView(card, lp(-1, -2));
+        FirebaseFirestore.getInstance().collection("users").document(user.getUid()).get()
+            .addOnSuccessListener(doc -> {
+                if (!"VIP Zone".equals(currentPage)) return;
+                String membership = doc.getString("membershipTier");
+                if (membership == null || membership.trim().isEmpty()) membership = "FREE MEMBER";
+                tier.setText(membership.toUpperCase(Locale.ROOT));
+            })
+            .addOnFailureListener(error -> {
+                if ("VIP Zone".equals(currentPage)) tier.setText("MEMBERSHIP STATUS UNAVAILABLE");
+            });
+        body.addView(text("সদস্যপদের সুবিধা বা VIP অ্যাক্সেস সক্রিয় হলে এই স্ট্যাটাস অ্যাকাউন্টের তথ্য থেকে আপডেট হবে। এখানে কোনো ভুয়া পেমেন্ট বা সদস্যপদ দেখানো হয় না।",
+            11, MUTED, false));
     }
 
     private void buildProfile() {
