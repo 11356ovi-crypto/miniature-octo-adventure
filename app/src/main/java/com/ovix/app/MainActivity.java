@@ -980,7 +980,15 @@ public class MainActivity extends Activity {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER_VERTICAL);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        if (bold) {
+            // Editorial display lettering inspired by the uploaded Anime video's titles.
+            t.setTypeface(Typeface.create("serif", Typeface.BOLD));
+            t.setLetterSpacing(0.012f);
+            t.setShadowLayer(dp(2), 0f, dp(1), Color.argb(105, 224, 196, 139));
+        } else {
+            // Keep paragraph and helper text clean and easy to read.
+            t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        }
         return t;
     }
 
