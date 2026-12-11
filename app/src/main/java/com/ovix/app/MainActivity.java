@@ -1193,12 +1193,46 @@ public class MainActivity extends Activity {
             String owner = doc.getString("ownerUid");
             boolean isOwner = me.getUid().equals(owner);
             ArrayList<String> actions = new ArrayList<>();
-            if (isOwner) actions.add("গ্রুপের নাম পরিবর্তন");
-            else actions.add("এই গ্রুপ থেকে Leave");
+            if (isOwner) {
+                actions.add("গ্রুপের নাম পরিবর্তন");
+                actions.add("সদস্যদের তালিকা / Remove Member");
+            } else actions.add("এই গ্রুপ থেকে Leave");
             new android.app.AlertDialog.Builder(this)
                 .setTitle("Group Management")
                 .setItems(actions.toArray(new String[0]), (dialog, which) -> {
-                    if (isOwner) {
+                    if (isOwner && which == 1) {
+                        Object rawMembers = doc.get("members");
+                        ArrayList<String> members = new ArrayList<>();
+                        if (rawMembers instanceof List) {
+                            for (Object item : (List<?>) rawMembers)
+                                if (item instanceof String && !me.getUid().equals(item))
+                                    members.add((String) item);
+                        }
+                        if (members.isEmpty()) {
+                            Toast.makeText(this, "অন্য কোনো সদস্য নেই", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        new android.app.AlertDialog.Builder(this)
+                            .setTitle("যে সদস্যকে Remove করবে")
+                            .setItems(members.toArray(new String[0]), (d, index) -> {
+                                String memberUid = members.get(index);
+                                new android.app.AlertDialog.Builder(this)
+                                    .setTitle("সদস্য Remove করবে?")
+                                    .setMessage("এই সদস্য আর গ্রুপের মেসেজ দেখতে বা পাঠাতে পারবে না।")
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton("Remove", (confirm, w) ->
+                                        ref.update("members",
+                                            com.google.firebase.firestore.FieldValue.arrayRemove(memberUid))
+                                            .addOnSuccessListener(done -> {
+                                                Toast.makeText(this, "সদস্য Remove হয়েছে", Toast.LENGTH_SHORT).show();
+                                                showPage("Group Chat");
+                                            })
+                                            .addOnFailureListener(error -> Toast.makeText(this,
+                                                "সদস্য Remove করা যায়নি। Firestore Rules পরীক্ষা করো।",
+                                                Toast.LENGTH_LONG).show()))
+                                    .show();
+                            }).setNegativeButton("বন্ধ", null).show();
+                    } else if (isOwner) {
                         EditText name = new EditText(this);
                         name.setSingleLine(true);
                         name.setText(doc.getString("name") == null ? activeGroupName : doc.getString("name"));
