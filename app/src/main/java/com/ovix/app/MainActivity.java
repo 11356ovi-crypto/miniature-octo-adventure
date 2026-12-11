@@ -231,8 +231,8 @@ public class MainActivity extends Activity {
 
     private void addAnimeHero() {
         AnimeHeroView hero=new AnimeHeroView();
-        LinearLayout.LayoutParams p=lp(-1,190);
-        p.setMargins(dp(1),dp(2),dp(1),dp(13));
+        LinearLayout.LayoutParams p=lp(-1,174);
+        p.setMargins(dp(1),dp(1),dp(1),dp(8));
         body.addView(hero,p);
         hero.setOnClickListener(v->{animatePress(hero);showPage("Games");});
     }
@@ -319,6 +319,14 @@ public class MainActivity extends Activity {
         addCard(new Entry(name,description,"",game?"Games":"Apps","All","›",url,iconUrl),"OPEN");
     }
 
+    // Open real third-party services through their official public websites.
+    // OVI X does not imitate or claim ownership of those external services.
+    private void addWebEntry(String name, String description, String url, String category) {
+        String host = Uri.parse(url).getHost();
+        String iconUrl = host == null ? "" : "https://www.google.com/s2/favicons?domain=" + host + "&sz=128";
+        addCard(new Entry(name, description, "", category, "All", "›", url, iconUrl), "OPEN");
+    }
+
     private TextView text(String s, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
@@ -403,14 +411,14 @@ public class MainActivity extends Activity {
                 action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : "Home"));
             }
             LinearLayout.LayoutParams headerParams = lp(-1, 58);
-            headerParams.setMargins(dp(10), dp(7), dp(10), dp(7));
+            headerParams.setMargins(dp(10), dp(11), dp(10), dp(5));
             root.addView(header, headerParams);
         }
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
         body = column();
-        pad(body, 12, 4, 12, 16);
+        pad(body, 12, 2, 12, 16);
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -498,8 +506,8 @@ public class MainActivity extends Activity {
         e.setBackground(shape(Color.rgb(232, 218, 225), PURPLE, 24));
         e.setHintTextColor(Color.rgb(64, 37, 51));
         e.setTextColor(Color.rgb(31, 24, 38));
-        LinearLayout.LayoutParams p = lp(-1, 44);
-        p.bottomMargin = dp(10);
+        LinearLayout.LayoutParams p = lp(-1, 42);
+        p.bottomMargin = dp(7);
         body.addView(e, p);
         searchBox = e;
         e.addTextChangedListener(new TextWatcher() {
@@ -690,8 +698,9 @@ public class MainActivity extends Activity {
         TextView welcome = text("WELCOME, " + greetingName.toUpperCase(Locale.ROOT),
             10, Color.rgb(255, 174, 193), true);
         welcome.setLetterSpacing(0.08f);
-        LinearLayout.LayoutParams welcomeParams = lp(-1, 28);
+        LinearLayout.LayoutParams welcomeParams = lp(-1, 24);
         welcomeParams.leftMargin = dp(4);
+        welcomeParams.bottomMargin = dp(0);
         body.addView(welcome, welcomeParams);
         addAnimeHero();
         loadAnimeMotionVideos();
@@ -705,7 +714,7 @@ public class MainActivity extends Activity {
                 final String page = names[j];
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER);
-                pad(tile, 4, 10, 4, 10);
+                pad(tile, 4, 8, 4, 8);
                 tile.setBackground(gradient(17, Color.rgb(58, 34, 51),
                     Color.rgb(20, 24, 36)));
                 tile.setElevation(dp(4));
@@ -715,8 +724,8 @@ public class MainActivity extends Activity {
                 TextView label = text(page.equals("VIP Zone") ? "VIP" : page, 11, WHITE, true);
                 label.setGravity(Gravity.CENTER);
                 tile.addView(label);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(77), 1);
-                p.setMargins(dp(3), dp(3), dp(3), dp(3));
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(73), 1);
+                p.setMargins(dp(3), dp(2), dp(3), dp(2));
                 r.addView(tile, p);
                 tile.setOnClickListener(v -> {
                     animatePress(tile);
@@ -1359,6 +1368,8 @@ public class MainActivity extends Activity {
             addStoreEntry("Free Fire","Battle royale game","com.dts.freefireth",true);
             addStoreEntry("PUBG MOBILE","Battle royale game","com.tencent.ig",true);
             addStoreEntry("Mobile Legends","MOBA game","com.mobile.legends",true);
+            addWebEntry("Steam","PC games and community","https://store.steampowered.com","Games");
+            addWebEntry("Epic Games Store","PC games and game launcher","https://store.epicgames.com","Games");
         } else {
             addStoreEntry("WhatsApp Messenger","Messaging and calls","com.whatsapp",false);
             addStoreEntry("Instagram","Photos, reels and messages","com.instagram.android",false);
@@ -1370,6 +1381,19 @@ public class MainActivity extends Activity {
             addStoreEntry("Spotify","Music streaming","com.spotify.music",false);
             addStoreEntry("Google Maps","Maps and navigation","com.google.android.apps.maps",false);
             addStoreEntry("Gmail","Email by Google","com.google.android.gm",false);
+            addWebEntry("Discord","Servers, communities and voice chat","https://discord.com/app","Apps");
+            addWebEntry("Netflix","Movies and series","https://www.netflix.com","Apps");
+            addWebEntry("CapCut","Video editing tools","https://www.capcut.com","Apps");
+            addWebEntry("Canva","Design and templates","https://www.canva.com","Apps");
+            addWebEntry("Zedge","Wallpapers and ringtones","https://www.zedge.net","Apps");
+            addWebEntry("Microsoft Copilot","AI assistant","https://copilot.microsoft.com","Apps");
+            addWebEntry("Notion","Notes and workspace","https://www.notion.so","Apps");
+            addWebEntry("Trello","Boards and task planning","https://trello.com","Apps");
+            addWebEntry("Duolingo","Language learning","https://www.duolingo.com","Apps");
+            addWebEntry("Amazon","Online shopping","https://www.amazon.com","Apps");
+            addWebEntry("AliExpress","Online marketplace","https://www.aliexpress.com","Apps");
+            addWebEntry("Uber","Ride and delivery services","https://www.uber.com","Apps");
+            addWebEntry("Grab","Transport and delivery services","https://www.grab.com","Apps");
         }
         loadFirestoreEntries("content", type, 100);
     }
@@ -1413,14 +1437,35 @@ public class MainActivity extends Activity {
     }
 
     private void buildOnline() {
-        addSearch("Search online tools...");
-        addCard(new Entry("Browser", "Fast Browsing", "", "Online", "All", "◎"), "›");
-        addCard(new Entry("YouTube", "Watch Videos", "", "Online", "All", "▶"), "›");
-        addCard(new Entry("Google", "Search & More", "", "Online", "All", "G"), "›");
-        addCard(new Entry("Translate", "Language Tool", "", "Online", "All", "文"), "›");
-        addCard(new Entry("Converter", "File Converter", "", "Online", "All", "◉"), "›");
-        addCard(new Entry("Tools", "Useful Tools", "", "Online", "All", "⚒"), "›");
-        banner("Online Tools • All in One", "Useful websites in one place", "OPEN TOOLS", null);
+        addSearch("Search online tools and services...");
+        banner("OVI X WEB HUB", "আসল সার্ভিসের অফিসিয়াল ওয়েবসাইট সরাসরি খোলো", "GOOGLE SEARCH", () -> openUrl("https://www.google.com"));
+        section("VIDEO & SOCIAL", "", null);
+        addWebEntry("YouTube", "ভিডিও দেখা ও creator content", "https://www.youtube.com", "Online");
+        addWebEntry("TikTok", "Short videos and creators", "https://www.tiktok.com", "Online");
+        addWebEntry("Instagram", "Photos, Reels and messages", "https://www.instagram.com", "Online");
+        addWebEntry("Discord", "Communities, servers and voice", "https://discord.com/app", "Online");
+        addWebEntry("Telegram", "Chats, groups and channels", "https://web.telegram.org", "Online");
+        section("CREATE & LEARN", "", null);
+        addWebEntry("CapCut", "Video editing", "https://www.capcut.com", "Online");
+        addWebEntry("Canva", "Graphics, posters and designs", "https://www.canva.com", "Online");
+        addWebEntry("Microsoft Copilot", "AI assistant and writing", "https://copilot.microsoft.com", "Online");
+        addWebEntry("Notion", "Notes and workspace", "https://www.notion.so", "Online");
+        addWebEntry("Trello", "Tasks and project boards", "https://trello.com", "Online");
+        addWebEntry("Duolingo", "Language learning", "https://www.duolingo.com", "Online");
+        section("MUSIC, GAMES & SHOPPING", "", null);
+        addWebEntry("Spotify", "Music and podcasts", "https://open.spotify.com", "Online");
+        addWebEntry("Netflix", "Movies and series", "https://www.netflix.com", "Online");
+        addWebEntry("Steam", "PC games and community", "https://store.steampowered.com", "Online");
+        addWebEntry("Epic Games", "PC games store", "https://store.epicgames.com", "Online");
+        addWebEntry("Amazon", "Online shopping", "https://www.amazon.com", "Online");
+        addWebEntry("AliExpress", "Online marketplace", "https://www.aliexpress.com", "Online");
+        addWebEntry("Uber", "Ride and delivery services", "https://www.uber.com", "Online");
+        addWebEntry("Grab", "Transport and delivery services", "https://www.grab.com", "Online");
+        section("GOOGLE TOOLS", "", null);
+        addWebEntry("Google Search", "Search the web", "https://www.google.com", "Online");
+        addWebEntry("Google Translate", "Translate languages", "https://translate.google.com", "Online");
+        addWebEntry("Google Drive", "Cloud files and documents", "https://drive.google.com", "Online");
+        addWebEntry("Google Maps", "Maps and directions", "https://maps.google.com", "Online");
     }
 
     private void buildVip() {
