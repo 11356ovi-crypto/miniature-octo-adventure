@@ -808,6 +808,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Game Shop": buildGameShop(); break;
             case "Support": buildSupport(); break;
             
             case "Community": buildCommunity(); break;
@@ -1211,6 +1212,21 @@ public class MainActivity extends Activity {
 
         addAnimeHero();
 
+        LinearLayout gameShopEntry = column();
+        pad(gameShopEntry, 16, 14, 16, 14);
+        gameShopEntry.setBackground(gradient(20, Color.rgb(105,42,72), Color.rgb(34,18,31)));
+        gameShopEntry.setElevation(dp(5));
+        gameShopEntry.addView(text("OVI X GAME SHOP", 19, WHITE, true));
+        gameShopEntry.addView(text("Games TopUp • Fast, Safe & Reliable", 12, MUTED, false));
+        TextView openShop = text("OPEN GAME SHOP  ›", 12, WHITE, true);
+        openShop.setGravity(Gravity.CENTER);
+        openShop.setBackground(shape(PURPLE2, 0, 18));
+        LinearLayout.LayoutParams osp=lp(-1,44); osp.topMargin=dp(10);
+        gameShopEntry.addView(openShop,osp);
+        openShop.setOnClickListener(v -> showPage("Game Shop"));
+        LinearLayout.LayoutParams gesp=lp(-1,-2); gesp.topMargin=dp(12); gesp.bottomMargin=dp(8);
+        body.addView(gameShopEntry,gesp);
+
         LinearLayout exploreHead = row();
         exploreHead.setGravity(Gravity.CENTER_VERTICAL);
         TextView exploreTitle = text("EXPLORE", 21, WHITE, true);
@@ -1284,6 +1300,87 @@ public class MainActivity extends Activity {
     }
 
     // Dedicated support page keeps external contact links away from the Home feed.
+
+    // Scrollable Game Shop catalogue. No payment is accepted until an authorised
+    // supplier and server-side verified payment gateway are configured.
+    private void buildGameShop() {
+        banner("Games TopUp", "Fast, Safe & Reliable Game Top-Up • Instant Delivery",
+            "SUPPORT", () -> showPage("Support"));
+        TextView notice=text("ক্যাটালগের প্যাকেজ ও দাম এখানে দেখা যাবে। অনুমোদিত supplier এবং নিরাপদ payment verification যুক্ত না হওয়া পর্যন্ত কোনো টাকা নেওয়া বা টপ-আপ সম্পন্ন হবে না।",11,Color.rgb(255,190,205),false);
+        notice.setPadding(dp(12),dp(11),dp(12),dp(11));
+        notice.setBackground(shape(Color.rgb(43,22,34),PURPLE,14));
+        body.addView(notice);
+        space(12);
+        section("POPULAR NOW","",null);
+        String[][] cats={
+            {"Premium User","Weekly / Monthly","P"},
+            {"E FOOTBALL EVENT","Coin Offers","E"},
+            {"Mystery Box Offer","Random rewards • limited stock","M"},
+            {"TikTok Real Like Followers","Service information","T"},
+            {"200 Like প্রতিদিন // FF Account","Free Fire likes","L"},
+            {"UID TOPUP BD","BD Server Diamonds","FF"},
+            {"Weekly / Monthly","Membership packages","W"},
+            {"Weekly Lite (BD Server)","BD Weekly Lite","WL"},
+            {"Level Up Pass (BD)","Level rewards","UP"},
+            {"UID Topup Indonesia Server","Indonesia Server","ID"},
+            {"Unipin Voucher (BD)","BD Vouchers","UV"},
+            {"Tiktok Coin Sell","TikTok Coins","TC"},
+            {"E-Football PES","Coin & event packages","PES"}
+        };
+        for(String[] c:cats){
+            LinearLayout card=row(); card.setGravity(Gravity.CENTER_VERTICAL);
+            pad(card,16,15,16,15);
+            card.setBackground(gradient(22,Color.rgb(61,27,48),Color.rgb(24,15,27)));
+            card.setElevation(dp(3));
+            TextView icon=text(c[2],20,Color.rgb(255,135,180),true);
+            icon.setGravity(Gravity.CENTER); icon.setBackground(shape(Color.rgb(48,24,40),PURPLE,16));
+            card.addView(icon,lp(58,58));
+            LinearLayout info=column(); info.setPadding(dp(13),0,dp(5),0);
+            info.addView(text(c[0],15,WHITE,true));
+            info.addView(text(c[1],11,MUTED,false));
+            card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            card.addView(text("›",27,Color.rgb(255,105,165),true));
+            LinearLayout.LayoutParams cp=lp(-1,-2); cp.topMargin=dp(11); body.addView(card,cp);
+            card.setOnClickListener(v->showGameShopPackages(c[0]));
+        }
+        space(14);
+        section("ORDER INFORMATION","",null);
+        body.addView(text("Player ID দেওয়ার আগে সার্ভার ও নাম যাচাই করবে। কখনো কোনো গেম বা সোশ্যাল অ্যাকাউন্টের password, OTP বা PIN দেবে না।",11,MUTED,false));
+    }
+
+    private String[] gameShopPackages(String c) {
+        switch(c) {
+        case "Premium User": return new String[]{"Weekly offer — ৳155","Monthly offer — ৳755","Weekly Lite — ৳39"};
+        case "E FOOTBALL EVENT": return new String[]{"500 Coin — ৳400","1500 Coin — ৳1320","4500 Coin — ৳3550"};
+        case "Mystery Box Offer": return new String[]{"Mini Mystery Box — ৳20","Lucky Mystery Box — ৳45","Silver Mystery Box — ৳99","Gold Mystery Box — ৳199","Diamond Mystery Box — ৳499"};
+        case "TikTok Real Like Followers": return new String[]{"এই সার্ভিসের নির্ভরযোগ্যতা বা প্ল্যাটফর্ম নীতিমালা নিশ্চিত নয়; তাই অ্যাপ থেকে কেনা আপাতত বন্ধ।"};
+        case "200 Like প্রতিদিন // FF Account": return new String[]{"100 Like — ৳6","200 Likes Instant — ৳10","400 Like / 2 days — ৳20","600 Like / 3 days — ৳30","1000 Like / 5 days — ৳40","1400 Like / 7 days — ৳55","2000 Like / 10 days — ৳80","3000 Like / 15 days — ৳120","4000 Like / 20 days — ৳160","6000 Like / 30 days — ৳280","12000 Like / 60 days — ৳480"};
+        case "UID TOPUP BD": return new String[]{"Weekly — ৳156","Monthly — ৳770","25 Diamond — ৳21","50 Diamond — ৳36","100 Diamond — ৳72","115 Diamond — ৳77","240 Diamond — ৳153","355 Diamond — ৳230","505 Diamond — ৳327","610 Diamond — ৳385","850 Diamond — ৳540","1000 Diamond — ৳660","1240 Diamond — ৳780","1505 Diamond — ৳960","2000 Diamond — ৳1270","2530 Diamond — ৳1550","3030 Diamond — ৳1900","5060 Diamond — ৳3100","7590 Diamond — ৳4650","10120 Diamond — ৳6080","15180 Diamond — ৳9120","20240 Diamond — ৳12160"};
+        case "Weekly / Monthly": return new String[]{"Weekly — ৳156","Monthly — ৳770","2X Weekly — ৳312","2X Monthly — ৳1540","3X Weekly — ৳468","3X Monthly — ৳2310","4X Weekly — ৳624","4X Monthly — ৳3080","5X Weekly — ৳780","5X Monthly — ৳3850","10X Weekly — ৳1560","10X Monthly — ৳7700","1 Monthly + 1 Weekly — ৳926","1 Monthly + 2X Weekly — ৳1085"};
+        case "Weekly Lite (BD Server)": return new String[]{"1X Weekly Lite — ৳40","2X Weekly Lite — ৳80","3X Weekly Lite — ৳120","5X Weekly Lite — ৳200","10X Weekly Lite — ৳400","20X Weekly Lite — ৳800"};
+        case "Level Up Pass (BD)": return new String[]{"Lvl up 6 (120 Diamond) — ৳40","Lvl up 10 (200 Diamond) — ৳70","Lvl up 15 (200 Diamond) — ৳70","Lvl up 20 (200 Diamond) — ৳70","Lvl up 25 (200 Diamond) — ৳70","Lvl up 30 (350 Diamond) — ৳95","Full Level Up (1270 Diamond) — ৳400"};
+        case "UID Topup Indonesia Server": return new String[]{"Indo 5 Diamond — ৳10","Indo 50 Diamond — ৳60","Indo 70 Diamond — ৳82","Indo 140 Diamond — ৳165","Indo 355 Diamond — ৳385","Indo 720 Diamond — ৳740","Indo Weekly — ৳240","Indo Monthly — ৳670","Indo Level Up — ৳460","Indo Booyah Pass — ৳360"};
+        case "Unipin Voucher (BD)": return new String[]{"25 Diamond Voucher — ৳20","50 Diamond Voucher — ৳36","115 Diamond Voucher — ৳76","240 Diamond Voucher — ৳152","610 Diamond Voucher — ৳385","1240 Diamond Voucher — ৳768","2530 Diamond Voucher — ৳1540","Weekly Voucher — ৳153","Monthly Voucher — ৳758"};
+        case "Tiktok Coin Sell": return new String[]{"140 Coin Instant — ৳260","210 Coin Instant — ৳390","280 Coin Instant — ৳520","350 Coin Instant — ৳650","700 Coin Instant — ৳1300","1050 Coin Instant — ৳1950","1400 Coin Instant — ৳2600"};
+        case "E-Football PES": return new String[]{"Hamza Choudhury + 10 Coin Event — ৳115","Luis Suarez + 50 Coin Event — ৳125","Iker Casillas + 100 Coin Event — ৳330","100 Coin — ৳130","300 Coin — ৳360","500 Coin — ৳610","1000 Coin — ৳1200","2130 Coin — ৳2450","3250 Coin — ৳3600","5700 Coin — ৳5900","12800 Coin — ৳12750"};
+        default: return new String[]{"প্যাকেজ পাওয়া যায়নি।"};
+        }
+    }
+
+    private void showGameShopPackages(String category) {
+        String[] items=gameShopPackages(category);
+        new android.app.AlertDialog.Builder(this).setTitle(category)
+            .setItems(items,(d,which)->{
+                if(category.equals("Mystery Box Offer") || category.equals("TikTok Real Like Followers")) {
+                    Toast.makeText(this,"এই প্যাকেজের ক্রয় সুবিধা এখনো চালু নয়।",Toast.LENGTH_LONG).show();
+                    return;
+                }
+                new android.app.AlertDialog.Builder(this).setTitle("প্যাকেজের তথ্য")
+                    .setMessage(items[which]+"\n\nএখন এটি শুধু মূল্য তালিকা। Supplier ও যাচাইকৃত payment যুক্ত না হওয়া পর্যন্ত অর্ডার বা ডেলিভারি হবে না।")
+                    .setPositiveButton("ঠিক আছে",null).show();
+            }).setNegativeButton("বন্ধ",null).show();
+    }
+
     private void buildSupport() {
         banner("OVI X SUPPORT CENTER", "Official links • Community • Help",
             "TELEGRAM CHANNEL", () -> openUrl("https://t.imem.me/panelapkmods"));
