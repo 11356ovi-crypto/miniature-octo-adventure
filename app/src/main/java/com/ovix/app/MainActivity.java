@@ -1039,7 +1039,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
-            case "Game Shop": buildMarketplace(); break;
+            case "Game Shop": buildGameShop(); break;
             case "Support": buildSupport(); break;
             
             case "Community": buildCommunity(); break;
