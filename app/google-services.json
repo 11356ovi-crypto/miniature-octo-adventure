@@ -1,87 +1,18 @@
 {
-  "project_info": {
-    "project_number": "1003586587320",
-    "project_id": "ovi-x-f0817",
-    "storage_bucket": "ovi-x-f0817.firebasestorage.app"
-  },
-  "client": [
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:1003586587320:android:aa520f6d3de3d8f326824d",
-        "android_client_info": {
-          "package_name": "com.ovix.app"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "1003586587320-9flefvu9u6iom8dis0j1sj47a8rm203v.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.ovix.app",
-            "certificate_hash": "f1927197f7705b9b462df1bce5ed1d434f1e3bc9"
-          }
-        },
-        {
-          "client_id": "1003586587320-a6lqhrhdnjj76lvevu6rlpguccpape0s.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.ovix.app",
-            "certificate_hash": "73bf67d256dc3ad0833bb35946e4b72b40e8b6f4"
-          }
-        },
-        {
-          "client_id": "1003586587320-digetr41rjgh6cf5o1itppu33dhdps1c.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.ovix.app",
-            "certificate_hash": "0a0cb12a7e0a29272f12bd8d6f4e560adac95370"
-          }
-        },
-        {
-          "client_id": "1003586587320-et2e4ikeuf5nn60l4asejm2984ob3idr.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.ovix.app",
-            "certificate_hash": "37d512121e4908b95cdf00764b965c9abb285402"
-          }
-        },
-        {
-          "client_id": "1003586587320-g5uucop18o0sf5akio6log41rs64uhq4.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.ovix.app",
-            "certificate_hash": "fcb20f63072467bda64d38a79b35bd35700ff843"
-          }
-        },
-        {
-          "client_id": "1003586587320-ghlj9kb0pkrnpal3ervmlmn3gfgkba2s.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.ovix.app",
-            "certificate_hash": "2ac09a2d85325723c82ecc4e4d5c5dc2f7fdca45"
-          }
-        },
-        {
-          "client_id": "1003586587320-vsii68uua4nvqg2ngkovn6hahavppr92.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDu65pB9dq9lWRpzztTLaApLPdyGgHGkIc"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "1003586587320-vsii68uua4nvqg2ngkovn6hahavppr92.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "configuration_version": "1"
+  "project_info":{"project_number":"1003586587320","project_id":"ovi-x-f0817","storage_bucket":"ovi-x-f0817.firebasestorage.app"},
+  "client":[{
+    "client_info":{"mobilesdk_app_id":"1:1003586587320:android:aa520f6d3de3d8f326824d","android_client_info":{"package_name":"com.ovix.app"}},
+    "oauth_client":[
+      {"client_id":"1003586587320-9flefvu9u6iom8dis0j1sj47a8rm203v.apps.googleusercontent.com","client_type":1,"android_info":{"package_name":"com.ovix.app","certificate_hash":"f1927197f7705b9b462df1bce5ed1d434f1e3bc9"}},
+      {"client_id":"1003586587320-a6lqhrhdnjj76lvevu6rlpguccpape0s.apps.googleusercontent.com","client_type":1,"android_info":{"package_name":"com.ovix.app","certificate_hash":"73bf67d256dc3ad0833bb35946e4b72b40e8b6f4"}},
+      {"client_id":"1003586587320-digetr41rjgh6cf5o1itppu33dhdps1c.apps.googleusercontent.com","client_type":1,"android_info":{"package_name":"com.ovix.app","certificate_hash":"0a0cb12a7e0a29272f12bd8d6f4e560adac95370"}},
+      {"client_id":"1003586586587320-et2e4ikeuf5nn60l4asejm2984ob3idr.apps.googleusercontent.com","client_type":1,"android_info":{"package_name":"com.ovix.app","certificate_hash":"37d512121e4908b95cdf00764b965c9abb285402"}},
+      {"client_id":"1003586587320-g5uucop18o0sf5akio6log41rs64uhq4.apps.googleusercontent.com","client_type":1,"android_info":{"package_name":"com.ovix.app","certificate_hash":"fcb20f63072467bda64d38a79b35bd35700ff843"}},
+      {"client_id":"1003586587320-ghlj9kb0pkrnpal3ervmlmn3gfgkba2s.apps.googleusercontent.com","client_type":1,"android_info":{"package_name":"com.ovix.app","certificate_hash":"2ac09a2d85325723c82ecc4e4d5c5dc2f7fdca45"}},
+      {"client_id":"1003586587320-hof1e87te5vkmseds1hblu7kntb46ht0.apps.googleusercontent.com","client_type":1,"android_info":{"package_name":"com.ovix.app","certificate_hash":"8d77c356cf62bda9b6f20558ffb018789e96fb29"}}
+    ],
+    "api_key":[{"current_key":"AIzaSyDu65pB9dq9lWRpzztTLaApLPdyGgHGkIc"}],
+    "services":{"appinvite_service":{"other_platform_oauth_client":[{"client_id":"1003586587320-vsii68uua4nvqg2ngkovn6hahavppr92.apps.googleusercontent.com","client_type":3}]}}
+  }],
+  "configuration_version":"1"
 }
