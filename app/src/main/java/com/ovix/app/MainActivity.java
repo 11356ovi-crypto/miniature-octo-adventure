@@ -557,7 +557,7 @@ public class MainActivity extends Activity {
             p.setTextSize(dp(20)); p.setColor(Color.WHITE);
             c.drawText("OVI X",dp(18),dp(37),p);
             p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(dp(9));
-            p.setColor(Color.rgb(255,174,193));
+            p.setColor(Color.rgb(177,204,197));
             c.drawText("YOUR WORLD. ONE APP.",dp(19),dp(55),p);
             p.setTypeface(Typeface.DEFAULT); p.setTextSize(dp(9));
             p.setColor(Color.rgb(212,211,224));
@@ -591,7 +591,7 @@ public class MainActivity extends Activity {
         TextView sound = text("SOUND ON", 9, WHITE, true);
         sound.setGravity(Gravity.CENTER);
         sound.setPadding(dp(11), 0, dp(11), 0);
-        sound.setBackground(shape(Color.argb(220, 31, 18, 39), Color.rgb(225,58,122), 18));
+        sound.setBackground(shape(Color.argb(220, 31, 18, 39), Color.rgb(122,224,204), 18));
         FrameLayout.LayoutParams soundParams = new FrameLayout.LayoutParams(
             dp(88), dp(30), Gravity.BOTTOM | Gravity.END);
         soundParams.setMargins(0, 0, dp(12), dp(12));
@@ -689,7 +689,7 @@ public class MainActivity extends Activity {
         TextView label = text("OVI X EXPERIENCE", 10, WHITE, true);
         label.setLetterSpacing(0.09f);
         status.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView state = text("EXPLORE", 9, Color.rgb(255, 174, 193), true);
+        TextView state = text("EXPLORE", 9, Color.rgb(177, 204, 197), true);
         status.addView(state);
         LinearLayout.LayoutParams p = lp(-1, 38);
         p.bottomMargin = dp(12);
@@ -1379,7 +1379,7 @@ public class MainActivity extends Activity {
         pad(details, 16, 12, 16, 12);
         details.setBackground(shape(Color.rgb(25, 22, 34), Color.rgb(112, 62, 82), 16));
         details.addView(text(game ? "GAME INFORMATION" : "APP INFORMATION",
-            10, Color.rgb(255, 174, 193), true));
+            10, Color.rgb(177, 204, 197), true));
         TextView title = text(e.name, 19, WHITE, true);
         LinearLayout.LayoutParams titleParams = lp(-1, -2);
         titleParams.topMargin = dp(7);
@@ -1517,7 +1517,7 @@ public class MainActivity extends Activity {
             LinearLayout quickItem = column();
             quickItem.setGravity(Gravity.CENTER);
             quickItem.setBackground(shape(PANEL, Color.rgb(80,42,68), 14));
-            AppIconView quickIcon = new AppIconView(quickIcons[qi], Color.rgb(255,86,174));
+            AppIconView quickIcon = new AppIconView(quickIcons[qi], Color.rgb(122,224,204));
             quickItem.addView(quickIcon, lp(22,22));
             TextView quickLabel = text(quickNames[qi], 8, WHITE, true);
             quickLabel.setGravity(Gravity.CENTER);
@@ -1569,9 +1569,9 @@ public class MainActivity extends Activity {
                 tile.setBackground(gradient(18,Color.rgb(47,24,43),Color.rgb(17,14,23)));
                 tile.setElevation(dp(2));
                 LinearLayout top=row();
-                AppIconView icon=new AppIconView(keys[j],Color.rgb(255,86,174));
+                AppIconView icon=new AppIconView(keys[j],Color.rgb(122,224,204));
                 top.addView(icon,lp(38,38));
-                TextView arrow=text("›",25,Color.rgb(255,86,174),true);
+                TextView arrow=text("›",25,Color.rgb(122,224,204),true);
                 arrow.setGravity(Gravity.CENTER);
                 top.addView(arrow,new LinearLayout.LayoutParams(0,dp(38),1));
                 tile.addView(top);
@@ -1591,7 +1591,7 @@ public class MainActivity extends Activity {
         profile.setGravity(Gravity.CENTER_VERTICAL);
         pad(profile,10,10,10,10);
         profile.setBackground(gradient(18,Color.rgb(48,24,43),Color.rgb(19,14,23)));
-        AppIconView avatar=new AppIconView("profile",Color.rgb(255,86,174));
+        AppIconView avatar=new AppIconView("profile",Color.rgb(122,224,204));
         profile.addView(avatar,lp(48,48));
         LinearLayout userText=column(); userText.setPadding(dp(9),0,0,0);
         userText.addView(text(greetingName,13,WHITE,true));
@@ -1599,7 +1599,7 @@ public class MainActivity extends Activity {
         profile.addView(userText,new LinearLayout.LayoutParams(0,-2,1));
         TextView profileButton=text("PROFILE",10,WHITE,true);
         profileButton.setGravity(Gravity.CENTER);
-        profileButton.setBackground(shape(Color.rgb(67,24,54),Color.rgb(225,58,122),18));
+        profileButton.setBackground(shape(Color.rgb(67,24,54),Color.rgb(122,224,204),18));
         profile.addView(profileButton,lp(82,36));
         profileButton.setOnClickListener(v->showPage("Profile"));
         LinearLayout.LayoutParams prp=lp(-1,72); prp.topMargin=dp(3); body.addView(profile,prp);
@@ -1716,7 +1716,7 @@ public class MainActivity extends Activity {
         addGuideItem("Connection Check", "Login, internet ও Firestore-এর অনলাইন অনুমতি পরীক্ষা করো।", "Connection Check", "CHECK STATUS");
         TextView note=text("নোট: কিছু অনলাইন কনটেন্ট, চ্যাট ও Marketplace ফিচার Firebase Rules এবং ইন্টারনেট সংযোগের ওপর নির্ভর করে। কোনো ফিচার কাজ না করলে পরে দেখানো error message অনুসরণ করো।",10,MUTED,false);
         pad(note,12,10,12,10);
-        note.setBackground(shape(PANEL,Color.rgb(105,61,88),14));
+        note.setBackground(shape(PANEL,Color.rgb(61,105,100),14));
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(10); body.addView(note,np);
     }
 
@@ -1727,8 +1727,8 @@ public class MainActivity extends Activity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         LinearLayout authCard = column();
         pad(authCard, 13, 12, 13, 12);
-        authCard.setBackground(shape(PANEL, Color.rgb(105,61,88), 15));
-        authCard.addView(text("ACCOUNT STATUS", 10, Color.rgb(255,174,193), true));
+        authCard.setBackground(shape(PANEL, Color.rgb(61,105,100), 15));
+        authCard.addView(text("ACCOUNT STATUS", 10, Color.rgb(177,204,197), true));
         authCard.addView(text(user == null ? "Login করা নেই" :
             (user.isAnonymous() ? "Guest Login সক্রিয়" :
                 "Google / Registered Login সক্রিয়"), 13, WHITE, true));
@@ -1793,7 +1793,7 @@ public class MainActivity extends Activity {
             "মনে রেখো: এই পরীক্ষা শুধু read access যাচাই করে। Messenger-এর private access, Marketplace submission, Owner review এবং payment আলাদাভাবে পরীক্ষা করতে হবে।",
             10, MUTED, false);
         pad(note, 12, 10, 12, 10);
-        note.setBackground(shape(PANEL, Color.rgb(105,61,88), 14));
+        note.setBackground(shape(PANEL, Color.rgb(61,105,100), 14));
         LinearLayout.LayoutParams np = lp(-1, -2);
         np.topMargin = dp(8);
         body.addView(note, np);
@@ -1802,14 +1802,14 @@ public class MainActivity extends Activity {
     private void addGuideItem(String title, String description, String destination, String action) {
         LinearLayout card=column();
         pad(card,13,11,13,11);
-        card.setBackground(gradient(17,Color.rgb(43,25,42),Color.rgb(17,15,24)));
+        card.setBackground(gradient(17,Color.rgb(31,57,56),Color.rgb(12,24,29)));
         card.setElevation(dp(2));
         TextView heading=text(title,13,WHITE,true);
         card.addView(heading);
         TextView detail=text(description,10,MUTED,false);
         detail.setMaxLines(4);
         LinearLayout.LayoutParams dpv=lp(-1,-2); dpv.topMargin=dp(4); card.addView(detail,dpv);
-        TextView open=text(action+"  ›",10,Color.rgb(255,174,193),true);
+        TextView open=text(action+"  ›",10,Color.rgb(177,204,197),true);
         open.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams op=lp(-1,28); op.topMargin=dp(4); card.addView(open,op);
         card.setOnClickListener(v->{animatePress(card);showPage(destination);});
@@ -1859,7 +1859,7 @@ public class MainActivity extends Activity {
         info.addView(text(title, 11, WHITE, true));
         info.addView(text(detail, 10, MUTED, false));
         item.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView open = text("OPEN  ›", 10, Color.rgb(255, 174, 193), true);
+        TextView open = text("OPEN  ›", 10, Color.rgb(177, 204, 197), true);
         item.addView(open);
         item.setOnClickListener(v -> openUrl(url));
         LinearLayout.LayoutParams params = lp(-1, -2);
@@ -1875,7 +1875,7 @@ public class MainActivity extends Activity {
         LinearLayout intro = column();
         pad(intro, 14, 12, 14, 12);
         intro.setBackground(gradient(18, Color.rgb(49, 29, 47), Color.rgb(19, 21, 34)));
-        intro.addView(text("PRIVATE CONVERSATIONS", 11, Color.rgb(255,174,193), true));
+        intro.addView(text("PRIVATE CONVERSATIONS", 11, Color.rgb(177,204,197), true));
         TextView privacyNote = text("শুধু নির্দিষ্ট OVI X User ID-তে ব্যক্তিগত মেসেজ পাঠানো যায়।", 11, MUTED, false);
         LinearLayout.LayoutParams privacyParams = lp(-1, -2);
         privacyParams.topMargin = dp(5);
@@ -1897,7 +1897,7 @@ public class MainActivity extends Activity {
         pad(idCard, 12, 8, 12, 8);
         idCard.setBackground(shape(Color.rgb(26,25,37), Color.rgb(83,55,76), 13));
         LinearLayout idText = column();
-        idText.addView(text("YOUR OVI X MEMBER ID", 9, Color.rgb(255,174,193), true));
+        idText.addView(text("YOUR OVI X MEMBER ID", 9, Color.rgb(177,204,197), true));
         TextView myId = text(getOviMemberId(me), 16, WHITE, true);
         myId.setMaxLines(1);
         myId.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
@@ -1920,7 +1920,7 @@ public class MainActivity extends Activity {
 
         LinearLayout composer = column();
         pad(composer, 13, 13, 13, 13);
-        composer.setBackground(gradient(18, Color.rgb(34,30,45), Color.rgb(15,20,31)));
+        composer.setBackground(gradient(18, Color.rgb(29,45,45), Color.rgb(12,24,29)));
         composer.addView(text("NEW MESSAGE", 12, WHITE, true));
         TextView recipientLabel = text("প্রাপকের User ID", 10, MUTED, true);
         LinearLayout.LayoutParams labelParams = lp(-1, 22);
@@ -1930,10 +1930,10 @@ public class MainActivity extends Activity {
         recipient.setSingleLine(true); recipient.setTextColor(WHITE); recipient.setHintTextColor(MUTED);
         recipient.setHint("এখানে User ID পেস্ট করো");
         recipient.setTextSize(13);
-        recipient.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
+        recipient.setBackground(shape(Color.rgb(22,39,41), Color.rgb(69,119,111), 12));
         pad(recipient, 10, 6, 10, 6);
         composer.addView(recipient, lp(-1, 46));
-        TextView findUsers = text("OVI X USERS খুঁজুন  ⌕", 10, Color.rgb(255,174,193), true);
+        TextView findUsers = text("OVI X USERS খুঁজুন  ⌕", 10, Color.rgb(177,204,197), true);
         findUsers.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams findParams = lp(-1, 34);
         findParams.topMargin = dp(3);
@@ -1950,7 +1950,7 @@ public class MainActivity extends Activity {
         message.setTextSize(13);
         message.setMinLines(3); message.setMaxLines(5);
         message.setGravity(Gravity.TOP);
-        message.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
+        message.setBackground(shape(Color.rgb(22,39,41), Color.rgb(69,119,111), 12));
         pad(message, 10, 9, 10, 9);
         LinearLayout.LayoutParams mp=lp(-1,94); composer.addView(message,mp);
         TextView send=text("SEND MESSAGE   ›",12,WHITE,true);
@@ -2018,8 +2018,8 @@ public class MainActivity extends Activity {
                 if(snapshot==null || snapshot.isEmpty()) { 
                     LinearLayout empty = column(); pad(empty,14,18,14,18);
                     empty.setGravity(Gravity.CENTER);
-                    empty.setBackground(shape(PANEL, Color.rgb(76,53,70), 16));
-                    TextView emptyIcon = text("✉", 25, Color.rgb(255,174,193), true);
+                    empty.setBackground(shape(PANEL, Color.rgb(39,68,66), 16));
+                    TextView emptyIcon = text("✉", 25, Color.rgb(177,204,197), true);
                     emptyIcon.setGravity(Gravity.CENTER); empty.addView(emptyIcon);
                     TextView emptyText = text("এখনো কোনো মেসেজ নেই",12,WHITE,true);
                     emptyText.setGravity(Gravity.CENTER); empty.addView(emptyText);
@@ -2041,7 +2041,7 @@ public class MainActivity extends Activity {
                     LinearLayout meta = row();
                     meta.setGravity(Gravity.CENTER_VERTICAL);
                     TextView direction = text((mine?"SENT  ·  ":"RECEIVED  ·  ") + (peer==null?"Unknown":peer),
-                        9,mine?Color.rgb(255,174,193):Color.rgb(173,190,255),true);
+                        9,mine?Color.rgb(177,204,197):Color.rgb(173,190,255),true);
                     direction.setMaxLines(1);
                     direction.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
                     meta.addView(direction, new LinearLayout.LayoutParams(0,dp(20),1));
@@ -2054,7 +2054,7 @@ public class MainActivity extends Activity {
                     TextView msg=text(txt==null?"":txt,12,WHITE,false);
                     msg.setMaxLines(5);
                     LinearLayout.LayoutParams tx=lp(-1,-2); tx.topMargin=dp(6); card.addView(msg,tx);
-                    TextView reply=text("REPLY  ↗",9,Color.rgb(255,174,193),true);
+                    TextView reply=text("REPLY  ↗",9,Color.rgb(177,204,197),true);
                     reply.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
                     LinearLayout.LayoutParams replyParams=lp(-1,22); replyParams.topMargin=dp(3); card.addView(reply,replyParams);
                     LinearLayout.LayoutParams cardp=lp(-1,-2); cardp.bottomMargin=dp(8); messageFeed.addView(card,cardp);
@@ -2145,7 +2145,7 @@ public class MainActivity extends Activity {
         LinearLayout intro = column();
         pad(intro, 14, 12, 14, 12);
         intro.setBackground(gradient(18, Color.rgb(48,31,54), Color.rgb(17,22,35)));
-        intro.addView(text("ONE COMMUNITY. EVERY OVI X MEMBER.", 11, Color.rgb(255,174,193), true));
+        intro.addView(text("ONE COMMUNITY. EVERY OVI X MEMBER.", 11, Color.rgb(177,204,197), true));
         TextView introText = text("সবার সঙ্গে কথা বলো, নতুন আলোচনা পড়ো এবং সম্মানজনক পরিবেশ বজায় রাখো।",
             11, MUTED, false);
         LinearLayout.LayoutParams introTextParams = lp(-1,-2);
@@ -2168,7 +2168,7 @@ public class MainActivity extends Activity {
 
         LinearLayout chatPanel = column();
         pad(chatPanel, 12, 12, 12, 12);
-        chatPanel.setBackground(gradient(18, Color.rgb(34,30,45), Color.rgb(15,20,31)));
+        chatPanel.setBackground(gradient(18, Color.rgb(29,45,45), Color.rgb(12,24,29)));
         chatPanel.addView(text("WRITE TO THE COMMUNITY", 11, WHITE, true));
         TextView rules = text("ভদ্র ভাষা ব্যবহার করো • ব্যক্তিগত তথ্য শেয়ার কোরো না", 9, MUTED, false);
         LinearLayout.LayoutParams rulesParams = lp(-1,-2);
@@ -2183,7 +2183,7 @@ public class MainActivity extends Activity {
         messageInput.setMinLines(2);
         messageInput.setMaxLines(4);
         messageInput.setGravity(Gravity.TOP);
-        messageInput.setBackground(shape(Color.rgb(33,31,43), Color.rgb(130,74,97), 12));
+        messageInput.setBackground(shape(Color.rgb(22,39,41), Color.rgb(69,119,111), 12));
         pad(messageInput, 11, 9, 11, 9);
         LinearLayout.LayoutParams inputParams = lp(-1,78);
         inputParams.topMargin = dp(9);
@@ -2255,7 +2255,7 @@ public class MainActivity extends Activity {
                     LinearLayout empty = column();
                     empty.setGravity(Gravity.CENTER);
                     pad(empty, 14, 20, 14, 20);
-                    empty.setBackground(shape(PANEL, Color.rgb(76,53,70), 16));
+                    empty.setBackground(shape(PANEL, Color.rgb(39,68,66), 16));
                     TextView emptyTitle = text("এখনো কোনো আলোচনা নেই",12,WHITE,true);
                     emptyTitle.setGravity(Gravity.CENTER);
                     empty.addView(emptyTitle);
@@ -2280,7 +2280,7 @@ public class MainActivity extends Activity {
                         mine ? Color.rgb(164,67,112) : Color.rgb(74,82,117), 16));
                     LinearLayout header = row();
                     TextView authorView = text((mine ? "YOU" : (author == null ? "OVI X MEMBER" : author)),
-                        9, mine ? Color.rgb(255,174,193) : Color.rgb(173,190,255), true);
+                        9, mine ? Color.rgb(177,204,197) : Color.rgb(173,190,255), true);
                     authorView.setMaxLines(1);
                     authorView.setEllipsize(android.text.TextUtils.TruncateAt.END);
                     header.addView(authorView, new LinearLayout.LayoutParams(0,dp(22),1));
@@ -2517,7 +2517,7 @@ public class MainActivity extends Activity {
             "REFRESH", () -> showPage("Marketplace"));
         TextView safety = text("অফিসিয়াল ওয়েবসাইট ব্যবহার করো। অচেনা লিংকে টাকা, পাসওয়ার্ড বা OTP দিও না।", 10, MUTED, false);
         pad(safety, 12, 10, 12, 10);
-        safety.setBackground(shape(PANEL, Color.rgb(105,61,88), 14));
+        safety.setBackground(shape(PANEL, Color.rgb(61,105,100), 14));
         body.addView(safety, lp(-1,-2));
         section("POPULAR OFFICIAL SERVICES", "EXPLORE", null);
         addWebEntry("Google Play", "অফিসিয়াল Android অ্যাপ ও গেম", "https://play.google.com/store", "Online");
@@ -2552,7 +2552,7 @@ public class MainActivity extends Activity {
         section("ADD YOUR WEBSITE OR APP", "SUBMIT", null);
         LinearLayout submit = column();
         pad(submit, 13, 12, 13, 12);
-        submit.setBackground(gradient(18, Color.rgb(43,25,42), Color.rgb(17,15,24)));
+        submit.setBackground(gradient(18, Color.rgb(31,57,56), Color.rgb(12,24,29)));
         submit.addView(text("নিজের বৈধ ওয়েবসাইট বা অ্যাপের লিংক প্রস্তাব করো", 13, WHITE, true));
         EditText title = adminField("Website / App name", false);
         EditText description = adminField("কী কাজে লাগে? (ছোট বর্ণনা)", true);
@@ -2682,7 +2682,7 @@ public class MainActivity extends Activity {
             "REFRESH", () -> showPage("VIP Zone"));
         TextView notice=text("VIP ডিজাইনটি এখন প্রিভিউ। এখানে বাস্তব টাকা কাটা বা পেইড সদস্যপদ চালু নেই।",10,MUTED,false);
         pad(notice,12,10,12,10);
-        notice.setBackground(shape(PANEL,Color.rgb(105,61,88),14));
+        notice.setBackground(shape(PANEL,Color.rgb(61,105,100),14));
         body.addView(notice,lp(-1,-2));
         section("CREATE & DESIGN","",null);
         addWebEntry("Canva","ডিজাইন, পোস্টার ও টেমপ্লেট","https://www.canva.com","Online","Create");
@@ -2716,7 +2716,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams sp=lp(-1,-2); sp.topMargin=dp(9); card.addView(sub,sp);
         TextView status=text("VIP DESIGN PREVIEW",9,Color.rgb(255,210,225),true);
         status.setGravity(Gravity.CENTER); status.setPadding(dp(12),dp(7),dp(12),dp(7));
-        status.setBackground(shape(Color.rgb(72,27,53),Color.rgb(225,58,122),18));
+        status.setBackground(shape(Color.rgb(72,27,53),Color.rgb(122,224,204),18));
         LinearLayout.LayoutParams st=lp(-2,30); st.topMargin=dp(12); card.addView(status,st);
         LinearLayout.LayoutParams p=lp(-1,-2); p.bottomMargin=dp(12); body.addView(card,p);
     }
@@ -2724,7 +2724,7 @@ public class MainActivity extends Activity {
     private void addCoinWallet() {
         LinearLayout wallet=column();
         pad(wallet,14,13,14,13);
-        wallet.setBackground(gradient(20,Color.rgb(42,25,43),Color.rgb(17,15,24)));
+        wallet.setBackground(gradient(20,Color.rgb(42,25,43),Color.rgb(12,24,29)));
         LinearLayout head=row();
         head.addView(text("OVI X COIN WALLET",13,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
         head.addView(text("◉",22,Color.rgb(255,190,65),true));
@@ -2732,7 +2732,7 @@ public class MainActivity extends Activity {
         wallet.addView(text("bKash দিয়ে কয়েন যোগ করার জন্য Wallet খুলুন",10,MUTED,false));
         TextView add=text("+  ADD COINS",12,WHITE,true);
         add.setGravity(Gravity.CENTER);
-        add.setBackground(gradient(22,Color.rgb(244,38,132),Color.rgb(174,28,101)));
+        add.setBackground(gradient(22,Color.rgb(90,190,169),Color.rgb(43,132,122)));
         LinearLayout.LayoutParams ap=lp(-1,44); ap.topMargin=dp(12); wallet.addView(add,ap);
         add.setOnClickListener(v->{ animatePress(add); showPage("bKash Payment"); });
         LinearLayout.LayoutParams wp=lp(-1,-2); wp.bottomMargin=dp(14); body.addView(wallet,wp);
@@ -2748,7 +2748,7 @@ public class MainActivity extends Activity {
         panel.addView(text("প্যাকেজ নির্বাচন করুন",12,MUTED,false));
         final String[] packages={"৳50  •  500 Coins","৳100  •  1,000 Coins","৳200  •  2,000 Coins","৳500  •  5,000 Coins"};
         final int[] selectedAmount={100};
-        final TextView chosen=text("নির্বাচিত: ৳100",13,Color.rgb(255,190,215),true);
+        final TextView chosen=text("নির্বাচিত: ৳100",13,Color.rgb(220,240,228),true);
         chosen.setPadding(0,dp(10),0,dp(10));
         panel.addView(chosen);
         TextView choose=text("প্যাকেজ বেছে নিন  ›",12,WHITE,true);
@@ -2763,7 +2763,7 @@ public class MainActivity extends Activity {
             }).setNegativeButton("বন্ধ",null).show());
         TextView receiver=text("bKash Payment Number\n01752826428",16,WHITE,true);
         receiver.setPadding(0,dp(14),0,dp(8)); panel.addView(receiver);
-        TextView copy=text("নম্বর কপি করুন",11,Color.rgb(255,190,215),true);
+        TextView copy=text("নম্বর কপি করুন",11,Color.rgb(220,240,228),true);
         panel.addView(copy);
         copy.setOnClickListener(v->{
             android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
@@ -2773,10 +2773,10 @@ public class MainActivity extends Activity {
         panel.addView(text("bKash-এ পেমেন্ট করার পর Transaction ID লিখুন",11,MUTED,false));
         EditText trx=new EditText(this);
         trx.setSingleLine(true); trx.setHint("Transaction ID"); trx.setTextColor(WHITE); trx.setHintTextColor(MUTED);
-        trx.setPadding(dp(12),dp(8),dp(12),dp(8)); trx.setBackground(shape(Color.rgb(31,24,33),Color.rgb(105,61,88),10));
+        trx.setPadding(dp(12),dp(8),dp(12),dp(8)); trx.setBackground(shape(Color.rgb(31,24,33),Color.rgb(61,105,100),10));
         LinearLayout.LayoutParams ep=lp(-1,48); ep.topMargin=dp(8); panel.addView(trx,ep);
         TextView verify=text("VERIFY TRANSACTION",12,WHITE,true);
-        verify.setGravity(Gravity.CENTER); verify.setBackground(gradient(20,Color.rgb(244,38,132),Color.rgb(174,28,101)));
+        verify.setGravity(Gravity.CENTER); verify.setBackground(gradient(20,Color.rgb(90,190,169),Color.rgb(43,132,122)));
         LinearLayout.LayoutParams vp=lp(-1,46); vp.topMargin=dp(12); panel.addView(verify,vp);
         verify.setOnClickListener(v->{
             if(trx.getText().toString().trim().isEmpty()){
@@ -2816,7 +2816,7 @@ public class MainActivity extends Activity {
 
         profileAvatarView = new ImageView(this);
         profileAvatarView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        profileAvatarView.setBackground(shape(Color.rgb(31,24,34),Color.rgb(225,58,122),70));
+        profileAvatarView.setBackground(shape(Color.rgb(31,24,34),Color.rgb(122,224,204),70));
         profileAvatarView.setClipToOutline(true);
         String localPhoto = localPrefs().getString(localAccountKey("profile_photo_uri"),"");
         if (!localPhoto.isEmpty()) {
@@ -2886,7 +2886,7 @@ public class MainActivity extends Activity {
         if (guest) {
             LinearLayout loginCard=column();
             pad(loginCard,15,13,15,13);
-            loginCard.setBackground(shape(Color.rgb(31,19,30),Color.rgb(225,58,122),18));
+            loginCard.setBackground(shape(Color.rgb(31,19,30),Color.rgb(122,224,204),18));
             LinearLayout loginHead=row();
             loginHead.setGravity(Gravity.CENTER_VERTICAL);
             AppIconView googleIcon=new AppIconView("profile",Color.rgb(255,145,185));
@@ -3630,7 +3630,7 @@ public class MainActivity extends Activity {
         body.addView(hero, heroParams);
 
         TextView eyebrow = text("SECURE ACCOUNT ACCESS", 10,
-            Color.rgb(255, 174, 193), true);
+            Color.rgb(177, 204, 197), true);
         eyebrow.setGravity(Gravity.CENTER);
         eyebrow.setLetterSpacing(0.16f);
         body.addView(eyebrow);
