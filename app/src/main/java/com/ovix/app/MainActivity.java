@@ -1836,7 +1836,8 @@ public class MainActivity extends Activity {
                         (lowerLink.contains(".mp4") || lowerLink.contains(".m3u8"));
                     if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://")) ||
                         (!image.isEmpty() && !image.startsWith("https://")) ||
-                        ((selectedCategory.equalsIgnoreCase("Anime") || selectedCategory.equalsIgnoreCase("Reels")) && !animeLinkOk)) {
+                        ((selectedCategory.equalsIgnoreCase("Anime") || selectedCategory.equalsIgnoreCase("Reels")) && !animeLinkOk) ||
+                        (selectedCategory.equalsIgnoreCase("Stories") && link.isEmpty() && image.isEmpty())) {
                         Toast.makeText(this, "Title/HTTPS link ঠিক করো। Anime হলে direct MP4 বা HLS link দিতে হবে।", Toast.LENGTH_LONG).show();
                         return;
                     }
