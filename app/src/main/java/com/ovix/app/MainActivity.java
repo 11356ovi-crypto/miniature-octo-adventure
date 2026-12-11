@@ -743,17 +743,17 @@ public class MainActivity extends Activity {
                 final String tileLabel = names[j];
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER);
-                pad(tile, 4, 8, 4, 8);
+                pad(tile, 5, 10, 5, 10);
                 tile.setBackground(gradient(17, Color.rgb(58, 34, 51),
                     Color.rgb(20, 24, 36)));
                 tile.setElevation(dp(4));
-                TextView ic = text(icons[j], 25, WHITE, true);
+                TextView ic = text(icons[j], 27, WHITE, true);
                 ic.setGravity(Gravity.CENTER);
                 tile.addView(ic);
-                TextView label = text(tileLabel.equals("VIP Zone") ? "VIP" : tileLabel, 11, WHITE, true);
+                TextView label = text(tileLabel.equals("VIP Zone") ? "VIP" : tileLabel, 12, WHITE, true);
                 label.setGravity(Gravity.CENTER);
                 tile.addView(label);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(73), 1);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(84), 1);
                 p.setMargins(dp(3), dp(2), dp(3), dp(2));
                 r.addView(tile, p);
                 tile.setOnClickListener(v -> {
