@@ -104,7 +104,9 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        showStartupSplash();
+        // Open Home directly; the startup loading/intro screen is removed.
+        showPage("Home");
+        getWindow().getDecorView().postDelayed(this::checkForUpdateNotice, 650);
     }
 
     // Startup intro: use the supplied Anime Music clip and wait for real media readiness.
