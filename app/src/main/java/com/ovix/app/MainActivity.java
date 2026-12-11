@@ -65,10 +65,7 @@ public class MainActivity extends Activity {
     private TextView profileNameView, profileIdView;
     private GoogleSignInClient googleSignInClient;
     private String currentPage = "Home";
-    private String activeGroupId = "";
-    private String activeGroupName = "";
     private com.google.firebase.firestore.ListenerRegistration directMessagesListener;
-    private com.google.firebase.firestore.ListenerRegistration groupMessagesListener;
     private com.google.firebase.firestore.ListenerRegistration communityChatListener;
     private String activeFilter = "All";
     private EditText searchBox;
@@ -395,7 +392,6 @@ public class MainActivity extends Activity {
 
     private void showPage(String page) {
         if (directMessagesListener != null) { directMessagesListener.remove(); directMessagesListener = null; }
-        if (groupMessagesListener != null) { groupMessagesListener.remove(); groupMessagesListener = null; }
         if (communityChatListener != null) { communityChatListener.remove(); communityChatListener = null; }
         if ("Admin Panel".equals(page) && !isOwnerAccount()) {
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -454,8 +450,6 @@ public class MainActivity extends Activity {
             
             case "Community": buildCommunity(); break;
             case "Messenger": buildMessenger(); break;
-            case "Groups": buildGroups(); break;
-            case "Group Chat": buildGroupChat(); break;
             case "Games": buildCatalog("Games"); break;
             case "Apps": buildCatalog("Apps"); break;
             case "Files": buildFiles(); break;
@@ -990,219 +984,9 @@ public class MainActivity extends Activity {
     }
 
     // OVI X Groups: create/join private text rooms and chat with members.
-    private void buildGroups() {
-        FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
-        section("OVI X GROUPS", "Refresh", () -> showPage("Groups"));
-        if(me==null || me.isAnonymous()) {
-            body.addView(text("গ্রুপ তৈরি বা যোগ দিতে Login করো।",12,MUTED,false));
-            TextView login=text("LOGIN NOW  ›",12,WHITE,true); login.setGravity(Gravity.CENTER);
-            login.setBackground(shape(PURPLE2,PURPLE,16)); body.addView(login,lp(-1,42));
-            login.setOnClickListener(v->showPage("Login")); return;
-        }
-        LinearLayout panel=column(); pad(panel,12,12,12,12);
-        panel.setBackground(gradient(18,Color.rgb(34,30,45),Color.rgb(15,20,31)));
-        EditText groupName=new EditText(this); groupName.setSingleLine(true);
-        groupName.setTextColor(WHITE); groupName.setHintTextColor(MUTED); groupName.setHint("নতুন গ্রুপের নাম");
-        groupName.setBackground(shape(Color.rgb(33,31,43),Color.rgb(130,74,97),12)); pad(groupName,10,6,10,6);
-        panel.addView(groupName,lp(-1,44));
-        TextView create=text("CREATE NEW GROUP  +",11,WHITE,true); create.setGravity(Gravity.CENTER);
-        create.setBackground(shape(PURPLE2,PURPLE,15)); LinearLayout.LayoutParams cr=lp(-1,40); cr.topMargin=dp(7); panel.addView(create,cr);
-        create.setOnClickListener(v->{
-            String name=groupName.getText().toString().trim();
-            if(name.isEmpty() || name.length()>50) { Toast.makeText(this,"গ্রুপের নাম ১-৫০ অক্ষরের মধ্যে লিখো",Toast.LENGTH_SHORT).show(); return; }
-            create.setEnabled(false); Map<String,Object> data=new HashMap<>();
-            ArrayList<String> members=new ArrayList<>(); members.add(me.getUid());
-            data.put("name",name); data.put("ownerUid",me.getUid()); data.put("members",members); data.put("createdAt",System.currentTimeMillis());
-            FirebaseFirestore.getInstance().collection("group_rooms").add(data)
-                .addOnSuccessListener(ref->{activeGroupId=ref.getId();activeGroupName=name;showPage("Group Chat");})
-                .addOnFailureListener(e->{create.setEnabled(true);Toast.makeText(this,"গ্রুপ তৈরি করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করো।",Toast.LENGTH_LONG).show();});
-        });
-        EditText invite=new EditText(this); invite.setSingleLine(true); invite.setTextColor(WHITE);
-        invite.setHintTextColor(MUTED); invite.setHint("গ্রুপ ID দিয়ে Join করো");
-        invite.setBackground(shape(Color.rgb(33,31,43),Color.rgb(130,74,97),12)); pad(invite,10,6,10,6);
-        LinearLayout.LayoutParams ip=lp(-1,44); ip.topMargin=dp(12); panel.addView(invite,ip);
-        TextView join=text("JOIN GROUP  ›",11,WHITE,true); join.setGravity(Gravity.CENTER);
-        join.setBackground(shape(Color.rgb(128,61,88),PURPLE,15)); LinearLayout.LayoutParams jp=lp(-1,40); jp.topMargin=dp(7); panel.addView(join,jp);
-        join.setOnClickListener(v->{
-            String id=invite.getText().toString().trim();
-            if(id.length()<10) { Toast.makeText(this,"সঠিক Group ID লিখো",Toast.LENGTH_SHORT).show(); return; }
-            join.setEnabled(false);
-            FirebaseFirestore.getInstance().collection("group_rooms").document(id).get()
-                .addOnSuccessListener(doc->{
-                    if(!doc.exists()) { join.setEnabled(true);Toast.makeText(this,"এই Group পাওয়া যায়নি",Toast.LENGTH_SHORT).show();return; }
-                    FirebaseFirestore.getInstance().collection("group_rooms").document(id)
-                        .update("members",com.google.firebase.firestore.FieldValue.arrayUnion(me.getUid()))
-                        .addOnSuccessListener(done->{activeGroupId=id;String n=doc.getString("name");activeGroupName=n==null?"OVI X Group":n;showPage("Group Chat");})
-                        .addOnFailureListener(e->{join.setEnabled(true);Toast.makeText(this,"গ্রুপে যোগ দেওয়া যায়নি। আমন্ত্রণের লিংকটি ঠিক আছে কি না দেখো।",Toast.LENGTH_LONG).show();});
-                }).addOnFailureListener(e->{join.setEnabled(true);Toast.makeText(this,"Group খোলা যায়নি",Toast.LENGTH_SHORT).show();});
-        });
-        LinearLayout.LayoutParams pp=lp(-1,-2); pp.bottomMargin=dp(14); body.addView(panel,pp);
-        section("YOUR GROUPS", "Reload", () -> showPage("Groups"));
-        FirebaseFirestore.getInstance().collection("group_rooms")
-            .whereArrayContains("members",me.getUid()).limit(40).get()
-            .addOnSuccessListener(snapshot->{
-                if(!"Groups".equals(currentPage))return;
-                if(snapshot.isEmpty()){body.addView(text("এখনো কোনো গ্রুপে যোগ দাওনি।",11,MUTED,false));return;}
-                for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()){
-                    String name=doc.getString("name"); String id=doc.getId();
-                    LinearLayout card=row(); pad(card,12,10,12,10);
-                    card.setBackground(shape(Color.rgb(31,30,43),Color.rgb(91,54,77),14));
-                    LinearLayout info=column(); info.addView(text(name==null?"OVI X Group":name,13,WHITE,true));
-                    info.addView(text("Open group chat  •  "+id,9,MUTED,false));
-                    card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-                    card.addView(text("›",22,Color.rgb(255,174,193),true));
-                    LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);body.addView(card,cp);
-                    card.setOnClickListener(v->{activeGroupId=id;activeGroupName=name==null?"OVI X Group":name;showPage("Group Chat");});
-                }
-            }).addOnFailureListener(e->{if("Groups".equals(currentPage))body.addView(text("গ্রুপগুলো এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false));});
-    }
 
-    private void manageActiveGroup(FirebaseUser me) {
-        if (me == null || activeGroupId.isEmpty()) return;
-        com.google.firebase.firestore.DocumentReference ref =
-            FirebaseFirestore.getInstance().collection("group_rooms").document(activeGroupId);
-        ref.get().addOnSuccessListener(doc -> {
-            if (!doc.exists()) {
-                Toast.makeText(this, "গ্রুপটি আর নেই", Toast.LENGTH_SHORT).show();
-                showPage("Groups");
-                return;
-            }
-            String owner = doc.getString("ownerUid");
-            boolean isOwner = me.getUid().equals(owner);
-            ArrayList<String> actions = new ArrayList<>();
-            if (isOwner) {
-                actions.add("গ্রুপের নাম পরিবর্তন");
-                actions.add("সদস্যদের তালিকা / Remove Member");
-            } else actions.add("এই গ্রুপ থেকে Leave");
-            new android.app.AlertDialog.Builder(this)
-                .setTitle("Group Management")
-                .setItems(actions.toArray(new String[0]), (dialog, which) -> {
-                    if (isOwner && which == 1) {
-                        Object rawMembers = doc.get("members");
-                        ArrayList<String> members = new ArrayList<>();
-                        if (rawMembers instanceof List) {
-                            for (Object item : (List<?>) rawMembers)
-                                if (item instanceof String && !me.getUid().equals(item))
-                                    members.add((String) item);
-                        }
-                        if (members.isEmpty()) {
-                            Toast.makeText(this, "অন্য কোনো সদস্য নেই", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        new android.app.AlertDialog.Builder(this)
-                            .setTitle("যে সদস্যকে Remove করবে")
-                            .setItems(members.toArray(new String[0]), (d, index) -> {
-                                String memberUid = members.get(index);
-                                new android.app.AlertDialog.Builder(this)
-                                    .setTitle("সদস্য Remove করবে?")
-                                    .setMessage("এই সদস্য আর গ্রুপের মেসেজ দেখতে বা পাঠাতে পারবে না।")
-                                    .setNegativeButton("Cancel", null)
-                                    .setPositiveButton("Remove", (confirm, w) ->
-                                        ref.update("members",
-                                            com.google.firebase.firestore.FieldValue.arrayRemove(memberUid))
-                                            .addOnSuccessListener(done -> {
-                                                Toast.makeText(this, "সদস্য Remove হয়েছে", Toast.LENGTH_SHORT).show();
-                                                showPage("Group Chat");
-                                            })
-                                            .addOnFailureListener(error -> Toast.makeText(this,
-                                                "সদস্য Remove করা যায়নি। Firestore Rules পরীক্ষা করো।",
-                                                Toast.LENGTH_LONG).show()))
-                                    .show();
-                            }).setNegativeButton("বন্ধ", null).show();
-                    } else if (isOwner) {
-                        EditText name = new EditText(this);
-                        name.setSingleLine(true);
-                        name.setText(doc.getString("name") == null ? activeGroupName : doc.getString("name"));
-                        new android.app.AlertDialog.Builder(this)
-                            .setTitle("নতুন গ্রুপের নাম")
-                            .setView(name)
-                            .setNegativeButton("Cancel", null)
-                            .setPositiveButton("Save", (d,w) -> {
-                                String value = name.getText().toString().trim();
-                                if (value.isEmpty() || value.length() > 50) {
-                                    Toast.makeText(this, "নাম ১-৫০ অক্ষরের মধ্যে দাও", Toast.LENGTH_SHORT).show();
-                                    return;
-                                }
-                                ref.update("name", value)
-                                    .addOnSuccessListener(done -> {
-                                        activeGroupName = value;
-                                        Toast.makeText(this, "গ্রুপের নাম পরিবর্তন হয়েছে", Toast.LENGTH_SHORT).show();
-                                        showPage("Group Chat");
-                                    })
-                                    .addOnFailureListener(error -> Toast.makeText(this,
-                                        "নাম পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করো।",
-                                        Toast.LENGTH_LONG).show());
-                            }).show();
-                    } else {
-                        new android.app.AlertDialog.Builder(this)
-                            .setTitle("গ্রুপ Leave করবে?")
-                            .setMessage("Leave করলে এই গ্রুপের মেসেজ আর দেখতে বা পাঠাতে পারবে না।")
-                            .setNegativeButton("থাক", null)
-                            .setPositiveButton("Leave", (d,w) ->
-                                ref.update("members",
-                                    com.google.firebase.firestore.FieldValue.arrayRemove(me.getUid()))
-                                    .addOnSuccessListener(done -> {
-                                        activeGroupId = "";
-                                        activeGroupName = "";
-                                        Toast.makeText(this, "গ্রুপ থেকে বের হয়েছো", Toast.LENGTH_SHORT).show();
-                                        showPage("Groups");
-                                    })
-                                    .addOnFailureListener(error -> Toast.makeText(this,
-                                        "Leave করা যায়নি। Firestore Rules পরীক্ষা করো।",
-                                        Toast.LENGTH_LONG).show()))
-                            .show();
-                    }
-                }).setNegativeButton("বন্ধ", null).show();
-        }).addOnFailureListener(error -> Toast.makeText(this,
-            "Group settings খোলা যায়নি", Toast.LENGTH_SHORT).show());
-    }
 
-    private void buildGroupChat() {
-        FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
-        section(activeGroupName.isEmpty()?"GROUP CHAT":activeGroupName, "Manage", () -> manageActiveGroup(me));
-        if(me==null || activeGroupId.isEmpty()){body.addView(text("গ্রুপ পাওয়া যায়নি।",12,MUTED,false));return;}
-        TextView groupInfo=text("গ্রুপের সেটিংস ও সদস্যপদ Manage থেকে নিয়ন্ত্রণ করো।",10,MUTED,false);
-        LinearLayout.LayoutParams gip=lp(-1,-2);gip.bottomMargin=dp(8);body.addView(groupInfo,gip);
-        LinearLayout composer=column();pad(composer,10,10,10,10);
-        composer.setBackground(gradient(17,Color.rgb(39,30,45),Color.rgb(17,21,33)));
-        EditText input=new EditText(this);input.setTextColor(WHITE);input.setHintTextColor(MUTED);
-        input.setHint("গ্রুপে মেসেজ লিখো");input.setMinLines(2);input.setMaxLines(4);input.setGravity(Gravity.TOP);
-        input.setBackground(shape(Color.rgb(33,31,43),Color.rgb(130,74,97),12));pad(input,10,8,10,8);
-        composer.addView(input,lp(-1,78));
-        TextView send=text("SEND TO GROUP  ›",11,WHITE,true);send.setGravity(Gravity.CENTER);send.setBackground(shape(PURPLE2,PURPLE,15));
-        LinearLayout.LayoutParams sp=lp(-1,40);sp.topMargin=dp(7);composer.addView(send,sp);
-        send.setOnClickListener(v->{
-            String msg=input.getText().toString().trim();
-            if(msg.isEmpty()||msg.length()>1500){Toast.makeText(this,"মেসেজ ১-১৫০০ অক্ষরের মধ্যে লিখো",Toast.LENGTH_SHORT).show();return;}
-            send.setEnabled(false);Map<String,Object> data=new HashMap<>();
-            data.put("senderUid",me.getUid());data.put("senderName",me.getDisplayName()==null?"OVI X Member":me.getDisplayName());
-            data.put("text",msg);data.put("createdAt",System.currentTimeMillis());
-            FirebaseFirestore.getInstance().collection("group_rooms").document(activeGroupId).collection("messages").add(data)
-                .addOnSuccessListener(ref->{input.setText("");send.setEnabled(true);})
-                .addOnFailureListener(e->{send.setEnabled(true);Toast.makeText(this,"মেসেজ পাঠানো যায়নি।",Toast.LENGTH_SHORT).show();});
-        });
-        LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(12);body.addView(composer,cp);
-        section("GROUP MESSAGES","Refresh",()->showPage("Group Chat"));
-        LinearLayout groupFeed=column();
-        body.addView(groupFeed,lp(-1,-2));
-        groupMessagesListener=FirebaseFirestore.getInstance().collection("group_rooms").document(activeGroupId)
-            .collection("messages").orderBy("createdAt",com.google.firebase.firestore.Query.Direction.DESCENDING).limit(50)
-            .addSnapshotListener((snapshot,error)->{
-                if(!"Group Chat".equals(currentPage) || groupFeed.getParent()==null)return;
-                groupFeed.removeAllViews();
-                if(error!=null){groupFeed.addView(text("মেসেজগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করো।",11,MUTED,false));return;}
-                if(snapshot==null || snapshot.isEmpty()){groupFeed.addView(text("এই গ্রুপে এখনো কোনো মেসেজ নেই।",11,MUTED,false));return;}
-                for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()){
-                    LinearLayout card=column();pad(card,10,8,10,8);card.setBackground(shape(Color.rgb(31,30,43),Color.rgb(99,54,75),13));
-                    String author=doc.getString("senderName"),msg=doc.getString("text");
-                    card.addView(text(author==null?"OVI X Member":author,10,Color.rgb(255,174,193),true));
-                    TextView bodyText=text(msg==null?"":msg,12,WHITE,false);LinearLayout.LayoutParams bp=lp(-1,-2);bp.topMargin=dp(4);card.addView(bodyText,bp);
-                    LinearLayout.LayoutParams cardp=lp(-1,-2);cardp.bottomMargin=dp(6);groupFeed.addView(card,cardp);
-                }
-            });
-    }
 
-    // OVI X Community: real Firestore text posts, likes and comments.
     private void buildCommunity() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X COMMUNITY CHAT", "Refresh", () -> showPage("Community"));
@@ -1965,7 +1749,7 @@ public class MainActivity extends Activity {
         } else if (action.equals("Add Content")) {
             EditText title = adminField("Content title", false);
             EditText description = adminField("Short description", true);
-            EditText category = adminField("Category (Games / Apps / Education / Anime / Reels / Stories)", false);
+            EditText category = adminField("Category (Games / Apps / Education / Anime)", false);
             EditText url = adminField("Optional HTTPS link", false);
             EditText imageUrl = adminField("Optional cover image HTTPS link", false);
             LinearLayout form = column();
@@ -1983,8 +1767,7 @@ public class MainActivity extends Activity {
                         (lowerLink.contains(".mp4") || lowerLink.contains(".m3u8"));
                     if (t.isEmpty() || (!link.isEmpty() && !link.startsWith("https://")) ||
                         (!image.isEmpty() && !image.startsWith("https://")) ||
-                        ((selectedCategory.equalsIgnoreCase("Anime") || selectedCategory.equalsIgnoreCase("Reels")) && !animeLinkOk) ||
-                        (selectedCategory.equalsIgnoreCase("Stories") && link.isEmpty() && image.isEmpty())) {
+                        (selectedCategory.equalsIgnoreCase("Anime") && !animeLinkOk)) {
                         Toast.makeText(this, "Title/HTTPS link ঠিক করো। Anime হলে direct MP4 বা HLS link দিতে হবে।", Toast.LENGTH_LONG).show();
                         return;
                     }
