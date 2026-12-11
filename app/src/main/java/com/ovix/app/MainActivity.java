@@ -2549,6 +2549,10 @@ public class MainActivity extends Activity {
         banner("EDUCATION", "পড়াশোনা, নতুন দক্ষতা ও গবেষণার নির্ভরযোগ্য রিসোর্স",
                 "REFRESH", () -> showPage("Education"));
         chips(new String[]{"All", "School", "Skills", "Research", "Books", "Science"});
+        section("BANGLADESH LEARNING", "বাংলাদেশের সরকারি শিক্ষা ও পাঠ্যবই", null);
+        addWebEntry("মুক্তপাঠ (Muktopaath)", "বাংলা ভাষায় অনলাইন কোর্স, কুইজ ও দক্ষতা উন্নয়ন", "https://muktopaath.gov.bd/", "Education", "School");
+        addWebEntry("NCTB E-Books", "জাতীয় পাঠ্যপুস্তক বোর্ডের পাঠ্যবই ও ই-বুক", "https://nctb.gov.bd/pages/ebooks/", "Education", "Books");
+        addWebEntry("NCTB Official", "জাতীয় শিক্ষাক্রম, পাঠ্যবই ও শিক্ষা নোটিশ", "https://nctb.gov.bd/", "Education", "School");
         section("LEARN & STUDY", "বিষয়ভিত্তিক শেখা ও পরীক্ষার প্রস্তুতি", null);
         addWebEntry("Khan Academy", "গণিত, বিজ্ঞান ও অন্যান্য বিষয়ে বিনামূল্যে শেখা", "https://www.khanacademy.org", "Education", "School");
         addWebEntry("BBC Bitesize", "স্কুলের বিষয়, অনুশীলন ও রিভিশন", "https://www.bbc.co.uk/bitesize", "Education", "School");
