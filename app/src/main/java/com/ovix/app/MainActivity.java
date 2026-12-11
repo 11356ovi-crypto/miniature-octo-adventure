@@ -338,8 +338,25 @@ public class MainActivity extends Activity {
             player[0] = mp;
             mp.setLooping(true);
             mp.setVolume(0f, 0f);
-            video.start();
-            fallback.setVisibility(View.GONE);
+
+            // Fit the complete original video inside the banner. Do not crop
+            // the top/bottom or sides when the phone and video aspect ratios differ.
+            frame.post(() -> {
+                int fw = frame.getWidth();
+                int fh = frame.getHeight();
+                int vw = mp.getVideoWidth();
+                int vh = mp.getVideoHeight();
+                if (fw > 0 && fh > 0 && vw > 0 && vh > 0) {
+                    float scale = Math.min((float) fw / vw, (float) fh / vh);
+                    int fittedW = Math.max(1, Math.round(vw * scale));
+                    int fittedH = Math.max(1, Math.round(vh * scale));
+                    FrameLayout.LayoutParams fitted = new FrameLayout.LayoutParams(
+                        fittedW, fittedH, Gravity.CENTER);
+                    video.setLayoutParams(fitted);
+                }
+                video.start();
+                fallback.setVisibility(View.GONE);
+            });
         });
         video.setOnErrorListener((mp, what, extra) -> {
             video.setVisibility(View.GONE);
@@ -651,7 +668,9 @@ public class MainActivity extends Activity {
         root = column();
         root.setBackgroundColor(BG);
 
-        if (!page.equals("Login")) {
+        // Home already draws its own OVI X brand row; avoid a duplicate,
+        // overlapping title bar on the Home screen.
+        if (!page.equals("Login") && !page.equals("Home")) {
             LinearLayout header = row();
             pad(header, 14, 8, 14, 8);
             header.setBackground(gradient(18, Color.rgb(47, 31, 52),
