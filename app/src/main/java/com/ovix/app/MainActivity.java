@@ -51,13 +51,15 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
-    private final int BG = Color.rgb(11, 9, 14);
-    private final int PANEL = Color.rgb(24, 18, 25);
-    private final int PANEL2 = Color.rgb(33, 20, 29);
-    private final int PURPLE = Color.rgb(225, 58, 122);
-    private final int PURPLE2 = Color.rgb(164, 42, 85);
-    private final int WHITE = Color.WHITE;
-    private final int MUTED = Color.rgb(193, 184, 195);
+    // Anime-video palette: deep charcoal, flowing sea-glass teal, mist and warm ivory.
+    private final int BG = Color.rgb(8, 13, 16);
+    private final int PANEL = Color.rgb(19, 28, 29);
+    private final int PANEL2 = Color.rgb(27, 43, 43);
+    private final int PURPLE = Color.rgb(122, 224, 204);
+    private final int PURPLE2 = Color.rgb(43, 132, 122);
+    private final int WHITE = Color.rgb(246, 249, 245);
+    private final int MUTED = Color.rgb(177, 204, 197);
+    private LiquidBackdropDrawable liquidBackdrop;
 
     private LinearLayout root, body, bottom;
     private static final int RC_GOOGLE_SIGN_IN = 9001;
@@ -318,7 +320,7 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable(
             GradientDrawable.Orientation.TL_BR, colors);
         d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1), Color.rgb(112, 62, 82));
+        d.setStroke(dp(1), Color.argb(145, 91, 170, 154));
         return d;
     }
 
@@ -338,6 +340,62 @@ public class MainActivity extends Activity {
             .start();
     }
 
+
+    // Slow, low-contrast liquid aurora inspired by the uploaded Anime video.
+    // Drawn locally: no network, no extra permissions, and no paid service.
+    private final class LiquidBackdropDrawable extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint glow = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.animation.ValueAnimator motion;
+        private float phase = 0f;
+
+        LiquidBackdropDrawable() {
+            motion = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            motion.setDuration(14000L);
+            motion.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            motion.setInterpolator(new android.view.animation.LinearInterpolator());
+            motion.addUpdateListener(a -> {
+                phase = (Float) a.getAnimatedValue();
+                invalidateSelf();
+            });
+            motion.start();
+        }
+
+        @Override public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float w = b.width(), h = b.height();
+            if (w <= 0 || h <= 0) return;
+            canvas.drawColor(BG);
+            float wave = (float)Math.sin(phase * Math.PI * 2.0);
+            float wave2 = (float)Math.cos(phase * Math.PI * 2.0);
+            drawGlow(canvas, w * (0.12f + 0.08f * wave),
+                h * (0.18f + 0.05f * wave2), Math.max(w, h) * 0.52f,
+                Color.rgb(91, 190, 169), 52);
+            drawGlow(canvas, w * (0.91f + 0.06f * wave2),
+                h * (0.58f + 0.08f * wave), Math.max(w, h) * 0.48f,
+                Color.rgb(120, 178, 174), 38);
+            drawGlow(canvas, w * (0.42f + 0.10f * wave2),
+                h * (0.98f - 0.05f * wave), Math.max(w, h) * 0.42f,
+                Color.rgb(205, 190, 151), 23);
+        }
+
+        private void drawGlow(android.graphics.Canvas canvas, float x, float y,
+                              float radius, int color, int alpha) {
+            int center = android.graphics.Color.argb(alpha, Color.red(color),
+                Color.green(color), Color.blue(color));
+            int edge = android.graphics.Color.argb(0, Color.red(color),
+                Color.green(color), Color.blue(color));
+            glow.setShader(new android.graphics.RadialGradient(x, y, radius,
+                new int[]{center, edge}, null, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawCircle(x, y, radius, glow);
+            glow.setShader(null);
+        }
+
+        @Override public void setAlpha(int alpha) { glow.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) {
+            glow.setColorFilter(filter); invalidateSelf();
+        }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
 
     // Official Google Play-inspired four-colour mark, drawn locally (no remote icon dependency).
     private class PlayStoreLogoView extends View {
@@ -616,7 +674,7 @@ public class MainActivity extends Activity {
         LinearLayout status = row();
         pad(status, 12, 7, 12, 7);
         status.setBackground(shape(Color.rgb(32, 29, 42),
-            Color.rgb(92, 58, 79), 16));
+            Color.rgb(69, 119, 111), 16));
         TextView dot = text("●", 12, Color.rgb(92, 255, 177), true);
         dot.setGravity(Gravity.CENTER);
         status.addView(dot, lp(22, 24));
@@ -960,15 +1018,16 @@ public class MainActivity extends Activity {
         searchableText.clear();
 
         root = column();
-        root.setBackgroundColor(BG);
+        if (liquidBackdrop == null) liquidBackdrop = new LiquidBackdropDrawable();
+        root.setBackground(liquidBackdrop);
 
         // Home already draws its own OVI X brand row; avoid a duplicate,
         // overlapping title bar on the Home screen.
         if (!page.equals("Login") && !page.equals("Home")) {
             LinearLayout header = row();
             pad(header, 14, 8, 14, 8);
-            header.setBackground(gradient(18, Color.rgb(47, 31, 52),
-                Color.rgb(16, 20, 31)));
+            header.setBackground(gradient(18, Color.rgb(31, 57, 56),
+                Color.rgb(12, 24, 29)));
             header.setElevation(dp(5));
             TextView back = text(page.equals("Home") ? "☰" : "‹", 27, WHITE, true);
             back.setGravity(Gravity.CENTER);
@@ -1112,8 +1171,8 @@ public class MainActivity extends Activity {
     private void banner(String title, String subtitle, String button, Runnable action) {
         LinearLayout box = column();
         pad(box, 16, 15, 16, 15);
-        box.setBackground(gradient(20, Color.rgb(111, 48, 73),
-            Color.rgb(53, 30, 49), Color.rgb(17, 21, 33)));
+        box.setBackground(gradient(20, Color.rgb(67, 126, 115),
+            Color.rgb(35, 72, 70), Color.rgb(10, 23, 28)));
         box.setElevation(dp(7));
         box.addView(text(title, 21, WHITE, true));
         TextView sub = text(subtitle, 12, MUTED, false);
@@ -1228,14 +1287,14 @@ public class MainActivity extends Activity {
     private void addCard(Entry e, String button) {
         LinearLayout card = row();
         pad(card, 9, 8, 9, 8);
-        card.setBackground(gradient(17, Color.rgb(37, 31, 46),
-            Color.rgb(18, 22, 34)));
+        card.setBackground(gradient(17, Color.rgb(29, 45, 45),
+            Color.rgb(14, 28, 32)));
         card.setElevation(dp(3));
 
         int id = imageId(e.icon);
         if (e.appIcon != null || (e.imageUrl != null && !e.imageUrl.isEmpty()) || id != 0) {
             FrameLayout iconBox = new FrameLayout(this);
-            iconBox.setBackground(shape(PANEL2, Color.rgb(91,48,72), 14));
+            iconBox.setBackground(shape(PANEL2, Color.rgb(74,133,122), 14));
             iconBox.setClipToOutline(true);
             ImageView icon = new ImageView(this);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -1249,7 +1308,7 @@ public class MainActivity extends Activity {
         } else {
             TextView icon = text(e.action, 23, WHITE, true);
             icon.setGravity(Gravity.CENTER);
-            icon.setBackground(shape(PANEL2, Color.rgb(91,48,72), 14));
+            icon.setBackground(shape(PANEL2, Color.rgb(74,133,122), 14));
             card.addView(icon, lp(52, 52));
         }
 
@@ -1785,7 +1844,7 @@ public class MainActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         icon.setPadding(dp(4), dp(4), dp(4), dp(4));
-        icon.setBackground(shape(Color.rgb(111, 48, 73), Color.rgb(152, 76, 101), 13));
+        icon.setBackground(shape(Color.rgb(67, 126, 115), Color.rgb(152, 76, 101), 13));
         String host = Uri.parse(url).getHost();
         if (host != null) {
             if (host.equals("t.me")) host = "telegram.org";
@@ -2869,7 +2928,7 @@ public class MainActivity extends Activity {
             LinearLayout setting=row();
             setting.setGravity(Gravity.CENTER_VERTICAL);
             pad(setting,12,10,12,10);
-            setting.setBackground(shape(Color.rgb(24,19,28),Color.rgb(91,48,72),16));
+            setting.setBackground(shape(Color.rgb(24,19,28),Color.rgb(74,133,122),16));
             AppIconView iconView=new AppIconView(icons[i],Color.rgb(255,128,174));
             setting.addView(iconView,lp(34,34));
             LinearLayout details=column();
@@ -3590,7 +3649,7 @@ public class MainActivity extends Activity {
         LinearLayout loginPanel = column();
         pad(loginPanel, 14, 15, 14, 15);
         loginPanel.setBackground(gradient(22, Color.rgb(50, 33, 51),
-            Color.rgb(23, 24, 38), Color.rgb(16, 20, 31)));
+            Color.rgb(23, 24, 38), Color.rgb(12, 24, 29)));
         loginPanel.setElevation(dp(8));
 
         TextView googleTitle = text("Continue with Google", 17, WHITE, true);
