@@ -123,6 +123,30 @@ public class MainActivity extends Activity {
             .start();
     }
 
+
+    // Official Google Play-inspired four-colour mark, drawn locally (no remote icon dependency).
+    private class PlayStoreLogoView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        PlayStoreLogoView() { super(MainActivity.this); }
+        private void polygon(Canvas c, int color, float... xy) {
+            Path path = new Path();
+            path.moveTo(xy[0], xy[1]);
+            for (int i=2; i<xy.length; i+=2) path.lineTo(xy[i], xy[i+1]);
+            path.close(); paint.setColor(color); c.drawPath(path, paint);
+        }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            float w=getWidth(), h=getHeight();
+            c.save();
+            c.scale(w/100f,h/100f);
+            polygon(c, Color.rgb(66,133,244), 7,5, 54,50, 7,95);
+            polygon(c, Color.rgb(52,168,83), 7,5, 94,44, 54,50);
+            polygon(c, Color.rgb(234,67,53), 54,50, 94,56, 7,95);
+            polygon(c, Color.rgb(251,188,5), 7,5, 54,50, 7,95);
+            c.restore();
+        }
+    }
+
     // Locally animated original anime-inspired artwork; no paid API required.
     private class AnimeHeroView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -166,6 +190,7 @@ public class MainActivity extends Activity {
             c.drawCircle(cx+dp(82),cy,dp(3),p); c.restore();
 
             c.save(); c.translate(cx,cy+(float)Math.sin(phase*6.28f)*dp(3));
+            c.rotate((float)Math.sin(phase*6.28f)*1.4f);
             float scale=Math.min(w/340f,h/185f); c.scale(scale,scale);
             // Soft rim glow.
             p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(45,255,110,150));
@@ -180,6 +205,19 @@ public class MainActivity extends Activity {
                 new int[]{Color.rgb(255,111,151),Color.rgb(105,55,105),Color.rgb(24,25,43)},
                 null,Shader.TileMode.CLAMP));
             c.drawRoundRect(-58,34,58,126,27,27,p); p.setShader(null);
+            // A small waving arm gives the mascot a visible, repeating motion.
+            c.save();
+            c.rotate((float)Math.sin(phase*6.28f)*20f, 43, 59);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(15); p.setColor(Color.rgb(176,82,125));
+            c.drawLine(42,61,59,34,p);
+            p.setStrokeWidth(10); p.setColor(Color.rgb(246,205,190));
+            c.drawLine(59,34,63,18,p);
+            p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(246,205,190));
+            c.drawCircle(64,15,7,p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2);
+            c.drawLine(62,11,59,5,p); c.drawLine(66,10,68,4,p);
+            p.setStyle(Paint.Style.FILL); c.restore();
             p.setColor(Color.rgb(245,220,224));
             c.drawRoundRect(-8,42,8,116,5,5,p);
             // Neck and face.
@@ -210,14 +248,23 @@ public class MainActivity extends Activity {
             // Eyes, brows, nose and smile.
             p.setColor(Color.rgb(55,37,58)); c.drawRoundRect(-24,-15,-7,-11,3,3,p);
             c.drawRoundRect(7,-15,24,-11,3,3,p);
-            p.setShader(new LinearGradient(0,-11,0,3,
-                new int[]{Color.rgb(67,91,118),Color.rgb(39,43,72),Color.rgb(20,20,39)},
-                null,Shader.TileMode.CLAMP));
-            c.drawOval(new RectF(-21,-10,-10,2),p);
-            c.drawOval(new RectF(10,-10,21,2),p); p.setShader(null);
-            p.setColor(Color.WHITE); c.drawCircle(-14,-6,dp(2),p); c.drawCircle(17,-6,dp(2),p);
-            p.setColor(Color.argb(150,255,255,255));
-            c.drawCircle(-11,-2,dp(1),p); c.drawCircle(20,-2,dp(1),p);
+            boolean blink = phase > 0.46f && phase < 0.515f;
+            if (blink) {
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.4f);
+                p.setColor(Color.rgb(39,31,52));
+                c.drawArc(new RectF(-22,-10,-8,1),15,150,false,p);
+                c.drawArc(new RectF(8,-10,22,1),15,150,false,p);
+                p.setStyle(Paint.Style.FILL);
+            } else {
+                p.setShader(new LinearGradient(0,-11,0,3,
+                    new int[]{Color.rgb(67,91,118),Color.rgb(39,43,72),Color.rgb(20,20,39)},
+                    null,Shader.TileMode.CLAMP));
+                c.drawOval(new RectF(-21,-10,-10,2),p);
+                c.drawOval(new RectF(10,-10,21,2),p); p.setShader(null);
+                p.setColor(Color.WHITE); c.drawCircle(-14,-6,dp(2),p); c.drawCircle(17,-6,dp(2),p);
+                p.setColor(Color.argb(150,255,255,255));
+                c.drawCircle(-11,-2,dp(1),p); c.drawCircle(20,-2,dp(1),p);
+            }
             p.setColor(Color.rgb(213,133,137)); c.drawCircle(-25,8,dp(4),p); c.drawCircle(25,8,dp(4),p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(Color.rgb(135,65,79));
             c.drawArc(new RectF(-9,6,9,20),15,150,false,p); p.setStyle(Paint.Style.FILL);
@@ -288,8 +335,16 @@ public class MainActivity extends Activity {
     private void addPlayStoreSearch(boolean games) {
         LinearLayout panel=column(); pad(panel,12,11,12,11);
         panel.setBackground(gradient(18,Color.rgb(41,31,48),Color.rgb(17,22,33)));
-        panel.addView(text(games ? "GOOGLE PLAY • GAME DISCOVERY" : "GOOGLE PLAY • APP DISCOVERY",12,WHITE,true));
-        panel.addView(text("OVI X থেকে খুঁজে সরাসরি Play Store-এ ইনস্টল করো",10,MUTED,false));
+        LinearLayout storeHeading=row();
+        PlayStoreLogoView playLogo=new PlayStoreLogoView();
+        LinearLayout.LayoutParams logoParams=lp(34,34); logoParams.rightMargin=dp(10);
+        storeHeading.addView(playLogo,logoParams);
+        LinearLayout storeTitle=column();
+        storeTitle.addView(text("Google Play",15,WHITE,true));
+        storeTitle.addView(text(games ? "Game discovery" : "App discovery",10,MUTED,false));
+        storeHeading.addView(storeTitle,new LinearLayout.LayoutParams(0,-2,1));
+        panel.addView(storeHeading);
+        panel.addView(text("সরাসরি Google Play Store-এ খুঁজে দেখো",10,MUTED,false));
         EditText query=new EditText(this);
         query.setSingleLine(true); query.setTextColor(WHITE); query.setHintTextColor(MUTED);
         query.setHint(games ? "গেমের নাম লিখে খুঁজুন" : "অ্যাপের নাম লিখে খুঁজুন");
@@ -741,26 +796,36 @@ public class MainActivity extends Activity {
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
         String[] names = {"Games", "Apps", "Community", "Messenger", "Files", "Education", "Online", "Profile"};
-        String[] icons = {"🎮", "▣", "◉", "✉", "📁", "🎓", "◎", "♙"};
-        for (int i=0; i<names.length; i+=3) {
+        String[] icons = {"🎮", "📲", "💬", "✉️", "📁", "🎓", "🌐", "👤"};
+        String[] descriptions = {"Discover games", "Explore apps", "Live community chat", "Private messages",
+            "Published downloads", "Learning resources", "Useful websites", "Your account"};
+        int[][] tileColors = {{255,133,65},{72,150,255},{44,190,151},{155,112,255},
+            {238,171,70},{64,178,202},{74,151,210},{225,88,140}};
+        for (int i=0; i<names.length; i+=2) {
             LinearLayout r = row();
-            for (int j=i; j<Math.min(i+3, names.length); j++) {
+            for (int j=i; j<Math.min(i+2, names.length); j++) {
                 final String page = names[j];
-                final String tileLabel = names[j];
                 LinearLayout tile = column();
-                tile.setGravity(Gravity.CENTER);
-                pad(tile, 5, 10, 5, 10);
-                tile.setBackground(gradient(17, Color.rgb(58, 34, 51),
-                    Color.rgb(20, 24, 36)));
-                tile.setElevation(dp(4));
-                TextView ic = text(icons[j], 27, WHITE, true);
+                tile.setGravity(Gravity.CENTER_VERTICAL);
+                pad(tile, 12, 10, 10, 10);
+                tile.setBackground(gradient(19, Color.rgb(42, 32, 48), Color.rgb(17, 23, 35)));
+                tile.setElevation(dp(3));
+                LinearLayout top=row();
+                TextView ic = text(icons[j], 25, WHITE, true);
                 ic.setGravity(Gravity.CENTER);
-                tile.addView(ic);
-                TextView label = text(tileLabel, 12, WHITE, true);
-                label.setGravity(Gravity.CENTER);
-                tile.addView(label);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(84), 1);
-                p.setMargins(dp(3), dp(2), dp(3), dp(2));
+                ic.setBackground(shape(Color.rgb(tileColors[j][0],tileColors[j][1],tileColors[j][2]),
+                    0,14));
+                top.addView(ic,lp(43,43));
+                TextView arrow=text("›",22,MUTED,true); arrow.setGravity(Gravity.CENTER);
+                top.addView(arrow,new LinearLayout.LayoutParams(0,dp(42),1));
+                tile.addView(top);
+                TextView label = text(names[j], 13, WHITE, true);
+                LinearLayout.LayoutParams labelParams=lp(-1,23); labelParams.topMargin=dp(5);
+                tile.addView(label,labelParams);
+                TextView desc=text(descriptions[j],9,MUTED,false);
+                tile.addView(desc);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(112), 1);
+                p.setMargins(dp(4), dp(4), dp(4), dp(4));
                 r.addView(tile, p);
                 tile.setOnClickListener(v -> {
                     animatePress(tile);
