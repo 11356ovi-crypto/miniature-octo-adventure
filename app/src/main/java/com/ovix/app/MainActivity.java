@@ -418,6 +418,133 @@ public class MainActivity extends Activity {
         addCard(new Entry(name, description, "", category, filter, "›", url, iconUrl), "OPEN");
     }
 
+
+    // Original, locally drawn outline icon set. No emoji glyphs or remote icon service required.
+    private class AppIconView extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String kind;
+        private final int tint;
+        AppIconView(String key, int color) {
+            super(MainActivity.this);
+            kind = key;
+            tint = color;
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+        private void line(Canvas c, float x1, float y1, float x2, float y2) {
+            c.drawLine(x1,y1,x2,y2,p);
+        }
+        private void circle(Canvas c,float x,float y,float r) { c.drawCircle(x,y,r,p); }
+        private void rounded(Canvas c,float l,float t,float r,float b,float rad) {
+            c.drawRoundRect(l,t,r,b,rad,rad,p);
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float scale=Math.min(getWidth(),getHeight())/32f;
+            if(scale<=0) return;
+            canvas.save();
+            canvas.translate((getWidth()-32*scale)/2f,(getHeight()-32*scale)/2f);
+            canvas.scale(scale,scale);
+            p.setColor(tint); p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.0f); p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            switch(kind) {
+                case "game":
+                    rounded(canvas,3,9,29,23,6); circle(canvas,10,16,1.3f);
+                    line(canvas,10,13,10,19); line(canvas,7,16,13,16);
+                    circle(canvas,22,14,1); circle(canvas,25,18,1); break;
+                case "apps":
+                    rounded(canvas,4,4,13,13,2); rounded(canvas,19,4,28,13,2);
+                    rounded(canvas,4,19,13,28,2); rounded(canvas,19,19,28,28,2); break;
+                case "tools":
+                    circle(canvas,11,11,5); line(canvas,15,15,27,27);
+                    line(canvas,7,7,11,11); line(canvas,11,7,7,11);
+                    circle(canvas,26,26,2); break;
+                case "education":
+                case "books":
+                    canvas.drawPath(path(-1,8,15,5,15,25,15,21,1,24,1,8),p);
+                    line(canvas,16,5,16,25); line(canvas,3,10,12,8);
+                    line(canvas,20,8,28,10); line(canvas,3,15,12,13);
+                    line(canvas,20,13,28,15); break;
+                case "video":
+                    rounded(canvas,3,6,29,26,5);
+                    Path play=new Path(); play.moveTo(13,11); play.lineTo(21,16);
+                    play.lineTo(13,21); play.close(); canvas.drawPath(play,p); break;
+                case "design":
+                    circle(canvas,16,16,12); circle(canvas,11,11,1.3f);
+                    circle(canvas,19,10,1.3f); circle(canvas,22,16,1.3f);
+                    circle(canvas,12,20,1.3f); break;
+                case "music":
+                    line(canvas,19,6,19,22); line(canvas,19,6,27,4);
+                    line(canvas,27,4,27,19); canvas.drawOval(new RectF(10,19,19,26),p);
+                    canvas.drawOval(new RectF(19,16,28,23),p); break;
+                case "chat":
+                case "whatsapp":
+                    rounded(canvas,3,4,29,23,6);
+                    Path tail=new Path(); tail.moveTo(9,22); tail.lineTo(7,28);
+                    tail.lineTo(15,23); canvas.drawPath(tail,p);
+                    if(kind.equals("whatsapp")) { circle(canvas,12,13,1); circle(canvas,20,13,1); }
+                    else { circle(canvas,10,14,1); circle(canvas,16,14,1); circle(canvas,22,14,1); }
+                    break;
+                case "productivity":
+                case "study":
+                    rounded(canvas,5,4,27,28,3);
+                    for(int y=10;y<=22;y+=6){line(canvas,11,y,13,y+2);line(canvas,13,y+2,16,y-2);line(canvas,19,y,24,y);} break;
+                case "image":
+                    rounded(canvas,3,4,29,28,4); circle(canvas,22,10,2);
+                    Path mountain=new Path(); mountain.moveTo(5,24); mountain.lineTo(12,14);
+                    mountain.lineTo(17,20); mountain.lineTo(21,16); mountain.lineTo(28,25);
+                    canvas.drawPath(mountain,p); break;
+                case "files":
+                    Path folder=new Path(); folder.moveTo(3,9); folder.lineTo(13,9);
+                    folder.lineTo(16,12); folder.lineTo(29,12); folder.lineTo(27,26);
+                    folder.lineTo(4,26); folder.close(); canvas.drawPath(folder,p);
+                    line(canvas,4,13,28,13); break;
+                case "vip":
+                    Path hex=new Path(); hex.moveTo(16,3); hex.lineTo(27,9);
+                    hex.lineTo(27,22); hex.lineTo(16,29); hex.lineTo(5,22);
+                    hex.lineTo(5,9); hex.close(); canvas.drawPath(hex,p);
+                    line(canvas,10,11,22,21); line(canvas,22,11,10,21); break;
+                case "home":
+                    Path roof=new Path(); roof.moveTo(3,15); roof.lineTo(16,4);
+                    roof.lineTo(29,15); canvas.drawPath(roof,p);
+                    line(canvas,7,14,7,28); line(canvas,25,14,25,28);
+                    line(canvas,7,28,25,28); rounded(canvas,13,19,19,28,1); break;
+                case "explore":
+                    circle(canvas,14,14,9); line(canvas,21,21,29,29); break;
+                case "download":
+                    line(canvas,16,4,16,21); line(canvas,9,15,16,22); line(canvas,23,15,16,22);
+                    line(canvas,5,27,27,27); break;
+                case "saved":
+                    Path heart=new Path(); heart.moveTo(16,27); heart.cubicTo(12,23,4,17,4,11);
+                    heart.cubicTo(4,4,13,3,16,10); heart.cubicTo(20,3,28,4,28,11);
+                    heart.cubicTo(28,17,20,23,16,27); canvas.drawPath(heart,p); break;
+                case "profile":
+                    circle(canvas,16,10,5); canvas.drawArc(new RectF(5,17,27,31),180,180,false,p); break;
+                case "info":
+                    circle(canvas,16,16,12); circle(canvas,16,10,1);
+                    line(canvas,16,14,16,22); break;
+                case "telegram":
+                    Path plane=new Path(); plane.moveTo(3,15); plane.lineTo(29,4);
+                    plane.lineTo(22,28); plane.lineTo(15,19); plane.close(); canvas.drawPath(plane,p);
+                    line(canvas,15,19,29,4); break;
+                case "channel":
+                    rounded(canvas,3,5,29,27,4); line(canvas,9,11,23,11);
+                    line(canvas,9,16,23,16); line(canvas,9,21,19,21); break;
+                case "tiktok":
+                    line(canvas,18,4,18,21); line(canvas,18,7,26,10);
+                    canvas.drawOval(new RectF(8,19,18,27),p); break;
+                default:
+                    circle(canvas,16,16,11); line(canvas,10,16,22,16); line(canvas,16,10,16,22);
+            }
+            canvas.restore();
+        }
+        private Path path(float... xy) {
+            Path result=new Path(); result.moveTo(xy[0],xy[1]);
+            for(int i=2;i<xy.length;i+=2) result.lineTo(xy[i],xy[i+1]);
+            result.close(); return result;
+        }
+    }
+
     private TextView text(String s, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
@@ -930,7 +1057,7 @@ public class MainActivity extends Activity {
         String[] destinations = {"Games", "Apps", "Tools", "Education", "Video & Editing", "Photo & Design",
             "Music & Audio", "Social & Communication", "Productivity", "Books & PDF",
             "Wallpapers & Themes", "Admission & Study", "Digital Files", "VIP Zone"};
-        String[] icons = {"🎮", "📲", "🧰", "🎓", "🎬", "🎨", "🎧", "💬", "🗂", "📚", "🖼", "📝", "📁", "◆"};
+        String[] iconKeys = {"game","apps","tools","education","video","design","music","chat","productivity","books","image","study","files","vip"};
         String[] descriptions = {"Discover games", "Explore apps", "Useful utilities", "Study resources",
             "Video tools", "Design resources", "Music services", "Social platforms", "Work tools",
             "Books and PDFs", "Themes and wallpapers", "Admission materials", "Published downloads",
@@ -948,7 +1075,7 @@ public class MainActivity extends Activity {
                 tile.setBackground(gradient(19, Color.rgb(42, 32, 48), Color.rgb(17, 23, 35)));
                 tile.setElevation(dp(3));
                 LinearLayout top=row();
-                TextView ic = text(icons[j], 25, WHITE, true);
+                AppIconView ic = new AppIconView(iconKeys[j], WHITE);
                 ic.setGravity(Gravity.CENTER);
                 ic.setBackground(shape(Color.rgb(tileColors[j][0],tileColors[j][1],tileColors[j][2]),
                     0,14));
@@ -973,13 +1100,13 @@ public class MainActivity extends Activity {
         }
         LinearLayout quickRow = row();
         String[] quickNames = {"Saved Items", "Support"};
-        String[] quickIcons = {"♡", "ⓘ"};
+        String[] quickIcons = {"saved", "info"};
         String[] quickDescriptions = {"সংরক্ষিত কনটেন্ট এখানে থাকবে", "Help and official links"};
         for (int q=0; q<quickNames.length; q++) {
             final String target = quickNames[q];
             LinearLayout quick = column(); quick.setGravity(Gravity.CENTER); pad(quick,8,9,8,9);
             quick.setBackground(gradient(17,Color.rgb(58,34,51),Color.rgb(20,24,36)));
-            quick.addView(text(quickIcons[q],22,WHITE,true));
+            AppIconView quickIcon=new AppIconView(quickIcons[q],WHITE); quick.addView(quickIcon,lp(24,24));
             TextView quickTitle=text(target,11,WHITE,true); quickTitle.setGravity(Gravity.CENTER); quick.addView(quickTitle);
             TextView quickDesc=text(quickDescriptions[q],8,MUTED,false); quickDesc.setGravity(Gravity.CENTER); quick.addView(quickDesc);
             LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(76),1); qp.setMargins(dp(3),dp(2),dp(3),dp(2));
@@ -2677,12 +2804,12 @@ public class MainActivity extends Activity {
     private void socialRow() {
         LinearLayout r = row();
         String[] names = {"WhatsApp", "Telegram", "Channel", "TikTok"};
-        String[] icons = {"◉", "➤", "▣", "♪"};
+        String[] iconKeys = {"whatsapp", "telegram", "channel", "tiktok"};
         for (int i=0; i<names.length; i++) {
             final String name = names[i];
             LinearLayout c = column();
             c.setGravity(Gravity.CENTER);
-            TextView ic = text(icons[i], 22, WHITE, true);
+            AppIconView ic = new AppIconView(iconKeys[i], WHITE);
             ic.setGravity(Gravity.CENTER);
             ic.setBackground(shape(PURPLE2, PURPLE, 40));
             c.addView(ic, lp(45, 45));
@@ -2725,7 +2852,7 @@ public class MainActivity extends Activity {
         pad(bottom, 3, 5, 3, 5);
         String[] pages = {"Home", "Explore", "Downloads", "Saved", "Profile"};
         String[] labels = {"Home", "Explore", "Files", "Saved", "Profile"};
-        String[] icons = {"⌂", "⌕", "↓", "♡", "♙"};
+        String[] iconKeys = {"home", "explore", "download", "saved", "profile"};
         for (int i=0; i<pages.length; i++) {
             final String page = pages[i];
             boolean selected;
@@ -2755,9 +2882,9 @@ public class MainActivity extends Activity {
                 ? shape(Color.rgb(118, 56, 83), Color.rgb(255, 135, 169), 14)
                 : shape(Color.TRANSPARENT, 0, 14));
             int color = selected ? Color.rgb(255,218,226) : MUTED;
-            TextView ic = text(icons[i], 19, color, true);
+            AppIconView ic = new AppIconView(iconKeys[i], color);
             ic.setGravity(Gravity.CENTER);
-            item.addView(ic);
+            item.addView(ic, lp(23,23));
             TextView label = text(labels[i], 8, color, true);
             label.setGravity(Gravity.CENTER);
             item.addView(label);
