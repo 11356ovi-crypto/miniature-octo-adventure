@@ -808,7 +808,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
-            case "Game Shop": buildGameShop(); break;
+            case "Game Shop": buildMarketplace(); break;
             case "Support": buildSupport(); break;
             
             case "Community": buildCommunity(); break;
@@ -1217,14 +1217,14 @@ public class MainActivity extends Activity {
         pad(gameShopEntry, 16, 14, 16, 14);
         gameShopEntry.setBackground(gradient(20, Color.rgb(105,42,72), Color.rgb(34,18,31)));
         gameShopEntry.setElevation(dp(5));
-        gameShopEntry.addView(text("OVI X GAME SHOP", 19, WHITE, true));
-        gameShopEntry.addView(text("Games TopUp • Fast, Safe & Reliable", 12, MUTED, false));
-        TextView openShop = text("OPEN GAME SHOP  ›", 12, WHITE, true);
+        gameShopEntry.addView(text("OVI X MARKETPLACE", 19, WHITE, true));
+        gameShopEntry.addView(text("Apps • Websites • Games • Digital Services", 12, MUTED, false));
+        TextView openShop = text("EXPLORE MARKETPLACE  ›", 12, WHITE, true);
         openShop.setGravity(Gravity.CENTER);
         openShop.setBackground(shape(PURPLE2, 0, 18));
         LinearLayout.LayoutParams osp=lp(-1,44); osp.topMargin=dp(10);
         gameShopEntry.addView(openShop,osp);
-        openShop.setOnClickListener(v -> showPage("Game Shop"));
+        openShop.setOnClickListener(v -> showPage("Marketplace"));
         LinearLayout.LayoutParams gesp=lp(-1,-2); gesp.topMargin=dp(12); gesp.bottomMargin=dp(8);
         body.addView(gameShopEntry,gesp);
 
