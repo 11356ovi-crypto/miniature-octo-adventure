@@ -1065,6 +1065,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams hintParams = lp(-1, -2);
         hintParams.bottomMargin = dp(8);
         body.addView(inboxHint, hintParams);
+        TextView inboxStatus = text("সাম্প্রতিক মেসেজ লোড হচ্ছে…", 10, MUTED, false);
+        LinearLayout.LayoutParams inboxStatusParams = lp(-1, 28);
+        body.addView(inboxStatus, inboxStatusParams);
         LinearLayout messageFeed=column();
         body.addView(messageFeed,lp(-1,-2));
         directMessagesListener=FirebaseFirestore.getInstance().collection("direct_messages")
@@ -1072,7 +1075,13 @@ public class MainActivity extends Activity {
             .addSnapshotListener((snapshot,error)->{
                 if(!"Messenger".equals(currentPage) || messageFeed.getParent()==null) return;
                 messageFeed.removeAllViews();
-                if(error!=null) { messageFeed.addView(text("Inbox এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।",11,MUTED,false)); return; }
+                if(error!=null) {
+                    inboxStatus.setText("INBOX • লোড করা যায়নি");
+                    messageFeed.addView(text("Inbox এখন পাওয়া যাচ্ছে না। Internet বা Firestore Rules পরীক্ষা করে Refresh করো।",11,MUTED,false));
+                    return;
+                }
+                int inboxCount = snapshot == null ? 0 : snapshot.size();
+                inboxStatus.setText("INBOX • " + inboxCount + " টি সাম্প্রতিক মেসেজ");
                 if(snapshot==null || snapshot.isEmpty()) { 
                     LinearLayout empty = column(); pad(empty,14,18,14,18);
                     empty.setGravity(Gravity.CENTER);
