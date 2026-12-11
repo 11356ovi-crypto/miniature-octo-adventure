@@ -339,16 +339,28 @@ public class MainActivity extends Activity {
             mp.setLooping(true);
             mp.setVolume(0f, 0f);
 
-            // Fit the complete original video inside the banner. Do not crop
-            // the top/bottom or sides when the phone and video aspect ratios differ.
+            // Cover the full banner from left edge to right edge.
+            // Scale proportionally and crop only the overflow, avoiding blank side gaps.
             frame.post(() -> {
-                // Fill the entire rounded hero frame edge-to-edge.
-                // This removes the unused strip at the right side of the banner.
-                FrameLayout.LayoutParams fill = new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    Gravity.CENTER);
-                video.setLayoutParams(fill);
+                int frameWidth = frame.getWidth();
+                int frameHeight = frame.getHeight();
+                int videoWidth = mp.getVideoWidth();
+                int videoHeight = mp.getVideoHeight();
+                if (frameWidth > 0 && frameHeight > 0 && videoWidth > 0 && videoHeight > 0) {
+                    float scale = Math.max(
+                        (float) frameWidth / (float) videoWidth,
+                        (float) frameHeight / (float) videoHeight);
+                    int scaledWidth = Math.round(videoWidth * scale);
+                    int scaledHeight = Math.round(videoHeight * scale);
+                    FrameLayout.LayoutParams cover = new FrameLayout.LayoutParams(
+                        scaledWidth, scaledHeight, Gravity.CENTER);
+                    video.setLayoutParams(cover);
+                } else {
+                    FrameLayout.LayoutParams cover = new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER);
+                    video.setLayoutParams(cover);
+                }
                 video.start();
                 fallback.setVisibility(View.GONE);
             });
