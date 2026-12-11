@@ -1,0 +1,2 @@
+Place the supplied home hero video here with this exact filename: ovi_x_home_anime.mp4
+The Android Home screen loads this public raw GitHub asset URL and loops it muted by default. The in-app SOUND ON/OFF control toggles its audio.
