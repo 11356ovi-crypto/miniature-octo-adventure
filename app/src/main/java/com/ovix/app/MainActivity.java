@@ -1615,17 +1615,24 @@ public class MainActivity extends Activity {
     }
 
     private void buildEducation() {
-        addSearch("Search study...");
-        banner("EDUCATION", "বিশ্বস্ত শিক্ষামূলক ওয়েবসাইট ও প্রকাশিত স্টাডি রিসোর্স",
+        addSearch("Search courses, subjects, books...");
+        banner("EDUCATION", "পড়াশোনা, নতুন দক্ষতা ও গবেষণার নির্ভরযোগ্য রিসোর্স",
                 "REFRESH", () -> showPage("Education"));
-        chips(new String[]{"All", "School", "Research", "Books"});
-        section("STUDY RESOURCES", "", null);
-        addWebEntry("Khan Academy", "বিনামূল্যে বিষয়ভিত্তিক শেখার রিসোর্স", "https://www.khanacademy.org", "Education", "School");
-        addWebEntry("BBC Bitesize", "স্কুলের বিষয় ও রিভিশন", "https://www.bbc.co.uk/bitesize", "Education", "School");
+        chips(new String[]{"All", "School", "Skills", "Research", "Books", "Science"});
+        section("LEARN & STUDY", "বিষয়ভিত্তিক শেখা ও পরীক্ষার প্রস্তুতি", null);
+        addWebEntry("Khan Academy", "গণিত, বিজ্ঞান ও অন্যান্য বিষয়ে বিনামূল্যে শেখা", "https://www.khanacademy.org", "Education", "School");
+        addWebEntry("BBC Bitesize", "স্কুলের বিষয়, অনুশীলন ও রিভিশন", "https://www.bbc.co.uk/bitesize", "Education", "School");
+        addWebEntry("OpenLearn", "বিভিন্ন বিষয়ে বিনামূল্যে অনলাইন কোর্স", "https://www.open.edu/openlearn", "Education", "Skills");
+        addWebEntry("freeCodeCamp", "প্রোগ্রামিং শেখা ও হাতে-কলমে অনুশীলন", "https://www.freecodecamp.org/learn", "Education", "Skills");
+        section("RESEARCH & SCIENCE", "তথ্য, গবেষণা ও ইন্টারঅ্যাকটিভ বিজ্ঞান", null);
         addWebEntry("Google Scholar", "গবেষণাপত্র ও একাডেমিক লেখা খুঁজুন", "https://scholar.google.com", "Education", "Research");
-        addWebEntry("Wikipedia", "বিষয়ভিত্তিক তথ্য ও রেফারেন্স", "https://www.wikipedia.org", "Education", "Research");
+        addWebEntry("Wikipedia", "বিষয়ভিত্তিক প্রাথমিক তথ্য ও রেফারেন্স", "https://www.wikipedia.org", "Education", "Research");
+        addWebEntry("PhET Simulations", "বিজ্ঞান ও গণিতের ইন্টারঅ্যাকটিভ সিমুলেশন", "https://phet.colorado.edu", "Education", "Science");
+        addWebEntry("MIT OpenCourseWare", "MIT-এর প্রকাশিত কোর্সের লেকচার ও নোট", "https://ocw.mit.edu", "Education", "Science");
+        section("FREE BOOKS & TEXTBOOKS", "অনলাইনে পড়ার জন্য বই ও পাঠ্যবই", null);
         addWebEntry("OpenStax", "বিনামূল্যে অনলাইন পাঠ্যবই", "https://openstax.org", "Education", "Books");
-        section("OVI X PUBLISHED RESOURCES", "", null);
+        addWebEntry("Project Gutenberg", "পাবলিক-ডোমেইন বইয়ের ডিজিটাল লাইব্রেরি", "https://www.gutenberg.org", "Education", "Books");
+        section("OVI X PUBLISHED RESOURCES", "অ্যাডমিন প্রকাশিত স্টাডি কনটেন্ট", null);
         loadFirestoreEntries("content", "Education", 100);
     }
 
