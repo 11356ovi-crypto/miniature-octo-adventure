@@ -2715,13 +2715,14 @@ public class MainActivity extends Activity {
             displayName.trim().isEmpty() || displayName.length() > 30) return;
         com.google.firebase.firestore.DocumentReference ref =
             FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
-        ref.get().addOnSuccessListener(doc -> {
-            if (!doc.exists()) return;
-            Map<String, Object> publicData = new HashMap<>();
-            publicData.put("displayName", displayName.trim());
-            publicData.put("updatedAt", System.currentTimeMillis());
-            ref.set(publicData, com.google.firebase.firestore.SetOptions.merge());
-        });
+        Map<String, Object> publicData = new HashMap<>();
+        publicData.put("displayName", displayName.trim());
+        publicData.put("updatedAt", System.currentTimeMillis());
+        // Merge creates the public directory entry on first profile sync and
+        // safely updates only the two public fields on later syncs.
+        ref.set(publicData, com.google.firebase.firestore.SetOptions.merge())
+            .addOnFailureListener(error -> android.util.Log.w(
+                "OVI_X_PROFILE", "Public profile sync failed", error));
     }
 
     private void managePublicProfile(FirebaseUser user) {
