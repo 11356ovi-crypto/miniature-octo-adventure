@@ -767,7 +767,7 @@ public class MainActivity extends Activity {
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
                 String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "VIP Zone", "Saved Items", "Recent Activity", "Support", "Profile"};
+                    "Files", "Education", "Online", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -827,7 +827,9 @@ public class MainActivity extends Activity {
             case "Productivity": buildOnline("Productivity"); break;
             case "Wallpapers & Themes": buildOnline("Wallpapers"); break;
             case "VIP Zone": buildVipZone(); break;
+            case "bKash Payment": buildBkashPayment(); break;
             case "My Account": buildProfile(); break;
+            case "Wallet": buildBkashPayment(); break;
             case "Downloads": buildFiles(); break;
             case "Saved": buildSavedItems(false); break;
             case "Admin Panel": buildAdmin(); break;
@@ -2001,7 +2003,6 @@ public class MainActivity extends Activity {
 
     private void buildVipZone() {
         addVipMembershipCard();
-        addCoinWallet();
         addSearch("Search featured collection...");
         banner("OVI X VIP ZONE", "বিশেষভাবে সাজানো রিসোর্স ও জনপ্রিয় সার্ভিসের সংগ্রহ",
             "REFRESH", () -> showPage("VIP Zone"));
@@ -2047,35 +2048,73 @@ public class MainActivity extends Activity {
     }
 
     private void addCoinWallet() {
-        int coins=localPrefs().getInt(localAccountKey("demo_coins"),0);
         LinearLayout wallet=column();
         pad(wallet,14,13,14,13);
         wallet.setBackground(gradient(20,Color.rgb(42,25,43),Color.rgb(17,15,24)));
         LinearLayout head=row();
-        head.addView(text("COIN WALLET",13,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
+        head.addView(text("OVI X COIN WALLET",13,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
         head.addView(text("◉",22,Color.rgb(255,190,65),true));
         wallet.addView(head);
-        TextView balance=text(String.format(Locale.US,"%,d",coins),30,WHITE,true);
-        LinearLayout.LayoutParams bp=lp(-1,-2); bp.topMargin=dp(5); wallet.addView(balance,bp);
-        wallet.addView(text("DEMO COINS  •  কোনো বাস্তব মূল্য নেই",9,Color.rgb(255,195,215),true));
-        TextView add=text("+  ADD DEMO COINS",12,WHITE,true);
+        wallet.addView(text("bKash দিয়ে কয়েন যোগ করার জন্য Wallet খুলুন",10,MUTED,false));
+        TextView add=text("+  ADD COINS",12,WHITE,true);
         add.setGravity(Gravity.CENTER);
         add.setBackground(gradient(22,Color.rgb(244,38,132),Color.rgb(174,28,101)));
         LinearLayout.LayoutParams ap=lp(-1,44); ap.topMargin=dp(12); wallet.addView(add,ap);
-        add.setOnClickListener(v->{
-            String[] packs={"100 Demo Coins","500 Demo Coins","1,000 Demo Coins"};
-            int[] amounts={100,500,1000};
-            new android.app.AlertDialog.Builder(this).setTitle("Demo Coin Wallet")
-                .setItems(packs,(dialog,which)->{
-                    int updated=localPrefs().getInt(localAccountKey("demo_coins"),0)+amounts[which];
-                    localPrefs().edit().putInt(localAccountKey("demo_coins"),updated).apply();
-                    Toast.makeText(this,"Demo coins added: "+amounts[which],Toast.LENGTH_SHORT).show();
-                    showPage(currentPage);
-                }).setNegativeButton("Cancel",null).show();
-        });
-        TextView note=text("এটি শুধু ডিজাইন/পরীক্ষার জন্য। কোনো টাকা জমা বা পেমেন্ট হবে না।",9,MUTED,false);
-        LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(8); wallet.addView(note,np);
+        add.setOnClickListener(v->{ animatePress(add); showPage("bKash Payment"); });
         LinearLayout.LayoutParams wp=lp(-1,-2); wp.bottomMargin=dp(14); body.addView(wallet,wp);
+    }
+
+    private void buildBkashPayment() {
+        banner("bKash PAYMENT", "শুধু bKash • কয়েন যোগ করার পেমেন্ট", "WALLET", () -> showPage("Profile"));
+        LinearLayout panel=column();
+        pad(panel,15,15,15,15);
+        panel.setBackground(gradient(20,Color.rgb(53,20,39),Color.rgb(20,15,24)));
+        panel.addView(text("PAYMENT METHOD",10,Color.rgb(255,170,205),true));
+        panel.addView(text("bKash",23,WHITE,true));
+        panel.addView(text("প্যাকেজ নির্বাচন করুন",12,MUTED,false));
+        final String[] packages={"৳50  •  500 Coins","৳100  •  1,000 Coins","৳200  •  2,000 Coins","৳500  •  5,000 Coins"};
+        final int[] selectedAmount={100};
+        final TextView chosen=text("নির্বাচিত: ৳100",13,Color.rgb(255,190,215),true);
+        chosen.setPadding(0,dp(10),0,dp(10));
+        panel.addView(chosen);
+        TextView choose=text("প্যাকেজ বেছে নিন  ›",12,WHITE,true);
+        choose.setGravity(Gravity.CENTER);
+        choose.setBackground(shape(Color.rgb(45,28,42),PURPLE,12));
+        LinearLayout.LayoutParams cp=lp(-1,42); cp.topMargin=dp(6); panel.addView(choose,cp);
+        choose.setOnClickListener(v->new android.app.AlertDialog.Builder(this)
+            .setTitle("Coin Package").setSingleChoiceItems(packages,1,(d,w)->{
+                selectedAmount[0]=new int[]{50,100,200,500}[w];
+                chosen.setText("নির্বাচিত: ৳"+selectedAmount[0]+" • "+(selectedAmount[0]*10)+" Coins");
+                d.dismiss();
+            }).setNegativeButton("বন্ধ",null).show());
+        TextView receiver=text("bKash Payment Number\n01752826428",16,WHITE,true);
+        receiver.setPadding(0,dp(14),0,dp(8)); panel.addView(receiver);
+        TextView copy=text("নম্বর কপি করুন",11,Color.rgb(255,190,215),true);
+        panel.addView(copy);
+        copy.setOnClickListener(v->{
+            android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+            cb.setPrimaryClip(android.content.ClipData.newPlainText("bKash number","01752826428"));
+            Toast.makeText(this,"bKash নম্বর কপি হয়েছে",Toast.LENGTH_SHORT).show();
+        });
+        panel.addView(text("bKash-এ পেমেন্ট করার পর Transaction ID লিখুন",11,MUTED,false));
+        EditText trx=new EditText(this);
+        trx.setSingleLine(true); trx.setHint("Transaction ID"); trx.setTextColor(WHITE); trx.setHintTextColor(MUTED);
+        trx.setPadding(dp(12),dp(8),dp(12),dp(8)); trx.setBackground(shape(Color.rgb(31,24,33),Color.rgb(105,61,88),10));
+        LinearLayout.LayoutParams ep=lp(-1,48); ep.topMargin=dp(8); panel.addView(trx,ep);
+        TextView verify=text("VERIFY TRANSACTION",12,WHITE,true);
+        verify.setGravity(Gravity.CENTER); verify.setBackground(gradient(20,Color.rgb(244,38,132),Color.rgb(174,28,101)));
+        LinearLayout.LayoutParams vp=lp(-1,46); vp.topMargin=dp(12); panel.addView(verify,vp);
+        verify.setOnClickListener(v->{
+            if(trx.getText().toString().trim().isEmpty()){
+                trx.setError("Transaction ID লিখুন"); return;
+            }
+            new android.app.AlertDialog.Builder(this).setTitle("Payment verification প্রয়োজন")
+                .setMessage("Transaction ID জমা দেওয়ার আগে bKash-এর অনুমোদিত পেমেন্ট যাচাই ব্যবস্থা সংযুক্ত করতে হবে। এখনো কোনো টাকা বা কয়েন যোগ করা হয়নি।")
+                .setPositiveButton("ঠিক আছে",null).show();
+        });
+        TextView info=text("নিরাপত্তা: PIN বা OTP এখানে লিখবেন না। সার্ভার-ভিত্তিক bKash যাচাই চালু না হওয়া পর্যন্ত কয়েন স্বয়ংক্রিয়ভাবে যোগ হবে না।",10,MUTED,false);
+        LinearLayout.LayoutParams ip=lp(-1,-2); ip.topMargin=dp(12); panel.addView(info,ip);
+        LinearLayout.LayoutParams pp=lp(-1,-2); pp.bottomMargin=dp(16); body.addView(panel,pp);
     }
 
     private void buildProfile() {
