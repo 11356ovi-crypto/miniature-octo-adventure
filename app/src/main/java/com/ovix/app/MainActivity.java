@@ -734,12 +734,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams exploreParams = lp(-1, 34); exploreParams.topMargin = dp(4); body.addView(exploreLibrary, exploreParams);
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Stories", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items", "Support"};
+        String[] names = {"Games", "Apps", "Chains", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile"};
         String[] icons = {"🎮", "▣", "◌", "▶", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡", "ⓘ"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
-                final String page = names[j];
+                final String page = names[j].equals("Chains") ? "Groups" : names[j];
+                final String tileLabel = names[j];
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER);
                 pad(tile, 4, 8, 4, 8);
@@ -749,7 +750,7 @@ public class MainActivity extends Activity {
                 TextView ic = text(icons[j], 25, WHITE, true);
                 ic.setGravity(Gravity.CENTER);
                 tile.addView(ic);
-                TextView label = text(page.equals("VIP Zone") ? "VIP" : page, 11, WHITE, true);
+                TextView label = text(tileLabel.equals("VIP Zone") ? "VIP" : tileLabel, 11, WHITE, true);
                 label.setGravity(Gravity.CENTER);
                 tile.addView(label);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(73), 1);
@@ -762,6 +763,22 @@ public class MainActivity extends Activity {
             }
             body.addView(r);
         }
+        LinearLayout quickRow = row();
+        String[] quickNames = {"Saved Items", "Support"};
+        String[] quickIcons = {"♡", "ⓘ"};
+        String[] quickDescriptions = {"সংরক্ষিত কনটেন্ট এখানে থাকবে", "Help and official links"};
+        for (int q=0; q<quickNames.length; q++) {
+            final String target = quickNames[q];
+            LinearLayout quick = column(); quick.setGravity(Gravity.CENTER); pad(quick,8,9,8,9);
+            quick.setBackground(gradient(17,Color.rgb(58,34,51),Color.rgb(20,24,36)));
+            quick.addView(text(quickIcons[q],22,WHITE,true));
+            TextView quickTitle=text(target,11,WHITE,true); quickTitle.setGravity(Gravity.CENTER); quick.addView(quickTitle);
+            TextView quickDesc=text(quickDescriptions[q],8,MUTED,false); quickDesc.setGravity(Gravity.CENTER); quick.addView(quickDesc);
+            LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(76),1); qp.setMargins(dp(3),dp(2),dp(3),dp(2));
+            quickRow.addView(quick,qp);
+            quick.setOnClickListener(v->{animatePress(quick);showPage(target);});
+        }
+        body.addView(quickRow);
         section("Latest Notices", "Refresh", () -> showPage("Home"));
         loadNoticeCards();
         section("Published Games & Apps", "Games", () -> showPage("Games"));
