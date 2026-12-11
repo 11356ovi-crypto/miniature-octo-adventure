@@ -183,23 +183,28 @@ public class MainActivity extends Activity {
             }
         };
 
+        // Keep the video surface behind the loading controls on Android devices.
+        intro.setZOrderMediaOverlay(true);
+
         final Runnable playbackProgress = new Runnable() {
             @Override public void run() {
                 if (completed[0]) return;
                 if (!prepared[0] || !intro.isPlaying()) {
-                    handler.postDelayed(this, 100);
+                    handler.postDelayed(this, 150);
                     return;
                 }
                 int duration = intro.getDuration();
-                int target = duration > 0 ? Math.min(4500, duration) : 4500;
                 int position = Math.max(0, intro.getCurrentPosition());
-                int playbackPercent = Math.min(12, (int)((position * 12L) / Math.max(1, target)));
+                int playbackPercent = duration > 0
+                        ? Math.min(11, (int)((position * 11L) / duration)) : 0;
                 shown[0] = Math.max(shown[0], 88 + playbackPercent);
                 updateUi.run();
-                if (shown[0] >= 100) finish.run();
-                else handler.postDelayed(this, 100);
+                // The clip must finish naturally; never cut it off at an arbitrary time.
+                handler.postDelayed(this, 150);
             }
         };
+
+        intro.setOnCompletionListener(mp -> finish.run());
 
         intro.setOnPreparedListener(mp -> {
             if (completed[0]) return;
@@ -211,10 +216,7 @@ public class MainActivity extends Activity {
             shown[0] = Math.max(shown[0], 88);
             updateUi.run();
             handler.post(playbackProgress);
-            // Safety fallback only if a device reports prepared but never starts playback.
-            handler.postDelayed(() -> {
-                if (!completed[0] && !intro.isPlaying()) finish.run();
-            }, 9000);
+            // Do not skip the intro while the device is preparing or buffering the video.
         });
 
         intro.setOnInfoListener((mp, what, extra) -> {
@@ -239,9 +241,12 @@ public class MainActivity extends Activity {
         Thread loader = new Thread(() -> {
             java.io.File clip = new java.io.File(getCacheDir(), "OVI_X_Home_Anime.mp4");
             try {
-                if (!clip.exists() || clip.length() == 0) {
+                // Re-copy the bundled source to avoid reusing a partial/stale cache file.
+                java.io.File tempClip = new java.io.File(getCacheDir(), "OVI_X_Home_Anime.tmp");
+                if (tempClip.exists()) tempClip.delete();
+                {
                     try (InputStream in = getAssets().open("OVI_X_Home_Anime.mp4");
-                         java.io.FileOutputStream out = new java.io.FileOutputStream(clip)) {
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(tempClip)) {
                         long total = Math.max(1, in.available());
                         long copied = 0;
                         byte[] buffer = new byte[16384];
@@ -260,13 +265,10 @@ public class MainActivity extends Activity {
                         }
                         out.flush();
                     }
-                } else {
-                    runOnUiThread(() -> {
-                        if (!completed[0]) {
-                            shown[0] = Math.max(shown[0], 78);
-                            updateUi.run();
-                        }
-                    });
+                    if (clip.exists()) clip.delete();
+                    if (!tempClip.renameTo(clip)) {
+                        throw new java.io.IOException("Could not finalize Anime video cache");
+                    }
                 }
                 runOnUiThread(() -> {
                     if (!completed[0] && !isFinishing()) {
