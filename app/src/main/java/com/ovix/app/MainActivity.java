@@ -424,6 +424,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Support": buildSupport(); break;
             case "Stories": buildStories(); break;
             case "Reels": buildReels(); break;
             case "Community": buildCommunity(); break;
@@ -706,8 +707,8 @@ public class MainActivity extends Activity {
         loadAnimeMotionVideos();
         // No fake LIVE badge on the home screen.
         addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Stories", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items"};
-        String[] icons = {"🎮", "▣", "◌", "▶", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡"};
+        String[] names = {"Games", "Apps", "Stories", "Reels", "Community", "Messenger", "Groups", "Files", "Education", "Online", "VIP Zone", "Profile", "Saved Items", "Support"};
+        String[] icons = {"🎮", "▣", "◌", "▶", "◉", "✉", "▤", "📁", "🎓", "◎", "◆", "♙", "♡", "ⓘ"};
         for (int i=0; i<names.length; i+=3) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+3, names.length); j++) {
@@ -739,20 +740,29 @@ public class MainActivity extends Activity {
         section("Published Games & Apps", "Games", () -> showPage("Games"));
         loadFirestoreEntries("content", "Games", 3);
         loadFirestoreEntries("content", "Apps", 3);
-        banner("OVI X Community", "Follow the official Telegram channel for updates",
-                "OPEN CHANNEL", () -> openUrl("https://t.imem.me/panelapkmods"));
-        addOwnerSupportLinks();
+        banner("OVI X Support", "Official community, help and social links in one place",
+                "OPEN SUPPORT", () -> showPage("Support"));
     }
 
-    // Official owner/community links are grouped at the bottom of Home.
-    private void addOwnerSupportLinks() {
-        section("OVI X • OFFICIAL LINKS", "", null);
-        body.addView(text("যোগাযোগ, আপডেট ও সাপোর্ট", 11, MUTED, false));
-        addSocialLink("TELEGRAM CHANNEL", "@panelapkmods", "https://t.imem.me/panelapkmods", "TG");
-        addSocialLink("TELEGRAM SUPPORT", "@ovi_vai99", "https://t.me/ovi_vai99", "TG");
-        addSocialLink("WHATSAPP SUPPORT", "+8801400499859", "https://wa.me/8801400499859", "WA");
+    // Dedicated support page keeps external contact links away from the Home feed.
+    private void buildSupport() {
+        banner("OVI X SUPPORT CENTER", "Official links • Community • Help",
+            "TELEGRAM CHANNEL", () -> openUrl("https://t.imem.me/panelapkmods"));
+        section("COMMUNITY & HELP", "", null);
+        body.addView(text("আপডেট, সাহায্য ও যোগাযোগের জন্য সঠিক অফিসিয়াল লিংক বেছে নাও।",
+            11, MUTED, false));
+        addSocialLink("TELEGRAM COMMUNITY", "@panelapkmods",
+            "https://t.imem.me/panelapkmods", "TG");
+        addSocialLink("TELEGRAM SUPPORT", "@ovi_vai99",
+            "https://t.me/ovi_vai99", "TG");
+        addSocialLink("WHATSAPP SUPPORT", "+8801400499859",
+            "https://wa.me/8801400499859", "WA");
+        section("FOLLOW OVI X", "", null);
         addSocialLink("TIKTOK • OWNER", "@your_ovi10",
             "https://www.tiktok.com/@your_ovi10?_r=1&_t=ZS-9C6hPrRNjwz", "TT");
+        section("APP INFORMATION", "", null);
+        body.addView(text("OVI X একটি স্বতন্ত্র অ্যাপ। TikTok, Telegram ও WhatsApp-এর লিংকগুলো তাদের নিজস্ব প্ল্যাটফর্মে খোলে।",
+            10, MUTED, false));
     }
 
     private void addSocialLink(String title, String detail, String url, String iconText) {
