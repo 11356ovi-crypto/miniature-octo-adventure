@@ -986,7 +986,6 @@ public class MainActivity extends Activity {
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
         section("OVI X MESSENGER", "Refresh", () -> showPage("Messenger"));
-        body.addView(text("ব্যক্তিগত মেসেজ পাঠাতে Google Account দিয়ে Login করো।", 11, MUTED, false));
         if (me == null || me.isAnonymous()) {
             body.addView(text("ব্যক্তিগত মেসেজ পাঠাতে Google Account দিয়ে Login করো।", 12, MUTED, false));
             TextView login = text("LOGIN NOW  ›", 12, WHITE, true);
