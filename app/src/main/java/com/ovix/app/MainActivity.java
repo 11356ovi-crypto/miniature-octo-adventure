@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         TextView title = text("OVI X", 31, WHITE, true);
         title.setGravity(Gravity.CENTER);
         TextView subtitle = text("OFFICIAL  •  YOUR DIGITAL WORLD", 10,
-                Color.rgb(255,190,211), true);
+                Color.rgb(207,243,228), true);
         subtitle.setGravity(Gravity.CENTER);
 
         TextView loadingLabel = text("LOADING", 10, Color.rgb(255,190,211), true);
@@ -183,32 +183,45 @@ public class MainActivity extends Activity {
             }
         };
 
+        final Runnable playbackProgress = new Runnable() {
+            @Override public void run() {
+                if (completed[0]) return;
+                if (!prepared[0] || !intro.isPlaying()) {
+                    handler.postDelayed(this, 100);
+                    return;
+                }
+                int duration = intro.getDuration();
+                int target = duration > 0 ? Math.min(4500, duration) : 4500;
+                int position = Math.max(0, intro.getCurrentPosition());
+                int playbackPercent = Math.min(12, (int)((position * 12L) / Math.max(1, target)));
+                shown[0] = Math.max(shown[0], 88 + playbackPercent);
+                updateUi.run();
+                if (shown[0] >= 100) finish.run();
+                else handler.postDelayed(this, 100);
+            }
+        };
+
         intro.setOnPreparedListener(mp -> {
             if (completed[0]) return;
             prepared[0] = true;
             mp.setLooping(false);
-            // Play the same clip with its original music during the intro.
+            // Play the same supplied clip with its original music during the intro.
             mp.setVolume(1f, 1f);
             intro.start();
             shown[0] = Math.max(shown[0], 88);
             updateUi.run();
-            // The 100% transition is triggered by the video-rendered callback below.
-            // This is only a safety fallback for Android devices that omit that callback.
+            handler.post(playbackProgress);
+            // Safety fallback only if a device reports prepared but never starts playback.
             handler.postDelayed(() -> {
-                if (!completed[0] && prepared[0]) {
-                    shown[0] = 100;
-                    updateUi.run();
-                    finish.run();
-                }
-            }, 1800);
+                if (!completed[0] && !intro.isPlaying()) finish.run();
+            }, 9000);
         });
 
         intro.setOnInfoListener((mp, what, extra) -> {
             if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START
                     && !completed[0]) {
-                shown[0] = 100;
+                shown[0] = Math.max(shown[0], 90);
                 updateUi.run();
-                finish.run();
                 return true;
             }
             return false;
@@ -394,6 +407,14 @@ public class MainActivity extends Activity {
         @Override public void setColorFilter(android.graphics.ColorFilter filter) {
             glow.setColorFilter(filter); invalidateSelf();
         }
+        void pauseMotion() {
+            if (android.os.Build.VERSION.SDK_INT >= 19 && motion.isRunning()) motion.pause();
+        }
+        void resumeMotion() {
+            if (android.os.Build.VERSION.SDK_INT >= 19 && motion.isPaused()) motion.resume();
+            else if (!motion.isStarted()) motion.start();
+        }
+        void stopMotion() { motion.cancel(); }
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
@@ -3910,8 +3931,19 @@ public class MainActivity extends Activity {
         p.setMargins(dp(10), dp(4), dp(10), dp(7));
         root.addView(bottom, p);
     }
+    @Override protected void onStart() {
+        super.onStart();
+        if (liquidBackdrop != null) liquidBackdrop.resumeMotion();
+    }
+
+    @Override protected void onStop() {
+        if (liquidBackdrop != null) liquidBackdrop.pauseMotion();
+        super.onStop();
+    }
+
     @Override
     protected void onDestroy() {
+        if (liquidBackdrop != null) liquidBackdrop.stopMotion();
         if (directMessagesListener != null) {
             directMessagesListener.remove();
             directMessagesListener = null;
