@@ -346,7 +346,7 @@ public class MainActivity extends Activity {
             return true;
         });
 
-        LinearLayout.LayoutParams p=lp(-1,174);
+        LinearLayout.LayoutParams p=lp(-1,220);
         p.setMargins(dp(1),dp(1),dp(1),dp(8));
         body.addView(frame,p);
     }
@@ -1080,85 +1080,87 @@ public class MainActivity extends Activity {
     private void buildHome() {
         FirebaseUser activeUser = FirebaseAuth.getInstance().getCurrentUser();
         String greetingName = activeUser != null && activeUser.getDisplayName() != null
-            ? activeUser.getDisplayName() : "CREATOR";
-        TextView welcome = text("WELCOME, " + greetingName.toUpperCase(Locale.ROOT),
-            10, Color.rgb(255, 174, 193), true);
-        welcome.setLetterSpacing(0.08f);
-        LinearLayout.LayoutParams welcomeParams = lp(-1, 24);
-        welcomeParams.leftMargin = dp(4);
-        welcomeParams.bottomMargin = dp(0);
-        body.addView(welcome, welcomeParams);
+            ? activeUser.getDisplayName() : "OVI X User";
+
+        LinearLayout brand = row();
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        pad(brand, 4, 5, 4, 8);
+        TextView mark = text("X", 34, Color.rgb(225,58,122), true);
+        mark.setGravity(Gravity.CENTER);
+        brand.addView(mark, lp(48, 48));
+        LinearLayout brandText = column();
+        brandText.addView(text("OVI X APP", 23, WHITE, true));
+        brandText.addView(text("Your Digital World", 12, MUTED, false));
+        brand.addView(brandText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView notification = text("●", 20, Color.rgb(225,58,122), true);
+        notification.setGravity(Gravity.CENTER);
+        notification.setBackground(shape(Color.rgb(35,22,39), Color.rgb(80,42,68), 30));
+        brand.addView(notification, lp(42,42));
+        body.addView(brand);
+
         addAnimeHero();
-        body.addView(text("YOUR DIGITAL LIBRARY", 11, WHITE, true));
-        body.addView(text("স্বাগতম OVI X APP-এ", 12, MUTED, false));
-        TextView exploreLibrary = text("EXPLORE LIBRARY  ›", 12, Color.rgb(255,174,193), true);
-        LinearLayout.LayoutParams exploreParams = lp(-1, 34); exploreParams.topMargin = dp(4); body.addView(exploreLibrary, exploreParams);
-        exploreLibrary.setOnClickListener(v -> { animatePress(exploreLibrary); showPage("Explore"); });
-        // No fake LIVE badge on the home screen.
-        addSearch("Search OVI X...");
-        String[] names = {"Games", "Apps", "Tools", "Education", "Video & Editing", "Photo & Design",
-            "Music & Audio", "Social & Communication", "Productivity", "Books & PDF",
-            "Wallpapers & Themes", "Admission & Study", "Digital Files", "VIP Zone"};
-        String[] destinations = {"Games", "Apps", "Tools", "Education", "Video & Editing", "Photo & Design",
-            "Music & Audio", "Social & Communication", "Productivity", "Books & PDF",
-            "Wallpapers & Themes", "Admission & Study", "Digital Files", "VIP Zone"};
-        String[] iconKeys = {"game","apps","tools","education","video","design","music","chat","productivity","books","image","study","files","vip"};
-        String[] descriptions = {"Discover games", "Explore apps", "Useful utilities", "Study resources",
-            "Video tools", "Design resources", "Music services", "Social platforms", "Work tools",
-            "Books and PDFs", "Themes and wallpapers", "Admission materials", "Published downloads",
-            "Featured collection"};
-        int[][] tileColors = {{255,133,65},{72,150,255},{64,178,202},{44,190,151},
-            {155,112,255},{225,88,140},{80,160,190},{44,190,151},{120,130,190},
-            {238,171,70},{155,112,255},{64,178,202},{238,171,70},{225,88,140}};
+
+        LinearLayout exploreHead = row();
+        exploreHead.setGravity(Gravity.CENTER_VERTICAL);
+        TextView exploreTitle = text("EXPLORE", 21, WHITE, true);
+        exploreHead.addView(exploreTitle, new LinearLayout.LayoutParams(0,-2,1));
+        TextView seeAll = text("SEE ALL  ›", 12, Color.rgb(255,75,163), true);
+        exploreHead.addView(seeAll);
+        seeAll.setOnClickListener(v -> showPage("Explore"));
+        LinearLayout.LayoutParams ehp=lp(-1,42); ehp.topMargin=dp(8); body.addView(exploreHead,ehp);
+
+        String[] names = {"Games","Apps","Files","Education","Community","Messenger"};
+        String[] destinations = {"Games","Apps","Digital Files","Education","Social & Communication","Messenger"};
+        String[] keys = {"game","apps","files","education","chat","chat"};
+        String[] descriptions = {"Discover games","Explore apps","Your downloads","Study resources","Connect with people","Open messages"};
         for (int i=0; i<names.length; i+=2) {
-            LinearLayout r = row();
-            for (int j=i; j<Math.min(i+2, names.length); j++) {
-                final String page = destinations[j];
-                LinearLayout tile = column();
+            LinearLayout line=row();
+            for (int j=i; j<i+2; j++) {
+                final String page=destinations[j];
+                LinearLayout tile=column();
+                pad(tile,12,10,10,10);
                 tile.setGravity(Gravity.CENTER_VERTICAL);
-                pad(tile, 12, 10, 10, 10);
-                tile.setBackground(gradient(19, Color.rgb(42, 32, 48), Color.rgb(17, 23, 35)));
-                tile.setElevation(dp(3));
+                tile.setBackground(gradient(18,Color.rgb(47,24,43),Color.rgb(17,14,23)));
+                tile.setElevation(dp(2));
                 LinearLayout top=row();
-                AppIconView ic = new AppIconView(iconKeys[j], WHITE);
-                ic.setBackground(shape(Color.rgb(tileColors[j][0],tileColors[j][1],tileColors[j][2]),
-                    0,14));
-                top.addView(ic,lp(43,43));
-                TextView arrow=text("›",22,MUTED,true); arrow.setGravity(Gravity.CENTER);
-                top.addView(arrow,new LinearLayout.LayoutParams(0,dp(42),1));
+                AppIconView icon=new AppIconView(keys[j],Color.rgb(255,86,174));
+                top.addView(icon,lp(38,38));
+                TextView arrow=text("›",25,Color.rgb(255,86,174),true);
+                arrow.setGravity(Gravity.CENTER);
+                top.addView(arrow,new LinearLayout.LayoutParams(0,dp(38),1));
                 tile.addView(top);
-                TextView label = text(names[j], 13, WHITE, true);
-                LinearLayout.LayoutParams labelParams=lp(-1,23); labelParams.topMargin=dp(5);
-                tile.addView(label,labelParams);
-                TextView desc=text(descriptions[j],9,MUTED,false);
-                tile.addView(desc);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(112), 1);
-                p.setMargins(dp(4), dp(4), dp(4), dp(4));
-                r.addView(tile, p);
-                tile.setOnClickListener(v -> {
-                    animatePress(tile);
-                    showPage(page);
-                });
+                TextView label=text(names[j],14,WHITE,true);
+                LinearLayout.LayoutParams lmp=lp(-1,23); lmp.topMargin=dp(5); tile.addView(label,lmp);
+                tile.addView(text(descriptions[j],9,MUTED,false));
+                LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(106),1);
+                tp.setMargins(dp(4),dp(4),dp(4),dp(4)); line.addView(tile,tp);
+                tile.setOnClickListener(v->{animatePress(tile);showPage(page);});
             }
-            body.addView(r);
+            body.addView(line);
         }
-        LinearLayout quickRow = row();
-        String[] quickNames = {"Saved Items", "Support"};
-        String[] quickIcons = {"saved", "info"};
-        String[] quickDescriptions = {"সংরক্ষিত কনটেন্ট এখানে থাকবে", "Help and official links"};
-        for (int q=0; q<quickNames.length; q++) {
-            final String target = quickNames[q];
-            LinearLayout quick = column(); quick.setGravity(Gravity.CENTER); pad(quick,8,9,8,9);
-            quick.setBackground(gradient(17,Color.rgb(58,34,51),Color.rgb(20,24,36)));
-            AppIconView quickIcon=new AppIconView(quickIcons[q],WHITE); quick.addView(quickIcon,lp(24,24));
-            TextView quickTitle=text(target,11,WHITE,true); quickTitle.setGravity(Gravity.CENTER); quick.addView(quickTitle);
-            TextView quickDesc=text(quickDescriptions[q],8,MUTED,false); quickDesc.setGravity(Gravity.CENTER); quick.addView(quickDesc);
-            LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(76),1); qp.setMargins(dp(3),dp(2),dp(3),dp(2));
-            quickRow.addView(quick,qp);
-            quick.setOnClickListener(v->{animatePress(quick);showPage(target);});
-        }
-        body.addView(quickRow);
-        section("Latest Notices", "Refresh", () -> showPage("Home"));
+
+        TextView spaceTitle=text("YOUR SPACE",18,WHITE,true);
+        LinearLayout.LayoutParams stp=lp(-1,38); stp.topMargin=dp(10); body.addView(spaceTitle,stp);
+        LinearLayout profile=row();
+        profile.setGravity(Gravity.CENTER_VERTICAL);
+        pad(profile,10,10,10,10);
+        profile.setBackground(gradient(18,Color.rgb(48,24,43),Color.rgb(19,14,23)));
+        AppIconView avatar=new AppIconView("profile",Color.rgb(255,86,174));
+        profile.addView(avatar,lp(48,48));
+        LinearLayout userText=column(); userText.setPadding(dp(9),0,0,0);
+        userText.addView(text(greetingName,13,WHITE,true));
+        userText.addView(text("Welcome back!",10,MUTED,false));
+        profile.addView(userText,new LinearLayout.LayoutParams(0,-2,1));
+        TextView profileButton=text("PROFILE",10,WHITE,true);
+        profileButton.setGravity(Gravity.CENTER);
+        profileButton.setBackground(shape(Color.rgb(67,24,54),Color.rgb(225,58,122),18));
+        profile.addView(profileButton,lp(82,36));
+        profileButton.setOnClickListener(v->showPage("Profile"));
+        LinearLayout.LayoutParams prp=lp(-1,72); prp.topMargin=dp(3); body.addView(profile,prp);
+        profile.setOnClickListener(v->showPage("Profile"));
+
+        addSearch("Search OVI X...");
+        section("LATEST NOTICES", "REFRESH", () -> showPage("Home"));
         loadNoticeCards();
         section("FEATURED ON GOOGLE PLAY", "SEE ALL", () -> showPage("Games"));
         addStoreEntry("Subway Surfers", "Popular endless runner • Google Play", "com.kiloo.subwaysurf", true);
