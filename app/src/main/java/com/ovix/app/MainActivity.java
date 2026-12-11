@@ -393,7 +393,17 @@ public class MainActivity extends Activity {
         else if (packageName.equals("com.mobile.legends")) domain="mobilelegends.com";
         else domain="play.google.com";
         String iconUrl="https://www.google.com/s2/favicons?domain="+domain+"&sz=128";
-        addCard(new Entry(name,description,"",game?"Games":"Apps","All","›",url,iconUrl),"OPEN");
+        boolean installed = isAppInstalled(packageName);
+        addCard(new Entry(name,description,"",game?"Games":"Apps","All","›",url,iconUrl),
+            installed ? "OPEN APP" : "INSTALL");
+    }
+
+    private boolean isAppInstalled(String packageName) {
+        try {
+            return getPackageManager().getLaunchIntentForPackage(packageName) != null;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     // Open real third-party services through their official public websites.
@@ -739,8 +749,21 @@ public class MainActivity extends Activity {
 
     private void handleEntry(Entry e) {
         if (e.targetUrl != null && !e.targetUrl.trim().isEmpty()) {
-            if (e.category.equals("Files")) downloadFile(e);
-            else openUrl(e.targetUrl);
+            if (e.category.equals("Files")) {
+                downloadFile(e);
+            } else if ((e.category.equals("Games") || e.category.equals("Apps")) &&
+                    e.targetUrl.startsWith("https://play.google.com/store/apps/details?id=")) {
+                String packageName = e.targetUrl.substring(e.targetUrl.indexOf("id=") + 3);
+                try {
+                    Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+                    if (launch != null) startActivity(launch);
+                    else openUrl(e.targetUrl);
+                } catch (Exception ex) {
+                    openUrl(e.targetUrl);
+                }
+            } else {
+                openUrl(e.targetUrl);
+            }
             return;
         }
         if (e.category.equals("Games") || e.category.equals("Apps")) {
