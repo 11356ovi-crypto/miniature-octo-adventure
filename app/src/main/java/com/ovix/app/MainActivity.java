@@ -114,10 +114,13 @@ public class MainActivity extends Activity {
     }
 
     private void animatePress(View view) {
+        // Soft opacity feedback only: no sudden scale jump or layout wobble.
         view.animate().cancel();
-        view.setScaleX(0.97f);
-        view.setScaleY(0.97f);
-        view.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+        view.setAlpha(1f);
+        view.animate().alpha(0.84f).setDuration(75)
+            .withEndAction(() -> view.animate().alpha(1f).setDuration(190)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start())
+            .start();
     }
 
     // Locally animated original anime-inspired artwork; no paid API required.
@@ -828,8 +831,6 @@ public class MainActivity extends Activity {
     }
 
     // OVI X Messenger: authenticated, private UID-to-UID text messaging.
-    // OVI X Reels: vertical short-video feed with play, likes and native sharing.
-    // Owner-published 24-hour Stories. Media must be hosted on an HTTPS URL.
 
     private void buildMessenger() {
         FirebaseUser me = FirebaseAuth.getInstance().getCurrentUser();
@@ -2199,10 +2200,6 @@ public class MainActivity extends Activity {
         if (directMessagesListener != null) {
             directMessagesListener.remove();
             directMessagesListener = null;
-        }
-        if (groupMessagesListener != null) {
-            groupMessagesListener.remove();
-            groupMessagesListener = null;
         }
         super.onDestroy();
     }
