@@ -89,6 +89,7 @@ public class MainActivity extends Activity {
     private TextView profileNameView, profileIdView;
     private GoogleSignInClient googleSignInClient;
     private String currentPage = "Home";
+    private String activityDetailPackage = "";
     private final ArrayList<String> pageHistory = new ArrayList<>();
     private com.google.firebase.firestore.ListenerRegistration directMessagesListener;
     private com.google.firebase.firestore.ListenerRegistration communityChatListener;
@@ -1374,6 +1375,7 @@ public class MainActivity extends Activity {
             case "Home": buildHome(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
             case "Activity": buildActivityDashboard(); break;
+            case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
             case "Videos & Music": buildVideosMusic(); break;
             case "Game Shop": case "Games": buildCatalog("Games"); break;
@@ -5427,121 +5429,219 @@ public class MainActivity extends Activity {
     }
 
     private void showActivityAppDetails(String pkg,long ms,int launchCount,long lastUsedAt) {
-        String appName=usageAppName(pkg);
-        String last=lastUsedAt>0
-                ?new java.text.SimpleDateFormat("hh:mm a",java.util.Locale.getDefault()).format(new java.util.Date(lastUsedAt))
-                :"তথ্য পাওয়া যায়নি";
-        String opened=launchCount>0?launchCount+" বার":"Android তথ্য দেয়নি";
-
-        android.app.Dialog dialog=new android.app.Dialog(this);
-        LinearLayout sheet=column();
-        pad(sheet,18,12,18,18);
-        sheet.setBackground(gradient(28,Color.rgb(39,45,59),Color.rgb(20,26,38)));
-
-        View handle=new View(this);
-        handle.setBackground(shape(Color.rgb(142,151,170),0,99));
-        LinearLayout.LayoutParams handleParams=lp(42,4);
-        handleParams.gravity=Gravity.CENTER_HORIZONTAL;
-        handleParams.bottomMargin=dp(17);
-        sheet.addView(handle,handleParams);
-
-        LinearLayout heading=row();
-        ImageView appIcon=new ImageView(this);
-        appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        appIcon.setBackground(shape(Color.rgb(51,61,78),Color.rgb(83,99,124),18));
-        pad(appIcon,9,9,9,9);
-        try{appIcon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
-        heading.addView(appIcon,lp(58,58));
-
-        LinearLayout titleBlock=column();
-        pad(titleBlock,13,0,0,0);
-        titleBlock.addView(text("APP USAGE DETAILS",9,Color.rgb(166,184,207),true));
-        TextView appTitle=text(appName,19,Color.WHITE,true);
-        LinearLayout.LayoutParams titleParams=lp(-1,-2);
-        titleParams.topMargin=dp(3);
-        titleBlock.addView(appTitle,titleParams);
-        TextView packageText=text(pkg,9,Color.rgb(166,176,194),false);
-        packageText.setSingleLine(true);
-        packageText.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams packageParams=lp(-1,-2);
-        packageParams.topMargin=dp(3);
-        titleBlock.addView(packageText,packageParams);
-        heading.addView(titleBlock,new LinearLayout.LayoutParams(0,-2,1));
-        sheet.addView(heading);
-
-        LinearLayout hero=column();
-        pad(hero,17,15,17,15);
-        hero.setBackground(gradient(22,Color.rgb(75,103,143),Color.rgb(77,75,128)));
-        LinearLayout.LayoutParams heroParams=lp(-1,-2);
-        heroParams.topMargin=dp(19);
-        sheet.addView(hero,heroParams);
-        hero.addView(text("TODAY'S SCREEN TIME",9,Color.rgb(222,229,244),true));
-        TextView total=text(usageTime(ms),31,Color.WHITE,true);
-        LinearLayout.LayoutParams totalParams=lp(-1,-2);
-        totalParams.topMargin=dp(5);
-        hero.addView(total,totalParams);
-        TextView totalHint=text("আজ এই অ্যাপটি মোট যতক্ষণ ব্যবহার হয়েছে",10,Color.rgb(225,229,240),false);
-        LinearLayout.LayoutParams hintParams=lp(-1,-2);
-        hintParams.topMargin=dp(2);
-        hero.addView(totalHint,hintParams);
-
-        LinearLayout stats=row();
-        LinearLayout openedCard=activityDetailStat("OPENED",opened);
-        LinearLayout lastCard=activityDetailStat("LAST USED",last);
-        LinearLayout.LayoutParams statParams=new LinearLayout.LayoutParams(0,-2,1);
-        statParams.topMargin=dp(11);
-        statParams.rightMargin=dp(5);
-        stats.addView(openedCard,statParams);
-        LinearLayout.LayoutParams lastParams=new LinearLayout.LayoutParams(0,-2,1);
-        lastParams.topMargin=dp(11);
-        lastParams.leftMargin=dp(5);
-        stats.addView(lastCard,lastParams);
-        sheet.addView(stats);
-
-        TextView privacy=text("এই তথ্য Android-এর Usage Access থেকে নেওয়া। তোমার ব্যক্তিগত মেসেজ বা টাইপ করা লেখা পড়া হয় না।",10,Color.rgb(177,187,204),false);
-        LinearLayout.LayoutParams privacyParams=lp(-1,-2);
-        privacyParams.topMargin=dp(15);
-        sheet.addView(privacy,privacyParams);
-
-        TextView close=text("DONE",12,Color.WHITE,true);
-        close.setGravity(Gravity.CENTER);
-        close.setBackground(gradient(17,Color.rgb(176,91,139),Color.rgb(111,91,157)));
-        LinearLayout.LayoutParams closeParams=lp(-1,48);
-        closeParams.topMargin=dp(17);
-        sheet.addView(close,closeParams);
-        close.setOnClickListener(v->dialog.dismiss());
-
-        android.widget.ScrollView scroll=new android.widget.ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(dp(10),dp(8),dp(10),dp(8));
-        scroll.addView(sheet,new android.widget.ScrollView.LayoutParams(-1,-2));
-        dialog.setContentView(scroll);
-        dialog.setCancelable(true);
-        dialog.setCanceledOnTouchOutside(true);
-        dialog.show();
-        android.view.Window window=dialog.getWindow();
-        if(window!=null){
-            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            window.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT,android.view.WindowManager.LayoutParams.WRAP_CONTENT);
-            window.setGravity(Gravity.BOTTOM);
-            android.view.WindowManager.LayoutParams params=window.getAttributes();
-            params.dimAmount=0.48f;
-            window.setAttributes(params);
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        }
+        activityDetailPackage = pkg == null ? "" : pkg;
+        showPage("App History");
     }
 
-    private LinearLayout activityDetailStat(String label,String value) {
-        LinearLayout card=column();
-        pad(card,12,11,12,11);
-        card.setBackground(shape(Color.rgb(48,56,72),Color.rgb(77,89,111),17));
-        card.addView(text(label,9,Color.rgb(167,183,205),true));
-        TextView valueText=text(value,13,Color.WHITE,true);
-        LinearLayout.LayoutParams valueParams=lp(-1,-2);
-        valueParams.topMargin=dp(5);
-        card.addView(valueText,valueParams);
-        return card;
+    private void buildAppHistoryPage() {
+        final String pkg = activityDetailPackage;
+        if (pkg == null || pkg.trim().isEmpty()) {
+            usageSummaryCard("APP HISTORY", "অ্যাপ পাওয়া যায়নি", "Activity তালিকা থেকে আবার অ্যাপ নির্বাচন করো।");
+            return;
+        }
+
+        String appName = usageAppName(pkg);
+        banner(appName.toUpperCase(java.util.Locale.getDefault()),
+                "APP USAGE HISTORY", "ACTIVITY", () -> showPage("Activity"));
+
+        ImageView appIcon = new ImageView(this);
+        appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        appIcon.setBackground(shape(PANEL2, PURPLE2, 22));
+        pad(appIcon, 15, 15, 15, 15);
+        try { appIcon.setImageDrawable(getPackageManager().getApplicationIcon(pkg)); }
+        catch (Exception ignored) {}
+        LinearLayout appHero = row();
+        appHero.setGravity(Gravity.CENTER_VERTICAL);
+        pad(appHero, 16, 16, 16, 16);
+        appHero.setBackground(shape(PANEL, PURPLE2, 24));
+        appHero.addView(appIcon, lp(68, 68));
+        LinearLayout appIdentity = column();
+        pad(appIdentity, 14, 0, 0, 0);
+        appIdentity.addView(text("APP DETAILS", 9, MUTED, true));
+        TextView appTitle = text(appName, 19, WHITE, true);
+        LinearLayout.LayoutParams atp = lp(-1, -2);
+        atp.topMargin = dp(4);
+        appIdentity.addView(appTitle, atp);
+        TextView packageName = text(pkg, 9, MUTED, false);
+        packageName.setSingleLine(true);
+        packageName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams pnp = lp(-1, -2);
+        pnp.topMargin = dp(4);
+        appIdentity.addView(packageName, pnp);
+        appHero.addView(appIdentity, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams ahp = lp(-1, -2);
+        ahp.bottomMargin = dp(12);
+        body.addView(appHero, ahp);
+
+        if (!hasUsageAccess()) {
+            usageSummaryCard("USAGE ACCESS", "অনুমতি প্রয়োজন", "অ্যাপের সময় ও ইতিহাস দেখতে Usage Access চালু করো।");
+            TextView grant = text("OPEN USAGE ACCESS SETTINGS  ›", 12, WHITE, true);
+            grant.setGravity(Gravity.CENTER);
+            grant.setBackground(gradient(17, Color.rgb(45, 143, 132), Color.rgb(73, 105, 169)));
+            LinearLayout.LayoutParams gp = lp(-1, 48);
+            gp.topMargin = dp(8);
+            body.addView(grant, gp);
+            grant.setOnClickListener(v -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
+                catch (Exception e) { Toast.makeText(this, "Settings খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+            });
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        java.util.Calendar today = java.util.Calendar.getInstance();
+        today.setTimeInMillis(now);
+        today.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        today.set(java.util.Calendar.MINUTE, 0);
+        today.set(java.util.Calendar.SECOND, 0);
+        today.set(java.util.Calendar.MILLISECOND, 0);
+        long[] daily = new long[7];
+        long[] dayStarts = new long[7];
+        long total = 0;
+        long max = 1;
+        android.app.usage.UsageStatsManager manager =
+                (android.app.usage.UsageStatsManager) getSystemService(USAGE_STATS_SERVICE);
+        java.text.SimpleDateFormat dayLabel =
+                new java.text.SimpleDateFormat("EEE, dd MMM", java.util.Locale.getDefault());
+        java.text.SimpleDateFormat timeLabel =
+                new java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault());
+
+        try {
+            for (int i = 0; i < 7; i++) {
+                java.util.Calendar day = (java.util.Calendar) today.clone();
+                day.add(java.util.Calendar.DAY_OF_YEAR, i - 6);
+                dayStarts[i] = day.getTimeInMillis();
+                java.util.Calendar next = (java.util.Calendar) day.clone();
+                next.add(java.util.Calendar.DAY_OF_YEAR, 1);
+                long to = Math.min(next.getTimeInMillis(), now);
+                List<android.app.usage.UsageStats> stats =
+                        manager.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_DAILY,
+                                dayStarts[i], to);
+                if (stats != null) {
+                    for (android.app.usage.UsageStats stat : stats) {
+                        if (stat != null && pkg.equals(stat.getPackageName())) {
+                            daily[i] += Math.max(0, stat.getTotalTimeInForeground());
+                        }
+                    }
+                }
+                total += daily[i];
+                max = Math.max(max, daily[i]);
+            }
+        } catch (Exception error) {
+            android.util.Log.w("OVIX_ACTIVITY", "Per-app history query failed", error);
+        }
+
+        LinearLayout totalCard = column();
+        pad(totalCard, 18, 17, 18, 17);
+        totalCard.setBackground(gradient(23, Color.rgb(45, 143, 132), Color.rgb(68, 101, 164)));
+        totalCard.addView(text("TOTAL SCREEN TIME  •  LAST 7 DAYS", 9,
+                Color.rgb(226, 244, 242), true));
+        TextView totalValue = text(usageTime(total), 32, Color.WHITE, true);
+        LinearLayout.LayoutParams tvp = lp(-1, -2);
+        tvp.topMargin = dp(7);
+        totalCard.addView(totalValue, tvp);
+        totalCard.addView(text("গত সাত দিনে এই অ্যাপ ব্যবহারের মোট সময়", 10,
+                Color.rgb(230, 240, 245), false));
+        LinearLayout.LayoutParams tcp = lp(-1, -2);
+        tcp.bottomMargin = dp(14);
+        body.addView(totalCard, tcp);
+
+        section("7-DAY HISTORY", "প্রতিদিনের ব্যবহার-সময়", null);
+        LinearLayout chart = column();
+        pad(chart, 15, 14, 15, 14);
+        chart.setBackground(shape(PANEL, PURPLE2, 20));
+        for (int i = 0; i < 7; i++) {
+            LinearLayout line = row();
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.addView(text(dayLabel.format(new java.util.Date(dayStarts[i])), 10,
+                    MUTED, true), lp(88, 24));
+            FrameLayout track = new FrameLayout(this);
+            track.setBackground(shape(PANEL2, 0, 99));
+            FrameLayout.LayoutParams fillParams = new FrameLayout.LayoutParams(
+                    (int) (Math.max(0.025f, (float) daily[i] / (float) max) * dp(116)),
+                    dp(8), Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            View fill = new View(this);
+            fill.setBackground(gradient(99, Color.rgb(49, 174, 155), Color.rgb(103, 119, 207)));
+            track.addView(fill, fillParams);
+            line.addView(track, new LinearLayout.LayoutParams(0, dp(22), 1));
+            line.addView(text(usageTime(daily[i]), 10, WHITE, true), lp(67, 24));
+            chart.addView(line);
+        }
+        LinearLayout.LayoutParams chp = lp(-1, -2);
+        chp.bottomMargin = dp(14);
+        body.addView(chart, chp);
+
+        section("DAILY BREAKDOWN", "দিন অনুযায়ী বিস্তারিত", null);
+        for (int i = 6; i >= 0; i--) {
+            LinearLayout dayCard = row();
+            dayCard.setGravity(Gravity.CENTER_VERTICAL);
+            pad(dayCard, 13, 12, 13, 12);
+            dayCard.setBackground(shape(PANEL, PURPLE2, 17));
+            LinearLayout dateBox = column();
+            dateBox.addView(text(dayLabel.format(new java.util.Date(dayStarts[i])), 12, WHITE, true));
+            dateBox.addView(text(i == 6 ? "TODAY" : (i == 5 ? "YESTERDAY" : "SCREEN TIME"),
+                    8, MUTED, true));
+            dayCard.addView(dateBox, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView duration = text(usageTime(daily[i]), 13, WHITE, true);
+            duration.setGravity(Gravity.CENTER);
+            duration.setPadding(dp(10), dp(8), dp(10), dp(8));
+            duration.setBackground(shape(PANEL2, PURPLE2, 12));
+            dayCard.addView(duration);
+            LinearLayout.LayoutParams dcp = lp(-1, -2);
+            dcp.bottomMargin = dp(7);
+            body.addView(dayCard, dcp);
+        }
+
+        section("RECENT OPENINGS", "Android-এর পাওয়া সাম্প্রতিক খোলার সময়", null);
+        int shown = 0;
+        try {
+            android.app.usage.UsageEvents events = manager.queryEvents(dayStarts[0], now);
+            android.app.usage.UsageEvents.Event event = new android.app.usage.UsageEvents.Event();
+            ArrayList<Long> openings = new ArrayList<>();
+            while (events != null && events.hasNextEvent()) {
+                events.getNextEvent(event);
+                if (pkg.equals(event.getPackageName())
+                        && event.getEventType() == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                    openings.add(event.getTimeStamp());
+                }
+            }
+            for (int i = openings.size() - 1; i >= 0 && shown < 12; i--) {
+                long timestamp = openings.get(i);
+                LinearLayout opening = row();
+                opening.setGravity(Gravity.CENTER_VERTICAL);
+                pad(opening, 13, 11, 13, 11);
+                opening.setBackground(shape(PANEL, PURPLE2, 15));
+                TextView date = text(dayLabel.format(new java.util.Date(timestamp)), 11, WHITE, true);
+                opening.addView(date, new LinearLayout.LayoutParams(0, -2, 1));
+                opening.addView(text(timeLabel.format(new java.util.Date(timestamp)), 11, MUTED, true));
+                LinearLayout.LayoutParams op = lp(-1, -2);
+                op.bottomMargin = dp(6);
+                body.addView(opening, op);
+                shown++;
+            }
+        } catch (Exception error) {
+            android.util.Log.w("OVIX_ACTIVITY", "Recent app openings query failed", error);
+        }
+        if (shown == 0) {
+            usageSummaryCard("NO OPENING HISTORY", "তথ্য পাওয়া যায়নি",
+                    "Android এই সময়ের জন্য খোলার রেকর্ড দেয়নি।");
+        }
+
+        TextView openApp = text("OPEN APP  ↗", 12, WHITE, true);
+        openApp.setGravity(Gravity.CENTER);
+        openApp.setBackground(gradient(17, Color.rgb(45, 143, 132), Color.rgb(73, 105, 169)));
+        LinearLayout.LayoutParams oap = lp(-1, 48);
+        oap.topMargin = dp(8);
+        body.addView(openApp, oap);
+        openApp.setOnClickListener(v -> {
+            try {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launch != null) startActivity(launch);
+                else Toast.makeText(this, "এই অ্যাপটি সরাসরি খোলা যাচ্ছে না", Toast.LENGTH_SHORT).show();
+            } catch (Exception error) {
+                Toast.makeText(this, "অ্যাপ খোলা যায়নি", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void buildBottom() {
