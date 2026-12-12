@@ -91,7 +91,7 @@ public class GameModeService extends Service {
     }
 
     private boolean isTransientSystemWindow(String packageName) {
-        if (packageName == null || packageName.isEmpty()) return true;
+        if (packageName == null || packageName.isEmpty()) return false;
         String p = packageName.toLowerCase(java.util.Locale.ROOT);
         return p.equals("com.android.systemui")
                 || p.equals("com.android.permissioncontroller")
@@ -138,14 +138,28 @@ public class GameModeService extends Service {
         java.lang.Process process = null;
         try {
             process = new ProcessBuilder("su", "-c",
-                "dumpsys window | grep -m1 mCurrentFocus").redirectErrorStream(true).start();
+                "(dumpsys window | grep -m1 -E 'mCurrentFocus|mFocusedApp'; dumpsys activity activities | grep -m1 mResumedActivity)").redirectErrorStream(true).start();
             BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            String line = reader.readLine();
+            String line;
+            String fallback = "";
+            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("(?:u[0-9]+\\s+)?([A-Za-z0-9._]+)/");
+            while ((line = reader.readLine()) != null) {
+                java.util.regex.Matcher matcher = pattern.matcher(line);
+                if (matcher.find()) {
+                    String found = matcher.group(1);
+                    if (found.equals("com.android.systemui")
+                            || found.equals("com.android.permissioncontroller")
+                            || found.equals("com.google.android.permissioncontroller")) return found;
+                    if (line.contains("mCurrentFocus") || line.contains("mFocusedApp")) {
+                        fallback = found;
+                        if (!found.equals("null")) break;
+                    } else if (fallback.isEmpty()) {
+                        fallback = found;
+                    }
+                }
+            }
             process.waitFor();
-            if (line == null) return "";
-            java.util.regex.Matcher matcher =
-                java.util.regex.Pattern.compile("u[0-9]+\\s+([A-Za-z0-9._]+)/").matcher(line);
-            return matcher.find() ? matcher.group(1) : "";
+            return fallback;
         } catch (Exception error) {
             return "";
         } finally {
