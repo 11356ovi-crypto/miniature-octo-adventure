@@ -1153,7 +1153,8 @@ public class MainActivity extends Activity {
         }
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);\n        scroll.setBackgroundColor(Color.TRANSPARENT);
+        scroll.setFillViewport(false);
+        scroll.setBackgroundColor(Color.TRANSPARENT);
         scroll.setClipToPadding(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         final float[] swipeStart = new float[2];
