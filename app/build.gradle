@@ -47,6 +47,9 @@ android {
 }
 
 dependencies {
+    // Shizuku/Sui bridge for non-root Android devices.
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
     implementation platform('com.google.firebase:firebase-bom:35.2.0')
     implementation 'com.google.firebase:firebase-auth'
