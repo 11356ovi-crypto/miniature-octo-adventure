@@ -1585,120 +1585,95 @@ public class MainActivity extends Activity {
     private void buildHome() {
         FirebaseUser activeUser = FirebaseAuth.getInstance().getCurrentUser();
         String greetingName = activeUser != null && activeUser.getDisplayName() != null
-            ? activeUser.getDisplayName() : "OVI X User";
+            ? activeUser.getDisplayName() : "OVI X Player";
 
-        // Brand is pinned above the scroll area; keep the original Anime Music hero intact.
+        // The original Anime hero stays in its existing position and remains unchanged.
         addAnimeHero();
 
-        LinearLayout quickAccess = row();
-        quickAccess.setGravity(Gravity.CENTER_VERTICAL);
-        String[] quickNames = {"MESSAGES", "COMMUNITY", "STUDY", "MARKET", "GUIDE"};
-        String[] quickPages = {"Messenger", "Community", "Education", "Marketplace", "How to Use"};
-        String[] quickIcons = {"chat", "channel", "education", "apps", "info"};
-        for (int qi = 0; qi < quickNames.length; qi++) {
-            final String destination = quickPages[qi];
-            LinearLayout quickItem = column();
-            quickItem.setGravity(Gravity.CENTER);
-            quickItem.setBackground(shape(PANEL, Color.rgb(80,42,68), 14));
-            AppIconView quickIcon = new AppIconView(quickIcons[qi], Color.rgb(236,164,193));
-            quickItem.addView(quickIcon, lp(22,22));
-            TextView quickLabel = text(quickNames[qi], 8, WHITE, true);
-            quickLabel.setGravity(Gravity.CENTER);
-            quickItem.addView(quickLabel);
-            LinearLayout.LayoutParams quickParams = new LinearLayout.LayoutParams(0, dp(58), 1);
-            quickParams.setMargins(dp(3), 0, dp(3), 0);
-            quickAccess.addView(quickItem, quickParams);
-            quickItem.setOnClickListener(v -> { animatePress(quickItem); showPage(destination); });
+        LinearLayout welcome = column();
+        pad(welcome, 15, 13, 15, 13);
+        welcome.setBackground(shape(Color.rgb(255,255,255), Color.rgb(226,220,240), 18));
+        welcome.addView(text("Welcome to OVI X", 18, WHITE, true));
+        welcome.addView(text("Game top-up • Digital vouchers • Player services", 11, MUTED, false));
+        LinearLayout.LayoutParams welcomeParams=lp(-1,-2);
+        welcomeParams.topMargin=dp(8);
+        body.addView(welcome,welcomeParams);
+
+        LinearLayout quick = row();
+        quick.setGravity(Gravity.CENTER_VERTICAL);
+        String[] quickLabels={"TOP UP","MY ACCOUNT","SUPPORT"};
+        String[] quickPages={"Game Shop","Profile","Support"};
+        String[] quickIcons={"game","profile","chat"};
+        for(int i=0;i<quickLabels.length;i++){
+            final String destination=quickPages[i];
+            LinearLayout tile=column();
+            tile.setGravity(Gravity.CENTER);
+            pad(tile,7,9,7,8);
+            tile.setBackground(shape(Color.rgb(255,255,255),Color.rgb(230,224,242),15));
+            AppIconView icon=new AppIconView(quickIcons[i],Color.rgb(100,72,160));
+            tile.addView(icon,lp(28,28));
+            TextView label=text(quickLabels[i],8,WHITE,true);
+            label.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams labelParams=lp(-1,17);
+            labelParams.topMargin=dp(4);
+            tile.addView(label,labelParams);
+            LinearLayout.LayoutParams tileParams=new LinearLayout.LayoutParams(0,dp(65),1);
+            tileParams.setMargins(dp(3),dp(10),dp(3),0);
+            quick.addView(tile,tileParams);
+            tile.setOnClickListener(v->{animatePress(tile);showPage(destination);});
         }
-        LinearLayout.LayoutParams quickRowParams = lp(-1, 62);
-        quickRowParams.bottomMargin = dp(5);
-        body.addView(quickAccess, quickRowParams);
+        body.addView(quick);
 
-        LinearLayout gameShopEntry = column();
-        pad(gameShopEntry, 16, 14, 16, 14);
-        gameShopEntry.setBackground(gradient(20, Color.rgb(105,42,72), Color.rgb(34,18,31)));
-        gameShopEntry.setElevation(dp(5));
-        gameShopEntry.addView(text("OVI X MARKETPLACE", 19, WHITE, true));
-        gameShopEntry.addView(text("Apps • Websites • Games • Digital Services", 12, MUTED, false));
-        TextView openShop = text("EXPLORE MARKETPLACE  ›", 12, WHITE, true);
-        openShop.setGravity(Gravity.CENTER);
-        openShop.setBackground(shape(PURPLE2, 0, 18));
-        LinearLayout.LayoutParams osp=lp(-1,44); osp.topMargin=dp(10);
-        gameShopEntry.addView(openShop,osp);
-        openShop.setOnClickListener(v -> showPage("Marketplace"));
-        LinearLayout.LayoutParams gesp=lp(-1,-2); gesp.topMargin=dp(12); gesp.bottomMargin=dp(8);
-        body.addView(gameShopEntry,gesp);
+        LinearLayout walletCard=column();
+        pad(walletCard,15,14,15,14);
+        walletCard.setBackground(gradient(20,Color.rgb(71,48,132),Color.rgb(42,29,91)));
+        walletCard.addView(text("OVI X WALLET",10,Color.rgb(229,220,255),true));
+        walletCard.addView(text("Manage your balance",19,Color.WHITE,true));
+        walletCard.addView(text("Add money and view payment information when the verified payment service is available.",10,Color.rgb(231,226,244),false));
+        TextView walletButton=text("OPEN WALLET  ›",11,Color.WHITE,true);
+        walletButton.setGravity(Gravity.CENTER);
+        walletButton.setBackground(shape(Color.rgb(105,80,174),Color.rgb(155,135,210),14));
+        LinearLayout.LayoutParams walletButtonParams=lp(-1,42);
+        walletButtonParams.topMargin=dp(10);
+        walletCard.addView(walletButton,walletButtonParams);
+        walletButton.setOnClickListener(v->showPage("Wallet"));
+        LinearLayout.LayoutParams walletParams=lp(-1,-2);
+        walletParams.topMargin=dp(12);
+        body.addView(walletCard,walletParams);
 
-        LinearLayout exploreHead = row();
-        exploreHead.setGravity(Gravity.CENTER_VERTICAL);
-        TextView exploreTitle = text("EXPLORE", 21, WHITE, true);
-        exploreHead.addView(exploreTitle, new LinearLayout.LayoutParams(0,-2,1));
-        TextView seeAll = text("SEE ALL  ›", 12, Color.rgb(255,75,163), true);
-        exploreHead.addView(seeAll);
-        seeAll.setOnClickListener(v -> showPage("Explore"));
-        LinearLayout.LayoutParams ehp=lp(-1,42); ehp.topMargin=dp(8); body.addView(exploreHead,ehp);
-
-        String[] names = {"Games","Apps","Files","Education","Community","Messenger"};
-        String[] destinations = {"Games","Apps","Digital Files","Education","Social & Communication","Messenger"};
-        String[] keys = {"game","apps","files","education","channel","chat"};
-        String[] descriptions = {"Discover games","Explore apps","Your downloads","Study resources","Connect with people","Open messages"};
-        for (int i=0; i<names.length; i+=2) {
+        section("POPULAR TOP-UP","SEE ALL",()->showPage("Game Shop"));
+        String[][] games={
+            {"Free Fire","Diamonds • Weekly • Monthly","game"},
+            {"PUBG Mobile","UC packages","apps"},
+            {"eFootball","Coins and event offers","apps"},
+            {"TikTok Coins","Digital coin packages","wallet"}
+        };
+        for(int i=0;i<games.length;i+=2){
             LinearLayout line=row();
-            for (int j=i; j<i+2; j++) {
-                final String page=destinations[j];
-                LinearLayout tile=column();
-                pad(tile,12,10,10,10);
-                tile.setGravity(Gravity.CENTER_VERTICAL);
-                tile.setBackground(gradient(18,Color.rgb(47,24,43),Color.rgb(17,14,23)));
-                tile.setElevation(dp(2));
-                LinearLayout top=row();
-                AppIconView icon=new AppIconView(keys[j],Color.rgb(236,164,193));
-                top.addView(icon,lp(38,38));
-                TextView arrow=text("›",25,Color.rgb(236,164,193),true);
-                arrow.setGravity(Gravity.CENTER);
-                top.addView(arrow,new LinearLayout.LayoutParams(0,dp(38),1));
-                tile.addView(top);
-                TextView label=text(names[j],14,WHITE,true);
-                LinearLayout.LayoutParams lmp=lp(-1,23); lmp.topMargin=dp(5); tile.addView(label,lmp);
-                tile.addView(text(descriptions[j],9,MUTED,false));
-                LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(106),1);
-                tp.setMargins(dp(4),dp(4),dp(4),dp(4)); line.addView(tile,tp);
-                tile.setOnClickListener(v->{animatePress(tile);showPage(page);});
+            for(int j=i;j<Math.min(i+2,games.length);j++){
+                final String title=games[j][0];
+                LinearLayout card=column();
+                pad(card,12,11,12,11);
+                card.setBackground(shape(Color.WHITE,Color.rgb(229,224,240),17));
+                AppIconView gameIcon=new AppIconView(games[j][2],Color.rgb(105,76,166));
+                card.addView(gameIcon,lp(38,38));
+                TextView name=text(title,13,WHITE,true);
+                LinearLayout.LayoutParams nameParams=lp(-1,-2);
+                nameParams.topMargin=dp(7);
+                card.addView(name,nameParams);
+                card.addView(text(games[j][1],9,MUTED,false));
+                LinearLayout.LayoutParams cardParams=new LinearLayout.LayoutParams(0,-2,1);
+                cardParams.setMargins(dp(3),dp(4),dp(3),dp(4));
+                line.addView(card,cardParams);
+                card.setOnClickListener(v->showPage("Game Shop"));
             }
             body.addView(line);
         }
 
-        TextView spaceTitle=text("YOUR SPACE",18,WHITE,true);
-        LinearLayout.LayoutParams stp=lp(-1,38); stp.topMargin=dp(10); body.addView(spaceTitle,stp);
-        LinearLayout profile=row();
-        profile.setGravity(Gravity.CENTER_VERTICAL);
-        pad(profile,10,10,10,10);
-        profile.setBackground(gradient(18,Color.rgb(48,24,43),Color.rgb(19,14,23)));
-        AppIconView avatar=new AppIconView("profile",Color.rgb(236,164,193));
-        profile.addView(avatar,lp(48,48));
-        LinearLayout userText=column(); userText.setPadding(dp(9),0,0,0);
-        userText.addView(text(greetingName,13,WHITE,true));
-        userText.addView(text("Welcome back!",10,MUTED,false));
-        profile.addView(userText,new LinearLayout.LayoutParams(0,-2,1));
-        TextView profileButton=text("PROFILE",10,WHITE,true);
-        profileButton.setGravity(Gravity.CENTER);
-        profileButton.setBackground(shape(Color.rgb(67,24,54),Color.rgb(236,164,193),18));
-        profile.addView(profileButton,lp(82,36));
-        profileButton.setOnClickListener(v->showPage("Profile"));
-        LinearLayout.LayoutParams prp=lp(-1,72); prp.topMargin=dp(3); body.addView(profile,prp);
-        profile.setOnClickListener(v->showPage("Profile"));
-
-        addSearch("Search OVI X...");
-        section("LATEST NOTICES", "REFRESH", () -> showPage("Home"));
-        loadNoticeCards();
-        section("FEATURED ON GOOGLE PLAY", "SEE ALL", () -> showPage("Games"));
-        addStoreEntry("Subway Surfers", "Popular endless runner • Google Play", "com.kiloo.subwaysurf", true);
-        addStoreEntry("WhatsApp Messenger", "Messaging app • Google Play", "com.whatsapp", false);
-        section("OVI X PUBLISHED", "GAMES", () -> showPage("Games"));
-        loadFirestoreEntries("content", "Games", 3);
-        loadFirestoreEntries("content", "Apps", 3);
-        banner("OVI X Support", "Official community, help and social links in one place",
-                "OPEN", () -> showPage("Support"));
+        section("MORE SERVICES","",null);
+        addGuideItem("My Orders","অর্ডারের অবস্থা ও ডেলিভারি তথ্য দেখো।","Game Shop","OPEN");
+        addGuideItem("My Account","প্রোফাইল ও অ্যাকাউন্ট সেটিংস পরিচালনা করো।","Profile","OPEN");
+        addGuideItem("Customer Support","সাহায্য বা যোগাযোগের তথ্য দেখো।","Support","CONTACT");
     }
 
     // Dedicated support page keeps external contact links away from the Home feed.
@@ -1706,48 +1681,42 @@ public class MainActivity extends Activity {
     // Scrollable Game Shop catalogue. No payment is accepted until an authorised
     // supplier and server-side verified payment gateway are configured.
     private void buildGameShop() {
-        banner("Games TopUp", "Fast, Safe & Reliable Game Top-Up • Instant Delivery",
-            "SUPPORT", () -> showPage("Support"));
-        TextView notice=text("ক্যাটালগের প্যাকেজ ও দাম এখানে দেখা যাবে। অনুমোদিত supplier এবং নিরাপদ payment verification যুক্ত না হওয়া পর্যন্ত কোনো টাকা নেওয়া বা টপ-আপ সম্পন্ন হবে না।",11,Color.rgb(255,190,205),false);
-        notice.setPadding(dp(12),dp(11),dp(12),dp(11));
-        notice.setBackground(shape(Color.rgb(43,22,34),PURPLE,14));
-        body.addView(notice);
-        space(12);
-        section("POPULAR NOW","",null);
+        banner("OVI X GAME TOP-UP", "Choose a game or digital service to view available packages", "SUPPORT",
+            () -> showPage("Support"));
+        TextView safety=text("নিরাপদ অর্ডার: Player UID ও Server ছাড়া কোনো password, PIN বা OTP দেবে না। যাচাইকৃত supplier ও payment connection সক্রিয় না হওয়া পর্যন্ত পেমেন্ট বা ডেলিভারি সম্পন্ন হবে না।",10,MUTED,false);
+        pad(safety,12,10,12,10);
+        safety.setBackground(shape(Color.rgb(255,255,255),Color.rgb(230,224,242),14));
+        body.addView(safety,lp(-1,-2));
+        section("SELECT A SERVICE","",null);
         String[][] cats={
-            {"Premium User","Weekly / Monthly","P"},
-            {"E FOOTBALL EVENT","Coin Offers","E"},
-            {"Mystery Box Offer","Random rewards • limited stock","M"},
-            {"TikTok Real Like Followers","Service information","T"},
-            {"200 Like প্রতিদিন // FF Account","Free Fire likes","L"},
-            {"UID TOPUP BD","BD Server Diamonds","FF"},
-            {"Weekly / Monthly","Membership packages","W"},
-            {"Weekly Lite (BD Server)","BD Weekly Lite","WL"},
-            {"Level Up Pass (BD)","Level rewards","UP"},
-            {"UID Topup Indonesia Server","Indonesia Server","ID"},
-            {"Unipin Voucher (BD)","BD Vouchers","UV"},
-            {"Tiktok Coin Sell","TikTok Coins","TC"},
-            {"E-Football PES","Coin & event packages","PES"}
+            {"Free Fire Top-Up","Diamonds • Weekly • Monthly","game"},
+            {"Free Fire Membership","Weekly and monthly plans","apps"},
+            {"eFootball","Coins and event packages","apps"},
+            {"PUBG Mobile","UC packages","game"},
+            {"TikTok Coins","Digital coin packages","wallet"},
+            {"Voucher & Gift Cards","Available vouchers","download"}
         };
         for(String[] c:cats){
-            LinearLayout card=row(); card.setGravity(Gravity.CENTER_VERTICAL);
-            pad(card,16,15,16,15);
-            card.setBackground(gradient(22,Color.rgb(61,27,48),Color.rgb(24,15,27)));
-            card.setElevation(dp(3));
-            TextView icon=text(c[2],20,Color.rgb(255,135,180),true);
-            icon.setGravity(Gravity.CENTER); icon.setBackground(shape(Color.rgb(48,24,40),PURPLE,16));
-            card.addView(icon,lp(58,58));
-            LinearLayout info=column(); info.setPadding(dp(13),0,dp(5),0);
-            info.addView(text(c[0],15,WHITE,true));
-            info.addView(text(c[1],11,MUTED,false));
+            LinearLayout card=row();
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            pad(card,13,12,13,12);
+            card.setBackground(shape(Color.WHITE,Color.rgb(229,224,240),17));
+            AppIconView icon=new AppIconView(c[2],Color.rgb(105,76,166));
+            card.addView(icon,lp(48,48));
+            LinearLayout info=column();
+            info.setPadding(dp(12),0,dp(4),0);
+            info.addView(text(c[0],14,WHITE,true));
+            info.addView(text(c[1],10,MUTED,false));
             card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-            card.addView(text("›",27,Color.rgb(255,105,165),true));
-            LinearLayout.LayoutParams cp=lp(-1,-2); cp.topMargin=dp(11); body.addView(card,cp);
+            card.addView(text("›",25,Color.rgb(104,76,164),true));
+            LinearLayout.LayoutParams params=lp(-1,-2);
+            params.topMargin=dp(8);
+            body.addView(card,params);
             card.setOnClickListener(v->showGameShopPackages(c[0]));
         }
-        space(14);
-        section("ORDER INFORMATION","",null);
-        body.addView(text("Player ID দেওয়ার আগে সার্ভার ও নাম যাচাই করবে। কখনো কোনো গেম বা সোশ্যাল অ্যাকাউন্টের password, OTP বা PIN দেবে না।",11,MUTED,false));
+        space(12);
+        section("ORDER SAFETY","",null);
+        body.addView(text("অর্ডার দেওয়ার আগে Player ID ও Server নিজে মিলিয়ে নেবে। ভুল UID দিলে ডেলিভারি ব্যর্থ হতে পারে। অর্ডার ও পেমেন্টের বাস্তব ব্যবস্থা চালু করার আগে অনুমোদিত supplier এবং নিরাপদ payment verification যুক্ত করতে হবে।",10,MUTED,false));
     }
 
     private String[] gameShopPackages(String c) {
