@@ -3983,11 +3983,11 @@ public class MainActivity extends Activity {
 
     private void buildBottom() {
         bottom = row();
-        bottom.setBackground(gradient(24, Color.rgb(31, 48, 49),
-            Color.rgb(13, 22, 25)));
-        bottom.setElevation(dp(16));
+        bottom.setBackground(gradient(25, Color.rgb(35, 48, 53),
+            Color.rgb(10, 17, 22)));
+        bottom.setElevation(dp(18));
         bottom.setClipToOutline(true);
-        pad(bottom, 6, 6, 6, 6);
+        pad(bottom, 7, 7, 7, 7);
         String[] pages = {"Home", "Explore", "Marketplace", "Downloads", "Saved", "Profile"};
         String[] labels = {"Home", "Explore", "Market", "Files", "Saved", "Profile"};
         String[] iconKeys = {"home", "explore", "apps", "download", "saved", "profile"};
@@ -4018,10 +4018,10 @@ public class MainActivity extends Activity {
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
             item.setBackground(selected
-                ? shape(Color.rgb(43, 132, 122), Color.rgb(122, 224, 204), 18)
+                ? shape(Color.rgb(34, 83, 79), Color.rgb(106, 202, 185), 18)
                 : shape(Color.TRANSPARENT, 0, 18));
-            item.setAlpha(selected ? 1f : 0.82f);
-            int color = selected ? Color.rgb(245, 255, 251) : Color.rgb(184, 207, 202);
+            item.setAlpha(selected ? 1f : 0.78f);
+            int color = selected ? Color.rgb(247, 255, 252) : Color.rgb(181, 199, 198);
             if (page.equals("Profile")) {
                 ImageView avatar = new ImageView(this);
                 avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -4035,13 +4035,22 @@ public class MainActivity extends Activity {
                 avatar.setImageBitmap(getNavProfileBitmap());
                 item.addView(avatar, lp(27,27));
             } else {
+                LinearLayout iconHolder = column();
+                iconHolder.setGravity(Gravity.CENTER);
+                if (selected) {
+                    iconHolder.setBackground(gradient(10, Color.rgb(71, 151, 137),
+                        Color.rgb(36, 105, 98)));
+                    iconHolder.setElevation(dp(2));
+                }
                 AppIconView ic = new AppIconView(iconKeys[i], color);
-                item.addView(ic, lp(23,23));
+                iconHolder.addView(ic, lp(22,22));
+                LinearLayout.LayoutParams iconParams = lp(30,30);
+                item.addView(iconHolder, iconParams);
             }
             TextView label = text(labels[i], 9, color, selected);
             label.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams labelLp = lp(-1, 15);
-            labelLp.topMargin = dp(2);
+            LinearLayout.LayoutParams labelLp = lp(-1, 14);
+            labelLp.topMargin = dp(1);
             item.addView(label, labelLp);
             bottom.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
             item.setOnClickListener(v -> {
@@ -4049,7 +4058,7 @@ public class MainActivity extends Activity {
                 showPage(page);
             });
         }
-        LinearLayout.LayoutParams p = lp(-1, 62);
+        LinearLayout.LayoutParams p = lp(-1, 64);
         p.setMargins(dp(12), dp(5), dp(12), dp(9));
         root.addView(bottom, p);
     }
