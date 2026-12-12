@@ -64,6 +64,10 @@ public class MainActivity extends Activity {
     private LiquidBackdropDrawable liquidBackdrop;
 
     private LinearLayout root, body, bottom;
+    private FrameLayout pageContainer;
+    private TextureView appAnimeTexture;
+    private MediaPlayer appAnimePlayer;
+    private android.view.Surface appAnimeSurface;
     private static final int RC_GOOGLE_SIGN_IN = 9001;
     private static final int RC_PICK_AVATAR = 9002;
     private static final String PREFS = "ovix_local_data";
@@ -106,6 +110,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         darkMode = localPrefs().getBoolean("dark_mode", true);
         applyThemePalette();
+        startGameModeMonitor();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         // Open Home directly; the startup loading/intro screen is removed.
@@ -226,6 +231,11 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() { navigateBack(); }
+
+    @Override protected void onDestroy() {
+        stopAppAnimeBackdrop();
+        super.onDestroy();
+    }
 
     private int dp(float v) {
         return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
@@ -1054,7 +1064,7 @@ public class MainActivity extends Activity {
 
         root = column();
         if (liquidBackdrop == null) liquidBackdrop = new LiquidBackdropDrawable();
-        root.setBackground(liquidBackdrop);
+        root.setBackgroundColor(Color.TRANSPARENT);
 
         // Home already draws its own OVI X brand row; avoid a duplicate,
         // overlapping title bar on the Home screen.
@@ -1125,9 +1135,9 @@ public class MainActivity extends Activity {
                 homeTop.addView(admin, lp(58, 34));
                 admin.setOnClickListener(v -> showPage("Admin Panel"));
             } else {
-                AppIconView profile = new AppIconView("profile", PURPLE);
-                homeTop.addView(profile, lp(34, 34));
-                profile.setOnClickListener(v -> showPage("Profile"));
+                AppIconView game = new AppIconView("game", PURPLE);
+                homeTop.addView(game, lp(36, 36));
+                game.setOnClickListener(v -> showPage("Game Mode"));
             }
             LinearLayout.LayoutParams topParams = lp(-1, 48);
             topParams.setMargins(dp(8), dp(1), dp(8), dp(2));
@@ -1216,7 +1226,12 @@ public class MainActivity extends Activity {
         root.setScaleX(0.985f);
         root.setScaleY(0.985f);
         root.setRotationX(1.2f);
-        setContentView(root);
+        stopAppAnimeBackdrop();
+        pageContainer = new FrameLayout(this);
+        pageContainer.setBackgroundColor(BG);
+        if (!page.equals("Home") && !page.equals("Login")) addAppAnimeBackdrop(pageContainer);
+        pageContainer.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(pageContainer);
         root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
             .rotationX(0f).setDuration(320)
             .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
@@ -1585,9 +1600,8 @@ public class MainActivity extends Activity {
     }
 
     private void buildHome() {
-        // Keep the existing Anime hero and Watch & Listen cards unchanged.
         addAnimeHero();
-
+        // Keep the existing Watch & Listen area unchanged.
         section("WATCH & LISTEN", "SEE ALL", () -> showPage("Videos & Music"));
         LinearLayout mediaRow = row();
         String[] mediaNames = {"Music", "Videos"};
@@ -1611,37 +1625,13 @@ public class MainActivity extends Activity {
             card.setOnClickListener(v -> openUrl(url));
         }
         body.addView(mediaRow);
-
         section("OVI X GAME MODE", "OPEN", () -> showPage("Game Mode"));
-        TextView gamePanel = text("🎮  GAME MODE\nগেম চালু করো • অটোমেটিক ON • গেম থেকে বের হলে OFF", 14, WHITE, true);
-        gamePanel.setGravity(Gravity.CENTER_VERTICAL);
+        TextView gamePanel = text("🎮  UNIVERSAL GAME MODE\nফোনের ইনস্টল করা গেম নিজে শনাক্ত করবে", 14, WHITE, true);
+        gamePanel.setGravity(Gravity.CENTER);
         pad(gamePanel, 16, 16, 16, 16);
         gamePanel.setBackground(gradient(20, Color.rgb(65, 34, 100), Color.rgb(24, 30, 48)));
-        body.addView(gamePanel, lp(-1, 86));
+        body.addView(gamePanel, lp(-1, 88));
         gamePanel.setOnClickListener(v -> showPage("Game Mode"));
-
-        TextView freeFire = text("FREE FIRE     ▶  PLAY", 15, WHITE, true);
-        freeFire.setGravity(Gravity.CENTER);
-        freeFire.setBackground(gradient(18, Color.rgb(187, 74, 112), Color.rgb(93, 49, 110)));
-        LinearLayout.LayoutParams ffParams = lp(-1, 58);
-        ffParams.topMargin = dp(10);
-        body.addView(freeFire, ffParams);
-        freeFire.setOnClickListener(v -> launchGameWithMode("Free Fire", "com.dts.freefireth"));
-
-        TextView freeFireMax = text("FREE FIRE MAX     ▶  PLAY", 13, WHITE, true);
-        freeFireMax.setGravity(Gravity.CENTER);
-        freeFireMax.setBackground(shape(PANEL, PURPLE2, 16));
-        LinearLayout.LayoutParams ffmParams = lp(-1, 52);
-        ffmParams.topMargin = dp(7);
-        body.addView(freeFireMax, ffmParams);
-        freeFireMax.setOnClickListener(v -> launchGameWithMode("Free Fire MAX", "com.dts.freefiremax"));
-
-        TextView more = text("More OVI X features  ›", 11, MUTED, false);
-        more.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams moreParams = lp(-1, 42);
-        moreParams.topMargin = dp(16);
-        body.addView(more, moreParams);
-        more.setOnClickListener(v -> showPage("Online"));
     }
 
     private void launchGameWithMode(String gameName, String packageName) {
@@ -1664,17 +1654,100 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void buildGameMode() {
-        banner("OVI X GAME MODE", "Launch a game • automatic ON/OFF", "HOME",
-            () -> showPage("Home"));
+    private void startGameModeMonitor() {
+        try {
+            Intent monitor = new Intent(this, GameModeService.class);
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(monitor);
+            else startService(monitor);
+        } catch (Exception ignored) {}
+    }
 
+    private void addAppAnimeBackdrop(FrameLayout host) {
+        TextureView texture = new TextureView(this);
+        texture.setOpaque(false);
+        texture.setAlpha(0.24f);
+        appAnimeTexture = texture;
+        host.addView(texture, new FrameLayout.LayoutParams(-1, -1));
+        texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surface, int width, int height) {
+                try {
+                    android.content.res.AssetFileDescriptor afd = getAssets().openFd("OVI_X_Home_Anime.mp4");
+                    appAnimeSurface = new android.view.Surface(surface);
+                    appAnimePlayer = new MediaPlayer();
+                    appAnimePlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                    afd.close();
+                    appAnimePlayer.setSurface(appAnimeSurface);
+                    appAnimePlayer.setLooping(true);
+                    appAnimePlayer.setVolume(0f, 0f);
+                    appAnimePlayer.setOnVideoSizeChangedListener((mp, vw, vh) -> fitAppAnimeTexture(texture, vw, vh));
+                    appAnimePlayer.setOnPreparedListener(mp -> {
+                        fitAppAnimeTexture(texture, mp.getVideoWidth(), mp.getVideoHeight());
+                        try { mp.start(); } catch (Exception ignored) {}
+                    });
+                    appAnimePlayer.setOnErrorListener((mp, what, extra) -> true);
+                    appAnimePlayer.prepareAsync();
+                } catch (Exception ignored) { stopAppAnimeBackdrop(); }
+            }
+            @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture surface, int width, int height) {
+                if (appAnimePlayer != null) fitAppAnimeTexture(texture, appAnimePlayer.getVideoWidth(), appAnimePlayer.getVideoHeight());
+            }
+            @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture surface) {
+                stopAppAnimeBackdrop();
+                return true;
+            }
+            @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture surface) {}
+        });
+    }
+
+    private void fitAppAnimeTexture(TextureView texture, int videoWidth, int videoHeight) {
+        if (videoWidth <= 0 || videoHeight <= 0 || texture.getWidth() <= 0 || texture.getHeight() <= 0) return;
+        float scale = Math.max((float) texture.getWidth() / videoWidth, (float) texture.getHeight() / videoHeight);
+        float scaledWidth = videoWidth * scale, scaledHeight = videoHeight * scale;
+        android.graphics.Matrix matrix = new android.graphics.Matrix();
+        matrix.setScale(scaledWidth / texture.getWidth(), scaledHeight / texture.getHeight());
+        matrix.postTranslate((texture.getWidth() - scaledWidth) / 2f, (texture.getHeight() - scaledHeight) / 2f);
+        texture.setTransform(matrix);
+    }
+
+    private void stopAppAnimeBackdrop() {
+        if (appAnimePlayer != null) {
+            try { appAnimePlayer.setOnPreparedListener(null); appAnimePlayer.stop(); } catch (Exception ignored) {}
+            try { appAnimePlayer.release(); } catch (Exception ignored) {}
+            appAnimePlayer = null;
+        }
+        if (appAnimeSurface != null) {
+            try { appAnimeSurface.release(); } catch (Exception ignored) {}
+            appAnimeSurface = null;
+        }
+        appAnimeTexture = null;
+    }
+
+    private ArrayList<ApplicationInfo> getInstalledGameApps() {
+        ArrayList<ApplicationInfo> games = new ArrayList<>();
+        if (android.os.Build.VERSION.SDK_INT < 26) return games;
+        try {
+            for (ApplicationInfo app : getPackageManager().getInstalledApplications(PackageManager.GET_META_DATA)) {
+                if (app == null || getPackageName().equals(app.packageName)) continue;
+                if (app.category == ApplicationInfo.CATEGORY_GAME
+                        && getPackageManager().getLaunchIntentForPackage(app.packageName) != null) games.add(app);
+            }
+            java.util.Collections.sort(games, (a, b) ->
+                getPackageManager().getApplicationLabel(a).toString()
+                    .compareToIgnoreCase(getPackageManager().getApplicationLabel(b).toString()));
+        } catch (Exception ignored) {}
+        return games;
+    }
+
+    private void buildGameMode() {
+        banner("OVI X GAME MODE", "Automatic detection for installed Android games", "HOME",
+            () -> showPage("Home"));
         boolean enabled = localPrefs().getBoolean("game_mode_enabled", false);
         LinearLayout statusCard = column();
         pad(statusCard, 16, 16, 16, 16);
         statusCard.setBackground(gradient(22, Color.rgb(38, 28, 54), Color.rgb(18, 25, 38)));
-        statusCard.addView(text(enabled ? "● GAME MODE MONITORING" : "○ GAME MODE READY", 16,
+        statusCard.addView(text(enabled ? "● GAME MODE ACTIVE" : "○ UNIVERSAL GAME MONITOR", 16,
             enabled ? Color.rgb(92, 210, 157) : WHITE, true));
-        TextView description = text("নিচের গেমের PLAY বাটনে চাপলে Game Mode চালু হবে। গেম থেকে বের হলে এটি নিজে বন্ধ হবে।", 12, MUTED, false);
+        TextView description = text("ফোনে ইনস্টল করা গেম Android-এর Game category দিয়ে শনাক্ত হবে। নতুন গেম ইনস্টল করলেও আলাদা করে নাম যোগ করতে হবে না।", 12, MUTED, false);
         LinearLayout.LayoutParams descParams = lp(-1, -2); descParams.topMargin = dp(8);
         statusCard.addView(description, descParams);
         TextView stop = text("STOP GAME MODE", 12, WHITE, true);
@@ -1685,17 +1758,23 @@ public class MainActivity extends Activity {
         stop.setOnClickListener(v -> {
             stopService(new Intent(this, GameModeService.class));
             localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
-            Toast.makeText(this, "Game Mode বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Game Mode monitor বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
             showPage("Game Mode", false);
         });
         body.addView(statusCard, lp(-1, -2));
-
-        section("YOUR GAMES", "", null);
-        addGameModeLaunchCard("FREE FIRE", "com.dts.freefireth", "PLAY FREE FIRE");
-        addGameModeLaunchCard("FREE FIRE MAX", "com.dts.freefiremax", "PLAY FREE FIRE MAX");
-        addGameModeLaunchCard("MOBILE LEGENDS", "com.mobile.legends", "PLAY MOBILE LEGENDS");
-        addGameModeLaunchCard("ROBLOX", "com.roblox.client", "PLAY ROBLOX");
-
+        section("AUTO-DETECTED INSTALLED GAMES", "REFRESH", () -> showPage("Game Mode", false));
+        ArrayList<ApplicationInfo> installedGames = getInstalledGameApps();
+        if (installedGames.isEmpty()) {
+            TextView empty = text("এখন কোনো ইনস্টল করা গেম Android-এর Game category হিসেবে পাওয়া যায়নি। কিছু গেম নিজেদের category প্রকাশ করে না।", 11, MUTED, false);
+            pad(empty, 12, 12, 12, 12);
+            empty.setBackground(shape(PANEL, PURPLE2, 14));
+            body.addView(empty, lp(-1, -2));
+        } else {
+            for (ApplicationInfo app : installedGames) {
+                String label = getPackageManager().getApplicationLabel(app).toString();
+                addGameModeLaunchCard(label, app.packageName, "PLAY");
+            }
+        }
         section("PERFORMANCE PREFERENCES", "", null);
         int fps = localPrefs().getInt("game_fps_target", 120);
         int sensitivity = localPrefs().getInt("game_sensitivity", 90);
@@ -1703,12 +1782,11 @@ public class MainActivity extends Activity {
             value -> localPrefs().edit().putInt("game_fps_target", value).apply(), "fps");
         addGamePreferenceSlider("AIM SENSITIVITY PRESET", "90 ডিফল্ট • 0–100 নিজের পছন্দমতো", 0, 100, sensitivity,
             value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
-
-        TextView limitation = text("গুরুত্বপূর্ণ: FPS Target ও Sensitivity এখানে সংরক্ষিত পছন্দের মান। Android অ্যাপ অন্য গেমের ভেতরের FPS cap বা Free Fire-এর sensitivity নিজে থেকে বদলাতে পারে না। 120 FPS কেবল গেম ও ফোন সমর্থন করলে পাওয়া যাবে।", 10, MUTED, false);
+        TextView limitation = text("গেম শনাক্তকরণ Android-এর Game category ও Root foreground-app check-এর ওপর নির্ভর করে। কোনো গেম category প্রকাশ না করলে তালিকায় নাও আসতে পারে। FPS ও Sensitivity মান এখানে preference মাত্র; অন্য গেমের ভেতরের সেটিং সরাসরি বদলায় না।", 10, MUTED, false);
         pad(limitation, 12, 10, 12, 10);
         limitation.setBackground(shape(PANEL, PURPLE2, 14));
-        LinearLayout.LayoutParams lpNote = lp(-1, -2); lpNote.topMargin = dp(12);
-        body.addView(limitation, lpNote);
+        LinearLayout.LayoutParams noteParams = lp(-1, -2); noteParams.topMargin = dp(12);
+        body.addView(limitation, noteParams);
     }
 
     private void addGameModeLaunchCard(String title, String packageName, String action) {
