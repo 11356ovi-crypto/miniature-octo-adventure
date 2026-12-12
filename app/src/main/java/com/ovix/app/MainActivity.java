@@ -1236,12 +1236,19 @@ public class MainActivity extends Activity {
         root.setScaleX(0.985f);
         root.setScaleY(0.985f);
         root.setRotationX(1.2f);
-        stopAppAnimeBackdrop();
-        pageContainer = new FrameLayout(this);
-        pageContainer.setBackgroundColor(BG);
-        addAppAnimeBackdrop(pageContainer);
+        // Keep one app shell and one video surface alive while pages change.
+        // Only the page content is replaced, so the Anime video never restarts on navigation.
+        if (pageContainer == null) {
+            pageContainer = new FrameLayout(this);
+            pageContainer.setBackgroundColor(BG);
+            addAppAnimeBackdrop(pageContainer);
+            setContentView(pageContainer);
+        } else {
+            View previousPage = pageContainer.findViewWithTag("ovix_page_content");
+            if (previousPage != null) pageContainer.removeView(previousPage);
+        }
+        root.setTag("ovix_page_content");
         pageContainer.addView(root, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(pageContainer);
         root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
             .rotationX(0f).setDuration(320)
             .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
@@ -1923,6 +1930,25 @@ public class MainActivity extends Activity {
         LinearLayout profileCard = column();
         pad(profileCard, 12, 12, 12, 12);
         profileCard.setBackground(shape(PANEL, PURPLE2, 18));
+        LinearLayout performanceHero = row();
+        performanceHero.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView performanceAnime = makeGameAnimeAvatar(0, 54);
+        performanceHero.addView(performanceAnime, lp(54, 54));
+        LinearLayout performanceTitle = column();
+        pad(performanceTitle, 10, 0, 0, 0);
+        performanceTitle.addView(text("OVI X PERFORMANCE", 12, WHITE, true));
+        performanceTitle.addView(text("তোমার গেমিং প্রোফাইল বেছে নাও", 10, MUTED, false));
+        performanceHero.addView(performanceTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        profileCard.addView(performanceHero, lp(-1, 58));
+        android.view.animation.AnimationSet animeMotion = new android.view.animation.AnimationSet(true);
+        android.view.animation.ScaleAnimation animePulse = new android.view.animation.ScaleAnimation(
+                1f, 1.045f, 1f, 1.045f, android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, 0.5f);
+        animePulse.setDuration(1250);
+        animePulse.setRepeatMode(android.view.animation.Animation.REVERSE);
+        animePulse.setRepeatCount(android.view.animation.Animation.INFINITE);
+        animeMotion.addAnimation(animePulse);
+        performanceAnime.startAnimation(animeMotion);
         LinearLayout profileRow = row();
         profileRow.setGravity(Gravity.CENTER_VERTICAL);
         for (int i = 0; i < profiles.length; i++) {
@@ -4638,10 +4664,16 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         if (liquidBackdrop != null) liquidBackdrop.resumeMotion();
+        if (appAnimePlayer != null) {
+            try { if (!appAnimePlayer.isPlaying()) appAnimePlayer.start(); } catch (Exception ignored) {}
+        }
     }
 
     @Override protected void onStop() {
         if (liquidBackdrop != null) liquidBackdrop.pauseMotion();
+        if (appAnimePlayer != null) {
+            try { if (appAnimePlayer.isPlaying()) appAnimePlayer.pause(); } catch (Exception ignored) {}
+        }
         super.onStop();
     }
 
