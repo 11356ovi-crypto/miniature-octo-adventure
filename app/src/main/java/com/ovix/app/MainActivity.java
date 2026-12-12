@@ -89,6 +89,9 @@ public class MainActivity extends Activity {
     private TextView profileNameView, profileIdView;
     private GoogleSignInClient googleSignInClient;
     private String currentPage = "Home";
+    private boolean updateRequired = false;
+    private boolean updateCheckInProgress = false;
+    private android.app.AlertDialog updateDialog;
     private String activityDetailPackage = "";
     private final ArrayList<String> pageHistory = new ArrayList<>();
     private com.google.firebase.firestore.ListenerRegistration directMessagesListener;
@@ -141,10 +144,16 @@ public class MainActivity extends Activity {
         }
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        // Open Home directly; the startup loading/intro screen is removed.
-        showPage("Home");
+        long cachedRequiredVersion = localPrefs().getLong("required_update_version", 0L);
+        updateRequired = cachedRequiredVersion > BuildConfig.VERSION_CODE;
+        if (updateRequired) {
+            showUpdateNotice("", "নতুন সংস্করণ ব্যবহার করতে Telegram চ্যানেল থেকে আপডেট ইনস্টল করো।", DEFAULT_CHANNEL_URL);
+        } else {
+            // Open Home only when no previously published mandatory update is cached.
+            showPage("Home");
+        }
         getWindow().getDecorView().postDelayed(this::requestGameNotificationPermission, 900);
-        getWindow().getDecorView().postDelayed(this::checkForUpdateNotice, 650);
+        getWindow().getDecorView().postDelayed(this::checkForUpdateNotice, 250);
     }
 
     // Game Mode requires a real Root grant or an active, granted Shizuku session.
@@ -212,20 +221,42 @@ public class MainActivity extends Activity {
     private static final String DEFAULT_CHANNEL_URL = "https://t.imem.me/panelapkmods";
 
     private void checkForUpdateNotice() {
-        if (isFinishing()) return;
+        if (isFinishing() || updateCheckInProgress) return;
+        updateCheckInProgress = true;
         FirebaseFirestore.getInstance().collection("app_config").document("version").get()
             .addOnSuccessListener(update -> {
-                if (isFinishing() || !update.exists() || !Boolean.TRUE.equals(update.getBoolean("published"))) return;
+                updateCheckInProgress = false;
+                if (isFinishing()) return;
+                if (!update.exists() || !Boolean.TRUE.equals(update.getBoolean("published"))) {
+                    localPrefs().edit().remove("required_update_version").apply();
+                    updateRequired = false;
+                    dismissRequiredUpdateIfAny();
+                    return;
+                }
                 Long latestVersion = update.getLong("latestVersionCode");
-                if (latestVersion == null || latestVersion <= BuildConfig.VERSION_CODE) return;
-                String versionName = update.getString("versionName");
-                String releaseNotes = update.getString("releaseNotes");
-                String channelUrl = DEFAULT_CHANNEL_URL;
-                showUpdateNotice(versionName == null ? "" : versionName,
-                    releaseNotes == null ? "" : releaseNotes, channelUrl);
+                if (latestVersion == null) return;
+                if (latestVersion > BuildConfig.VERSION_CODE) {
+                    localPrefs().edit().putLong("required_update_version", latestVersion).apply();
+                    updateRequired = true;
+                    String versionName = update.getString("versionName");
+                    String releaseNotes = update.getString("releaseNotes");
+                    showUpdateNotice(versionName == null ? "" : versionName,
+                        releaseNotes == null ? "" : releaseNotes, DEFAULT_CHANNEL_URL);
+                } else {
+                    localPrefs().edit().remove("required_update_version").apply();
+                    updateRequired = false;
+                    dismissRequiredUpdateIfAny();
+                }
             })
-            .addOnFailureListener(error ->
-                android.util.Log.w("OVIX_UPDATE", "Release metadata unavailable", error));
+            .addOnFailureListener(error -> {
+                updateCheckInProgress = false;
+                android.util.Log.w("OVIX_UPDATE", "Release metadata unavailable", error);
+            });
+    }
+
+    private void dismissRequiredUpdateIfAny() {
+        if (updateDialog != null && updateDialog.isShowing()) updateDialog.dismiss();
+        updateDialog = null;
     }
 
     private void checkForNewNoticeNotification() {
@@ -293,7 +324,7 @@ public class MainActivity extends Activity {
     }
 
     private void showUpdateNotice(String versionName, String releaseNotes, String channelUrl) {
-        if (isFinishing()) return;
+        if (isFinishing() || (updateDialog != null && updateDialog.isShowing())) return;
 
         LinearLayout card = column();
         pad(card, 22, 20, 22, 18);
@@ -353,6 +384,12 @@ public class MainActivity extends Activity {
 
         android.app.AlertDialog dialog =
                 new android.app.AlertDialog.Builder(this).setView(card).create();
+        updateDialog = dialog;
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.setOnDismissListener(ignored -> {
+            if (updateDialog == dialog) updateDialog = null;
+        });
         copyButton.setOnClickListener(v -> {
             try {
                 ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
@@ -362,10 +399,7 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "লিংক কপি করা যায়নি", Toast.LENGTH_SHORT).show();
             }
         });
-        telegramButton.setOnClickListener(v -> {
-            dialog.dismiss();
-            openUrl(channelUrl);
-        });
+        telegramButton.setOnClickListener(v -> openUrl(channelUrl));
         dialog.show();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -387,7 +421,10 @@ public class MainActivity extends Activity {
         else { super.onBackPressed(); }
     }
 
-    @Override public void onBackPressed() { navigateBack(); }
+    @Override public void onBackPressed() {
+        if (updateRequired) return;
+        navigateBack();
+    }
 
     private int dp(float v) {
         return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
@@ -1218,6 +1255,12 @@ public class MainActivity extends Activity {
     private void showPage(String page) { showPage(page, true); }
 
     private void showPage(String page, boolean rememberCurrent) {
+        if (updateRequired) {
+            if (updateDialog == null || !updateDialog.isShowing()) {
+                showUpdateNotice("", "নতুন সংস্করণ ব্যবহার করতে Telegram চ্যানেল থেকে আপডেট ইনস্টল করো।", DEFAULT_CHANNEL_URL);
+            }
+            return;
+        }
         if (rememberCurrent && currentPage != null && !currentPage.equals(page)) {
             pageHistory.add(currentPage);
             if (pageHistory.size() > 24) pageHistory.remove(0);
@@ -5679,8 +5722,9 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
-        if ("Game Mode".equals(currentPage) || "Boost".equals(currentPage)
-                || "Activity".equals(currentPage)) {
+        checkForUpdateNotice();
+        if (!updateRequired && ("Game Mode".equals(currentPage) || "Boost".equals(currentPage)
+                || "Activity".equals(currentPage))) {
             showPage(currentPage, false);
         }
     }
