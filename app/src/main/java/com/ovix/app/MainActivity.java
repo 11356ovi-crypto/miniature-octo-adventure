@@ -344,7 +344,7 @@ public class MainActivity extends Activity {
         });
         card.addView(channelLink, lp(-1, -2));
 
-        TextView copyButton = text("লিংক কপি করো  ⧉", 11, WHITE, true);
+        TextView copyButton = text("COPY LINK  ⧉", 11, WHITE, true);
         copyButton.setGravity(Gravity.CENTER);
         copyButton.setBackground(shape(Color.rgb(44, 52, 91), Color.rgb(112, 131, 224), 14));
         LinearLayout.LayoutParams copyParams = lp(-1, 40);
@@ -352,7 +352,7 @@ public class MainActivity extends Activity {
         copyParams.bottomMargin = dp(10);
         card.addView(copyButton, copyParams);
 
-        TextView updateButton = text("UPDATE NOW  ↗", 13, WHITE, true);
+        TextView updateButton = text("TELEGRAM  ↗", 13, WHITE, true);
         updateButton.setGravity(Gravity.CENTER);
         updateButton.setBackground(gradient(16, Color.rgb(81, 105, 220),
                 Color.rgb(132, 75, 194)));
