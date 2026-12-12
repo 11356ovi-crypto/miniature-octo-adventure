@@ -1641,7 +1641,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams moreParams = lp(-1, 42);
         moreParams.topMargin = dp(16);
         body.addView(more, moreParams);
-        more.setOnClickListener(v -> showPage("Explore"));
+        more.setOnClickListener(v -> showPage("Online"));
     }
 
     private void launchGameWithMode(String gameName, String packageName) {
