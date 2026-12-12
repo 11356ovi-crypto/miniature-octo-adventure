@@ -4,6 +4,8 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -23,6 +25,8 @@ public class GameModeService extends Service {
     private static final int NOTIFICATION_ID = 7301;
     private static final int EVENT_NOTIFICATION_ID = 7302;
     private volatile boolean running = false;
+    private volatile boolean refreshDndRequested = false;
+    private ToneGenerator transitionTone;
     private Thread worker;
     private String lastState = "";
     private boolean gameWasSeen = false;
@@ -61,6 +65,9 @@ public class GameModeService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && "com.ovix.app.REFRESH_DND".equals(intent.getAction())) {
+            refreshDndRequested = true;
+        }
         connectShizukuIfAllowed();
         startForeground(NOTIFICATION_ID, makeNotification("সব গেম খুঁজছে • Universal Game Mode প্রস্তুত"));
         if (!running) {
@@ -73,13 +80,25 @@ public class GameModeService extends Service {
 
     private void monitorGames() {
         while (running) {
+            if (refreshDndRequested) {
+                refreshDndRequested = false;
+                if (gameWasSeen) {
+                    if (getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                            .getBoolean("dnd_during_game", false)) applyGameDnd();
+                    else restoreGameDnd();
+                }
+            }
             String foreground = readForegroundPackage();
             boolean inGame = isInstalledGame(foreground);
             long now = System.currentTimeMillis();
             if (inGame) {
                 pendingExitSince = 0L;
                 // Keep the device on its existing safe CPU/GPU policy; do not force maximum clocks.
-                gameWasSeen = true;
+                if (!gameWasSeen) {
+                    gameWasSeen = true;
+                    applyGameDnd();
+                    playGameModeSound(true);
+                }
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                     .putBoolean("game_mode_enabled", true).apply();
                 publishState("GAME MODE ON • " + friendlyName(foreground));
@@ -91,7 +110,9 @@ public class GameModeService extends Service {
                     if (pendingExitSince == 0L) pendingExitSince = now;
                     if (now - pendingExitSince >= EXIT_GRACE_MS) {
                         if (rootPerformance != null) rootPerformance.restoreOriginal();
+                        restoreGameDnd();
                         gameWasSeen = false;
+                        playGameModeSound(false);
                         pendingExitSince = 0L;
                         getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                             .putBoolean("game_mode_enabled", false).apply();
@@ -152,6 +173,54 @@ public class GameModeService extends Service {
         } catch (Exception ignored) {
             return "GAME ACTIVE";
         }
+    }
+
+    private void applyGameDnd() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("ovix_local_data", MODE_PRIVATE);
+        if (!prefs.getBoolean("dnd_during_game", false)) return;
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (manager == null || !manager.isNotificationPolicyAccessGranted()) return;
+        try {
+            if (!prefs.getBoolean("game_dnd_applied", false)) {
+                prefs.edit().putInt("game_dnd_previous_filter",
+                        manager.getCurrentInterruptionFilter()).apply();
+            }
+            manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
+            prefs.edit().putBoolean("game_dnd_applied", true).apply();
+        } catch (SecurityException error) {
+            android.util.Log.w("OVIX_DND", "DND permission unavailable", error);
+        }
+    }
+
+    private void restoreGameDnd() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("ovix_local_data", MODE_PRIVATE);
+        if (!prefs.getBoolean("game_dnd_applied", false)) return;
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (manager != null && manager.isNotificationPolicyAccessGranted()) {
+            int previous = prefs.getInt("game_dnd_previous_filter",
+                    NotificationManager.INTERRUPTION_FILTER_ALL);
+            try { manager.setInterruptionFilter(previous); }
+            catch (SecurityException error) {
+                android.util.Log.w("OVIX_DND", "Could not restore previous DND filter", error);
+            }
+        }
+        prefs.edit().putBoolean("game_dnd_applied", false).apply();
+    }
+
+    private void playGameModeSound(boolean enabled) {
+        if (!getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getBoolean("ui_sounds_enabled", true)) return;
+        handler.post(() -> {
+            try {
+                if (transitionTone == null) {
+                    transitionTone = new ToneGenerator(AudioManager.STREAM_MUSIC, 42);
+                }
+                transitionTone.startTone(enabled ? ToneGenerator.TONE_PROP_ACK
+                        : ToneGenerator.TONE_PROP_NACK, 145);
+            } catch (Exception ignored) {}
+        });
     }
 
     private void publishState(String message) {
@@ -390,6 +459,10 @@ public class GameModeService extends Service {
         } catch (Throwable ignored) {}
         handler.removeCallbacks(removeOverlay);
         handler.post(removeOverlay);
+        if (transitionTone != null) {
+            try { transitionTone.release(); } catch (Exception ignored) {}
+            transitionTone = null;
+        }
         super.onDestroy();
     }
 
