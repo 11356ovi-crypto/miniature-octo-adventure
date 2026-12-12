@@ -323,7 +323,7 @@ public class MainActivity extends Activity {
         card.addView(version, versionParams);
 
         String details = (releaseNotes == null || releaseNotes.trim().isEmpty())
-                ? "নতুন সংস্করণ ও পরিবর্তনের তথ্য পেতে অফিসিয়াল Telegram চ্যানেলে যাও।"
+                ? "নতুন সংস্করণের বিস্তারিত জানতে অফিসিয়াল Telegram চ্যানেলে যাও।"
                 : releaseNotes.trim();
         TextView description = text(details, 13, MUTED, false);
         description.setGravity(Gravity.CENTER);
@@ -336,37 +336,25 @@ public class MainActivity extends Activity {
         TextView channelLink = text(channelUrl, 10, Color.rgb(184, 194, 255), false);
         channelLink.setGravity(Gravity.CENTER);
         channelLink.setMaxLines(2);
-        channelLink.setOnClickListener(v -> {
-            try { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
-                    .setPrimaryClip(android.content.ClipData.newPlainText("OVI X Telegram", channelUrl)); }
-            catch (Exception ignored) {}
-            Toast.makeText(this, "Telegram লিংক কপি হয়েছে", Toast.LENGTH_SHORT).show();
-        });
         card.addView(channelLink, lp(-1, -2));
 
-        TextView copyButton = text("COPY LINK  ⧉", 11, WHITE, true);
+        TextView copyButton = text("COPY TELEGRAM LINK  ⧉", 11, WHITE, true);
         copyButton.setGravity(Gravity.CENTER);
         copyButton.setBackground(shape(Color.rgb(44, 52, 91), Color.rgb(112, 131, 224), 14));
-        LinearLayout.LayoutParams copyParams = lp(-1, 40);
-        copyParams.topMargin = dp(8);
+        LinearLayout.LayoutParams copyParams = lp(-1, 42);
+        copyParams.topMargin = dp(12);
         copyParams.bottomMargin = dp(10);
         card.addView(copyButton, copyParams);
 
-        TextView updateButton = text("TELEGRAM  ↗", 13, WHITE, true);
-        updateButton.setGravity(Gravity.CENTER);
-        updateButton.setBackground(gradient(16, Color.rgb(81, 105, 220),
+        TextView telegramButton = text("OPEN TELEGRAM CHANNEL  ↗", 13, WHITE, true);
+        telegramButton.setGravity(Gravity.CENTER);
+        telegramButton.setBackground(gradient(16, Color.rgb(81, 105, 220),
                 Color.rgb(132, 75, 194)));
-        card.addView(updateButton, lp(-1, 48));
-
-        TextView later = text("পরে দেখব", 11, MUTED, false);
-        later.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams laterParams = lp(-1, 38);
-        laterParams.topMargin = dp(6);
-        card.addView(later, laterParams);
+        card.addView(telegramButton, lp(-1, 48));
 
         android.app.AlertDialog dialog =
                 new android.app.AlertDialog.Builder(this).setView(card).create();
-        View.OnClickListener copyLink = v -> {
+        copyButton.setOnClickListener(v -> {
             try {
                 ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                         .setPrimaryClip(android.content.ClipData.newPlainText("OVI X Telegram", channelUrl));
@@ -374,14 +362,11 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
                 Toast.makeText(this, "লিংক কপি করা যায়নি", Toast.LENGTH_SHORT).show();
             }
-        };
-        copyButton.setOnClickListener(copyLink);
-        channelLink.setOnClickListener(copyLink);
-        updateButton.setOnClickListener(v -> {
+        });
+        telegramButton.setOnClickListener(v -> {
             dialog.dismiss();
             openUrl(channelUrl);
         });
-        later.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
