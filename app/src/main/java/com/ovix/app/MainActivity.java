@@ -190,54 +190,103 @@ public class MainActivity extends Activity {
                     != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(
                 new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9003);
+        } else {
+            checkForNewNoticeNotification();
         }
     }
 
-    // Public update metadata is hosted in this repository; no paid backend is required.
-    private static final String UPDATE_JSON_URL =
-            "https://raw.githubusercontent.com/11356ovi-crypto/miniature-octo-adventure/main/update.json";
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 9003 && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            checkForNewNoticeNotification();
+        }
+    }
+
+    // Release metadata is read from the same free Firestore document the Owner Panel publishes.
     private static final String DEFAULT_CHANNEL_URL = "https://t.imem.me/panelapkmods";
 
     private void checkForUpdateNotice() {
         if (isFinishing()) return;
-        new Thread(() -> {
-            java.net.HttpURLConnection connection = null;
-            try {
-                java.net.URL url = new java.net.URL(UPDATE_JSON_URL);
-                connection = (java.net.HttpURLConnection) url.openConnection();
-                connection.setConnectTimeout(5000);
-                connection.setReadTimeout(5000);
-                connection.setRequestMethod("GET");
-                connection.setUseCaches(false);
-                int status = connection.getResponseCode();
-                if (status != 200) return;
-                StringBuilder jsonText = new StringBuilder();
-                try (java.io.BufferedReader reader = new java.io.BufferedReader(
-                        new java.io.InputStreamReader(connection.getInputStream(),
-                                java.nio.charset.StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) jsonText.append(line);
+        FirebaseFirestore.getInstance().collection("app_config").document("version").get()
+            .addOnSuccessListener(update -> {
+                if (isFinishing() || !update.exists() || !Boolean.TRUE.equals(update.getBoolean("published"))) return;
+                Long latestVersion = update.getLong("latestVersionCode");
+                if (latestVersion == null || latestVersion <= BuildConfig.VERSION_CODE) return;
+                String versionName = update.getString("versionName");
+                String releaseNotes = update.getString("releaseNotes");
+                String channelUrl = update.getString("telegramUrl");
+                if (channelUrl == null || !channelUrl.startsWith("https://")) channelUrl = DEFAULT_CHANNEL_URL;
+                showUpdateNotice(versionName == null ? "" : versionName,
+                    releaseNotes == null ? "" : releaseNotes, channelUrl);
+            })
+            .addOnFailureListener(error ->
+                android.util.Log.w("OVIX_UPDATE", "Release metadata unavailable", error));
+    }
+
+    private void checkForNewNoticeNotification() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) return;
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        FirebaseFirestore.getInstance().collection("notices")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(1).get()
+            .addOnSuccessListener(snapshot -> {
+                if (snapshot.isEmpty()) return;
+                com.google.firebase.firestore.DocumentSnapshot latest = snapshot.getDocuments().get(0);
+                String noticeId = latest.getId();
+                SharedPreferences prefs = localPrefs();
+                String previousId = prefs.getString("last_notice_notification_id", "");
+                if (previousId.isEmpty()) {
+                    prefs.edit().putString("last_notice_notification_id", noticeId).apply();
+                    return;
                 }
-                org.json.JSONObject update = new org.json.JSONObject(jsonText.toString());
-                if (!update.optBoolean("published", false)) return;
-                int latestVersion = update.optInt("latestVersionCode", 0);
-                if (latestVersion <= BuildConfig.VERSION_CODE) return;
-                String versionName = update.optString("versionName", "");
-                String releaseNotes = update.optString("releaseNotes", "");
-                String channelUrl = update.optString("channelUrl", DEFAULT_CHANNEL_URL);
-                if (channelUrl == null || !channelUrl.startsWith("https://")) {
-                    channelUrl = DEFAULT_CHANNEL_URL;
-                }
-                final String finalChannelUrl = channelUrl;
-                runOnUiThread(() -> {
-                    if (!isFinishing()) showUpdateNotice(versionName, releaseNotes, finalChannelUrl);
-                });
-            } catch (Exception ignored) {
-                // Offline, invalid JSON or unavailable metadata never creates a false notice.
-            } finally {
-                if (connection != null) connection.disconnect();
+                if (previousId.equals(noticeId)) return;
+                String title = latest.getString("title");
+                String message = latest.getString("message");
+                showNoticeSystemNotification(
+                    title == null || title.trim().isEmpty() ? "OVI X Notice" : title,
+                    message == null ? "নতুন নোটিশ প্রকাশ হয়েছে।" : message,
+                    noticeId);
+                prefs.edit().putString("last_notice_notification_id", noticeId).apply();
+            })
+            .addOnFailureListener(error ->
+                android.util.Log.w("OVIX_NOTICE", "Notice notification check failed", error));
+    }
+
+    private void showNoticeSystemNotification(String title, String message, String noticeId) {
+        try {
+            android.app.NotificationManager manager =
+                (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (manager == null) return;
+            final String channelId = "ovix_official_notices";
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                android.app.NotificationChannel channel = new android.app.NotificationChannel(
+                    channelId, "OVI X Notices", android.app.NotificationManager.IMPORTANCE_DEFAULT);
+                channel.setDescription("Official OVI X announcements and updates");
+                manager.createNotificationChannel(channel);
             }
-        }, "ovix-update-check").start();
+            Intent openApp = new Intent(this, MainActivity.class);
+            openApp.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            android.app.PendingIntent pending = android.app.PendingIntent.getActivity(
+                this, noticeId.hashCode(), openApp,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                    | (android.os.Build.VERSION.SDK_INT >= 23 ? android.app.PendingIntent.FLAG_IMMUTABLE : 0));
+            android.app.Notification.Builder builder = android.os.Build.VERSION.SDK_INT >= 26
+                ? new android.app.Notification.Builder(this, channelId)
+                : new android.app.Notification.Builder(this);
+            builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setStyle(new android.app.Notification.BigTextStyle().bigText(message))
+                .setContentIntent(pending)
+                .setAutoCancel(true);
+            manager.notify(7401, builder.build());
+        } catch (Exception error) {
+            android.util.Log.w("OVIX_NOTICE", "Unable to show notice notification", error);
+        }
     }
 
     private void showUpdateNotice(String versionName, String releaseNotes, String channelUrl) {
