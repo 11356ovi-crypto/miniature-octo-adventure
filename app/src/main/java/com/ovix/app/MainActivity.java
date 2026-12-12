@@ -257,6 +257,7 @@ public class MainActivity extends Activity {
     private void dismissRequiredUpdateIfAny() {
         if (updateDialog != null && updateDialog.isShowing()) updateDialog.dismiss();
         updateDialog = null;
+        if (root == null && !isFinishing()) showPage("Home", false);
     }
 
     private void checkForNewNoticeNotification() {
