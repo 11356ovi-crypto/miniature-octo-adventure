@@ -16,7 +16,9 @@ import java.io.InputStreamReader;
 
 public class GameModeService extends Service {
     private static final String CHANNEL = "ovix_game_mode";
+    private static final String EVENT_CHANNEL = "ovix_game_events";
     private static final int NOTIFICATION_ID = 7301;
+    private static final int EVENT_NOTIFICATION_ID = 7302;
     private volatile boolean running = false;
     private Thread worker;
     private String lastState = "";
@@ -26,6 +28,7 @@ public class GameModeService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         createChannel();
+        createEventChannel();
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -86,7 +89,12 @@ public class GameModeService extends Service {
         if (message.equals(lastState)) return;
         lastState = message;
         NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager != null) manager.notify(NOTIFICATION_ID, makeNotification(message));
+        if (manager != null) {
+            manager.notify(NOTIFICATION_ID, makeNotification(message));
+            if (message.startsWith("GAME MODE ON") || message.startsWith("GAME MODE OFF")) {
+                manager.notify(EVENT_NOTIFICATION_ID, makeEventNotification(message));
+            }
+        }
     }
 
     private String readForegroundPackage() {
@@ -114,6 +122,33 @@ public class GameModeService extends Service {
         handler.postDelayed(() -> {
             if (running) publishState("পরের গেমের জন্য প্রস্তুত");
         }, 2400L);
+    }
+
+    private Notification makeEventNotification(String message) {
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(this, EVENT_CHANNEL) : new Notification.Builder(this);
+        builder.setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(message.startsWith("GAME MODE ON")
+                ? "OVI X • GAME MODE চালু" : "OVI X • GAME MODE বন্ধ")
+            .setContentText(message)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setPriority(Notification.PRIORITY_HIGH)
+            .setCategory(Notification.CATEGORY_STATUS)
+            .setDefaults(Notification.DEFAULT_ALL);
+        if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(5000L);
+        return builder.build();
+    }
+
+    private void createEventChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(EVENT_CHANNEL,
+                "OVI X Game Mode Alerts", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Brief alerts when a game starts or closes");
+            channel.enableVibration(true);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
     }
 
     private Notification makeNotification(String message) {
