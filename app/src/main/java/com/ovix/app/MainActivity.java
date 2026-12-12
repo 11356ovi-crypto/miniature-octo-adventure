@@ -1378,11 +1378,16 @@ public class MainActivity extends Activity {
             titleBox.addView(title);
             if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
             header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
-            if (!page.equals("Home") || isOwnerAccount()) {
-                TextView action = text(page.equals("Home") ? "ADMIN" : "↻", 12, WHITE, true);
+            {
+                TextView action = text(page.equals("Home") ? "ADMIN  ↗" : "↻", 12, WHITE, true);
                 action.setGravity(Gravity.CENTER);
-                header.addView(action, lp(page.equals("Home") ? 58 : 40, 44));
-                action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : page));
+                action.setBackground(shape(Color.rgb(229, 190, 211), Color.rgb(185, 126, 159), 16));
+                action.setTextColor(Color.rgb(43, 24, 39));
+                header.addView(action, lp(page.equals("Home") ? 78 : 40, 40));
+                action.setOnClickListener(v -> {
+                    if (page.equals("Home")) verifyOwnerAccess(true);
+                    else showPage(page);
+                });
             }
             LinearLayout.LayoutParams headerParams = lp(-1, 58);
             headerParams.setMargins(dp(10), dp(11), dp(10), dp(5));
@@ -4729,61 +4734,110 @@ public class MainActivity extends Activity {
 
     private void buildAdmin() {
         if (!isOwnerAccount()) {
-            Toast.makeText(this, "Owner access required", Toast.LENGTH_SHORT).show();
-            showPage("Home");
+            LinearLayout locked = column();
+            locked.setGravity(Gravity.CENTER);
+            pad(locked, 22, 30, 22, 30);
+            locked.setBackground(gradient(26, Color.rgb(32, 25, 43), Color.rgb(13, 17, 29)));
+            TextView mark = text("◈", 42, Color.rgb(245, 190, 218), true);
+            mark.setGravity(Gravity.CENTER);
+            locked.addView(mark, lp(-1, 62));
+            TextView title = text("OWNER ACCESS REQUIRED", 17, Color.WHITE, true);
+            title.setGravity(Gravity.CENTER);
+            locked.addView(title, lp(-1, 38));
+            TextView note = text("প্রথমে Owner account দিয়ে Login করে আবার ADMIN চাপো।", 12, Color.rgb(205, 199, 215), false);
+            note.setGravity(Gravity.CENTER);
+            locked.addView(note, lp(-1, -2));
+            TextView login = text("OPEN LOGIN  ›", 12, Color.WHITE, true);
+            login.setGravity(Gravity.CENTER);
+            login.setBackground(gradient(16, Color.rgb(197, 104, 151), Color.rgb(118, 65, 121)));
+            LinearLayout.LayoutParams lpLogin = lp(-1, 48);
+            lpLogin.topMargin = dp(18);
+            locked.addView(login, lpLogin);
+            login.setOnClickListener(v -> showPage("Login"));
+            body.addView(locked, lp(-1, -2));
             return;
         }
+
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null || user.isAnonymous()) {
-            banner("OWNER LOGIN REQUIRED", "Admin Panel ব্যবহার করতে Google Login করো", "LOGIN",
+            banner("OWNER LOGIN REQUIRED", "Admin Panel ব্যবহার করতে Google বা Email account দিয়ে Login করো", "LOGIN",
                     () -> showPage("Login"));
             return;
         }
 
-        // Owner identity has already been verified against admins/{uid}.
-        // Do not gate the panel UI on a separate users collection query:
-        // that query can fail independently and incorrectly hide the panel.
-        // Actual data reads/writes remain protected by Firestore security rules.
-        renderAdminActions();
-    }
+        LinearLayout hero = column();
+        pad(hero, 19, 19, 19, 19);
+        hero.setBackground(gradient(26, Color.rgb(49, 30, 55), Color.rgb(18, 24, 42), Color.rgb(11, 17, 29)));
+        hero.setElevation(dp(8));
+        LinearLayout top = row();
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = text("◈", 30, Color.rgb(255, 203, 226), true);
+        top.addView(icon, lp(46, 46));
+        LinearLayout heading = column();
+        heading.addView(text("OVI X CONTROL", 19, Color.WHITE, true));
+        heading.addView(text("OWNER MANAGEMENT CENTER", 9, Color.rgb(201, 190, 211), true));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
+        hp.leftMargin = dp(9);
+        top.addView(heading, hp);
+        TextView online = text("● ACTIVE", 10, Color.rgb(150, 235, 196), true);
+        top.addView(online);
+        hero.addView(top);
+        View line = new View(this);
+        line.setBackgroundColor(Color.argb(55, 255, 255, 255));
+        LinearLayout.LayoutParams lineP = lp(-1, 1);
+        lineP.topMargin = dp(16);
+        lineP.bottomMargin = dp(13);
+        hero.addView(line, lineP);
+        hero.addView(text("সবকিছু এক জায়গা থেকে নিয়ন্ত্রণ করো", 14, Color.WHITE, true));
+        TextView sub = text("Content • Files • Members • Notices • App Updates", 10, Color.rgb(198, 192, 208), false);
+        LinearLayout.LayoutParams subP = lp(-1, -2);
+        subP.topMargin = dp(5);
+        hero.addView(sub, subP);
+        LinearLayout.LayoutParams heroP = lp(-1, -2);
+        heroP.bottomMargin = dp(16);
+        body.addView(hero, heroP);
 
-    private void renderAdminActions() {
-        banner("OWNER ACCESS VERIFIED", "OVI X Management • Secure Firestore", "REFRESH",
-                () -> showPage("Admin Panel"));
+        TextView sectionTitle = text("MANAGEMENT TOOLS", 11, MUTED, true);
+        LinearLayout.LayoutParams stp = lp(-1, 28);
+        stp.leftMargin = dp(3);
+        body.addView(sectionTitle, stp);
+
         String[][] actions = {
-            {"apps", "Add Content"}, {"books", "Manage Content"},
-            {"explore", "Review Marketplace"},
-            {"download", "Add File"}, {"files", "Manage Files"},
-            {"profile", "View Users"}, {"channel", "Send Notice"},
-            {"info", "Publish App Update"}, {"history", "Manage Notices"},
-            {"tools", "Statistics"}
+            {"apps", "Add Content", "নতুন অ্যাপ, গেম ও কনটেন্ট"},
+            {"books", "Manage Content", "কনটেন্ট সম্পাদনা ও মুছুন"},
+            {"explore", "Review Marketplace", "সদস্যদের জমা দেওয়া লিংক"},
+            {"download", "Add File", "নতুন ফাইলের লিংক যোগ"},
+            {"files", "Manage Files", "ফাইল তালিকা নিয়ন্ত্রণ"},
+            {"profile", "View Users", "সদস্যদের তথ্য দেখুন"},
+            {"channel", "Send Notice", "সবার জন্য ঘোষণা"},
+            {"info", "Publish App Update", "নতুন ভার্সন প্রকাশ"},
+            {"history", "Manage Notices", "পুরোনো নোটিশ নিয়ন্ত্রণ"},
+            {"tools", "Statistics", "অ্যাপের সারসংক্ষেপ"}
         };
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+2, actions.length); j++) {
                 final String action = actions[j][1];
                 LinearLayout tile = column();
-                tile.setGravity(Gravity.CENTER);
-                pad(tile, 7, 12, 7, 12);
-                tile.setBackground(shape(PANEL, PURPLE, 18));
-
+                pad(tile, 13, 13, 11, 13);
+                tile.setBackground(gradient(20, Color.rgb(34, 36, 51), Color.rgb(20, 25, 39)));
+                tile.setElevation(dp(3));
                 LinearLayout iconTile = column();
                 iconTile.setGravity(Gravity.CENTER);
-                iconTile.setBackground(shape(Color.rgb(250, 235, 243),
-                    Color.rgb(224, 190, 207), 14));
-                AppIconView ic = new AppIconView(actions[j][0],
-                    Color.rgb(178, 91, 132));
-                iconTile.addView(ic, lp(27, 27));
-                tile.addView(iconTile, lp(44, 44));
-
-                TextView label = text(action, 12, WHITE, true);
-                label.setGravity(Gravity.CENTER);
-                LinearLayout.LayoutParams labelParams = lp(-1, -2);
-                labelParams.topMargin = dp(7);
-                tile.addView(label, labelParams);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(104), 1);
-                p.setMargins(dp(4), dp(4), dp(4), dp(4));
-                r.addView(tile, p);
+                iconTile.setBackground(gradient(14, Color.rgb(207, 132, 171), Color.rgb(123, 83, 153)));
+                iconTile.addView(new AppIconView(actions[j][0], Color.WHITE), lp(26, 26));
+                tile.addView(iconTile, lp(43, 43));
+                TextView label = text(action, 12, Color.WHITE, true);
+                LinearLayout.LayoutParams labelP = lp(-1, -2);
+                labelP.topMargin = dp(10);
+                tile.addView(label, labelP);
+                TextView description = text(actions[j][2], 9, Color.rgb(190, 190, 205), false);
+                LinearLayout.LayoutParams descP = lp(-1, -2);
+                descP.topMargin = dp(4);
+                tile.addView(description, descP);
+                LinearLayout.LayoutParams tileP = new LinearLayout.LayoutParams(0, dp(126), 1);
+                tileP.setMargins(dp(4), dp(4), dp(4), dp(4));
+                r.addView(tile, tileP);
                 tile.setOnClickListener(v -> {
                     animatePress(tile);
                     openAdminAction(action);
@@ -4791,9 +4845,11 @@ public class MainActivity extends Activity {
             }
             body.addView(r);
         }
-        TextView footer = text("নিরাপদ Owner Management", 10, MUTED, false);
+        TextView footer = text("OVI X • SECURE OWNER CONSOLE", 9, MUTED, true);
         footer.setGravity(Gravity.CENTER);
-        body.addView(footer);
+        LinearLayout.LayoutParams footerP = lp(-1, 38);
+        footerP.topMargin = dp(8);
+        body.addView(footer, footerP);
     }
 
     private EditText adminField(String hint, boolean multiline) {
