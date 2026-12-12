@@ -1237,7 +1237,7 @@ public class MainActivity extends Activity {
         stopAppAnimeBackdrop();
         pageContainer = new FrameLayout(this);
         pageContainer.setBackgroundColor(BG);
-        if (!page.equals("Home") && !page.equals("Login")) addAppAnimeBackdrop(pageContainer);
+        addAppAnimeBackdrop(pageContainer);
         pageContainer.addView(root, new FrameLayout.LayoutParams(-1, -1));
         setContentView(pageContainer);
         root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
