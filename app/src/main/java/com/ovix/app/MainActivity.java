@@ -220,8 +220,7 @@ public class MainActivity extends Activity {
                 if (latestVersion == null || latestVersion <= BuildConfig.VERSION_CODE) return;
                 String versionName = update.getString("versionName");
                 String releaseNotes = update.getString("releaseNotes");
-                String channelUrl = update.getString("telegramUrl");
-                if (channelUrl == null || !channelUrl.startsWith("https://")) channelUrl = DEFAULT_CHANNEL_URL;
+                String channelUrl = DEFAULT_CHANNEL_URL;
                 showUpdateNotice(versionName == null ? "" : versionName,
                     releaseNotes == null ? "" : releaseNotes, channelUrl);
             })
