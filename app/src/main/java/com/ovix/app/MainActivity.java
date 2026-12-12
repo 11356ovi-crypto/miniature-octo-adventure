@@ -1841,7 +1841,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildGameMode() {
-        banner("OVI X GAME MODE", "Gaming dashboard", "HOME", () -> showPage("Home"));
+        banner("OVI X GAME MODE", "গেমিংয়ের দরকারি কন্ট্রোল এক জায়গায়", "HOME", () -> showPage("Home"));
 
         boolean enabled = localPrefs().getBoolean("game_mode_enabled", false);
         LinearLayout hero = column();
@@ -1886,7 +1886,7 @@ public class MainActivity extends Activity {
         });
         body.addView(hero, lp(-1, -2));
 
-        section("গেমসমূহ", "REFRESH", () -> showPage("Game Mode", false));
+        section("YOUR GAMES", "ইনস্টল করা গেম এক জায়গায়", () -> showPage("Game Mode", false));
         ArrayList<ApplicationInfo> installedGames = getInstalledGameApps();
         String[] featuredPackages = {
             "com.dts.freefireth", "com.dts.freefiremax",
@@ -1916,7 +1916,7 @@ public class MainActivity extends Activity {
             body.addView(empty, lp(-1, -2));
         }
 
-        section("পারফরম্যান্স", "PROFILE", null);
+        section("PERFORMANCE", "হালকা ও ব্যালান্সড গেমিং প্রোফাইল", null);
         String profile = localPrefs().getString("game_performance_profile", "Balanced");
         String[] profiles = {"Power Saving", "Balanced", "Performance"};
         String[] profileIcons = {"☾", "◉", "ϟ"};
@@ -1950,24 +1950,36 @@ public class MainActivity extends Activity {
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
 
-        section("গেম কন্ট্রোল", "", null);
-        addGameToolCard("⌖", "Sensitivity preset", "নিজের পছন্দের মান সংরক্ষণ করো",
+        section("AIM & CONTROL", "নিজের কন্ট্রোল পছন্দমতো সাজাও", null);
+        addGameToolCard("⌖", "Aim Sensitivity", "৭০ ও ৯০ প্রিসেট অথবা নিজের পছন্দের মান বেছে নাও",
                 () -> showPage("Game Mode", false));
-        addGamePreferenceSlider("FPS preference", "শুধু পছন্দ হিসেবে সংরক্ষিত; গেমের FPS জোর করে বদলায় না",
+        addGameToolCard("70", "Sensitivity 70", "হালকা কন্ট্রোল সেটিংস হিসেবে সংরক্ষণ",
+                () -> {
+                    localPrefs().edit().putInt("game_sensitivity", 70).apply();
+                    Toast.makeText(this, "Sensitivity 70 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
+                    showPage("Game Mode", false);
+                });
+        addGameToolCard("90", "Sensitivity 90", "আরও বেশি sensitivity পছন্দ হলে বেছে নাও",
+                () -> {
+                    localPrefs().edit().putInt("game_sensitivity", 90).apply();
+                    Toast.makeText(this, "Sensitivity 90 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
+                    showPage("Game Mode", false);
+                });
+        addGamePreferenceSlider("FPS Preference", "তোমার পছন্দের FPS মান সংরক্ষণ করো",
                 60, 120, localPrefs().getInt("game_fps_target", 120),
                 value -> localPrefs().edit().putInt("game_fps_target", value).apply(), "fps");
-        addGamePreferenceSlider("Aim sensitivity", "নিজের sensitivity নোট হিসেবে রাখো",
+        addGamePreferenceSlider("Aim Sensitivity", "এটি প্রিসেট হিসেবে থাকে—গেমে নিজে প্রয়োগ করো",
                 0, 100, localPrefs().getInt("game_sensitivity", 90),
                 value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
 
-        section("আরও সেটিংস", "", null);
-        addGameToolCard("▣", "Display refresh rate", "ফোনের supported refresh option",
+        section("PHONE SETTINGS", "ফোনের উপলভ্য সেটিংস", null);
+        addGameToolCard("▣", "Display & Refresh Rate", "ডিসপ্লের সমর্থিত অপশন দেখো",
                 () -> openSystemSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
-        addGameToolCard("⌁", "Network", "Wi-Fi ও mobile network",
+        addGameToolCard("⌁", "Network Settings", "Wi-Fi ও মোবাইল নেটওয়ার্ক সেটিংস",
                 () -> openSystemSettings(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
-        addGameToolCard("▤", "Battery", "Power ও battery settings",
+        addGameToolCard("▤", "Battery Settings", "ব্যাটারি ও পাওয়ার অপশন",
                 () -> openSystemSettings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
-        addGameToolCard("⌃", "Floating alert", "গেম চালু/বন্ধের ছোট alert",
+        addGameToolCard("⌃", "Game Status Alert", "গেম চালু বা বন্ধ হলে ছোট নোটিফিকেশন",
                 () -> requestFloatingAlertPermission());
     }
 
