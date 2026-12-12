@@ -6,7 +6,9 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.util.Arrays;
@@ -19,6 +21,8 @@ public class GameModeService extends Service {
     private volatile boolean running = false;
     private Thread worker;
     private String lastState = "";
+    private boolean gameWasSeen = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     private static final Set<String> GAMES = new HashSet<>(Arrays.asList(
         "com.dts.freefireth", "com.dts.freefiremax", "com.mobile.legends",
@@ -34,32 +38,56 @@ public class GameModeService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(NOTIFICATION_ID, makeNotification("Game Mode চালু • গেম খুঁজছে"));
+        startForeground(NOTIFICATION_ID, makeNotification("গেম খুঁজছে • Game Mode প্রস্তুত"));
         if (!running) {
             running = true;
             worker = new Thread(this::monitorGames, "OVIX-GameMonitor");
             worker.start();
         }
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     private void monitorGames() {
         while (running) {
             String foreground = readForegroundPackage();
             boolean inGame = GAMES.contains(foreground);
-            String state = inGame ? "GAME ACTIVE • " + foreground : "Game Mode চালু • গেম খুঁজছে";
-            if (!state.equals(lastState)) {
-                lastState = state;
-                NotificationManager manager = getSystemService(NotificationManager.class);
-                if (manager != null) manager.notify(NOTIFICATION_ID, makeNotification(state));
+            if (inGame) {
+                gameWasSeen = true;
+                publishState("GAME MODE ON • " + friendlyName(foreground));
+            } else if (gameWasSeen) {
+                running = false;
+                getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
+                    .putBoolean("game_mode_enabled", false).apply();
+                showOffNotice();
+                break;
+            } else {
+                publishState("গেম চালু করো • Game Mode প্রস্তুত");
             }
-            try { Thread.sleep(3000L); }
+            try { Thread.sleep(1800L); }
             catch (InterruptedException stop) { Thread.currentThread().interrupt(); break; }
+        }
+        if (!gameWasSeen && running) {
+            // Keep monitoring until a supported game is opened.
         }
     }
 
+    private String friendlyName(String pkg) {
+        if ("com.dts.freefireth".equals(pkg)) return "FREE FIRE";
+        if ("com.dts.freefiremax".equals(pkg)) return "FREE FIRE MAX";
+        if ("com.mobile.legends".equals(pkg)) return "MOBILE LEGENDS";
+        if ("com.roblox.client".equals(pkg)) return "ROBLOX";
+        return "GAME ACTIVE";
+    }
+
+    private void publishState(String message) {
+        if (message.equals(lastState)) return;
+        lastState = message;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.notify(NOTIFICATION_ID, makeNotification(message));
+    }
+
     private String readForegroundPackage() {
-        Process process = null;
+        java.lang.Process process = null;
         try {
             process = new ProcessBuilder("su", "-c",
                 "dumpsys window | grep -m1 mCurrentFocus").redirectErrorStream(true).start();
@@ -77,13 +105,25 @@ public class GameModeService extends Service {
         }
     }
 
+    private void showOffNotice() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) {
+            manager.notify(NOTIFICATION_ID, makeNotification("GAME MODE OFF • গেম থেকে বের হয়েছো"));
+            handler.postDelayed(() -> {
+                NotificationManager nm = getSystemService(NotificationManager.class);
+                if (nm != null) nm.cancel(NOTIFICATION_ID);
+                stopSelf();
+            }, 2200L);
+        } else stopSelf();
+    }
+
     private Notification makeNotification(String message) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         return builder.setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("OVI X GAME MODE")
             .setContentText(message)
-            .setOngoing(true)
+            .setOngoing(!message.contains("OFF"))
             .setOnlyAlertOnce(true)
             .build();
     }
@@ -92,7 +132,7 @@ public class GameModeService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL,
                 "OVI X Game Mode", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Game detection and Game Mode status");
+            channel.setDescription("Automatic game detection and Game Mode status");
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
