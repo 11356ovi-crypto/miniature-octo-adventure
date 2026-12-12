@@ -328,60 +328,83 @@ public class MainActivity extends Activity {
         if (isFinishing() || (updateDialog != null && updateDialog.isShowing())) return;
 
         LinearLayout card = column();
-        pad(card, 22, 20, 22, 18);
-        card.setBackground(gradient(24, Color.rgb(29, 27, 62),
-                Color.rgb(12, 24, 48)));
+        pad(card, 22, 22, 22, 20);
+        card.setBackground(gradient(30, Color.rgb(34, 36, 55),
+                Color.rgb(17, 25, 43)));
 
-        TextView eyebrow = text("OVI X  •  OFFICIAL UPDATE", 9,
-                Color.rgb(154, 174, 255), true);
-        eyebrow.setLetterSpacing(0.14f);
+        TextView icon = text("↻", 30, WHITE, true);
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(shape(Color.rgb(69, 83, 132), Color.rgb(123, 145, 218), 22));
+        LinearLayout.LayoutParams iconParams = lp(62, 62);
+        iconParams.gravity = Gravity.CENTER_HORIZONTAL;
+        card.addView(icon, iconParams);
+
+        TextView eyebrow = text("OVI X  •  SYSTEM UPDATE", 10,
+                Color.rgb(164, 184, 255), true);
+        eyebrow.setLetterSpacing(0.16f);
         eyebrow.setGravity(Gravity.CENTER);
-        card.addView(eyebrow, lp(-1, -2));
+        LinearLayout.LayoutParams eyebrowParams = lp(-1, -2);
+        eyebrowParams.topMargin = dp(18);
+        card.addView(eyebrow, eyebrowParams);
 
-        TextView heading = text("নতুন আপডেট এসেছে", 24, WHITE, true);
+        TextView heading = text("নতুন আপডেট এসেছে", 25, WHITE, true);
         heading.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams headingParams = lp(-1, -2);
-        headingParams.topMargin = dp(12);
+        headingParams.topMargin = dp(8);
         card.addView(heading, headingParams);
 
         String versionLine = (versionName == null || versionName.trim().isEmpty())
                 ? "নতুন সংস্করণ উপলব্ধ"
-                : "নতুন সংস্করণ  •  " + versionName.trim();
-        TextView version = text(versionLine, 11, Color.rgb(181, 164, 255), true);
+                : "VERSION  •  " + versionName.trim();
+        TextView version = text(versionLine, 11, Color.rgb(181, 174, 255), true);
         version.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams versionParams = lp(-1, -2);
-        versionParams.topMargin = dp(7);
+        versionParams.topMargin = dp(9);
         card.addView(version, versionParams);
 
+        View separator = new View(this);
+        separator.setBackgroundColor(Color.argb(45, 210, 220, 255));
+        LinearLayout.LayoutParams separatorParams = lp(-1, dp(1));
+        separatorParams.topMargin = dp(19);
+        separatorParams.bottomMargin = dp(16);
+        card.addView(separator, separatorParams);
+
         String details = (releaseNotes == null || releaseNotes.trim().isEmpty())
-                ? "নতুন সংস্করণের বিস্তারিত জানতে অফিসিয়াল Telegram চ্যানেলে যাও।"
+                ? "নতুন সংস্করণ ব্যবহার করতে আপডেট সম্পন্ন করো।"
                 : releaseNotes.trim();
-        TextView description = text(details, 13, MUTED, false);
+        TextView description = text(details, 14, Color.rgb(207, 213, 229), false);
         description.setGravity(Gravity.CENTER);
-        description.setLineSpacing(dp(4), 1f);
-        LinearLayout.LayoutParams descriptionParams = lp(-1, -2);
-        descriptionParams.topMargin = dp(9);
-        descriptionParams.bottomMargin = dp(14);
-        card.addView(description, descriptionParams);
+        description.setLineSpacing(dp(5), 1f);
+        card.addView(description, lp(-1, -2));
 
-        TextView channelLink = text(channelUrl, 10, Color.rgb(184, 194, 255), false);
-        channelLink.setGravity(Gravity.CENTER);
-        channelLink.setMaxLines(2);
-        card.addView(channelLink, lp(-1, -2));
+        TextView required = text("অ্যাপ ব্যবহার চালিয়ে যেতে আপডেট প্রয়োজন", 11,
+                Color.rgb(255, 205, 150), true);
+        required.setGravity(Gravity.CENTER);
+        required.setBackground(shape(Color.rgb(82, 62, 52), Color.rgb(180, 126, 91), 12));
+        LinearLayout.LayoutParams requiredParams = lp(-1, 38);
+        requiredParams.topMargin = dp(17);
+        card.addView(required, requiredParams);
 
-        TextView copyButton = text("COPY TELEGRAM LINK  ⧉", 11, WHITE, true);
+        TextView copyButton = text("লিংক কপি করুন  ⧉", 13, WHITE, true);
         copyButton.setGravity(Gravity.CENTER);
-        copyButton.setBackground(shape(Color.rgb(44, 52, 91), Color.rgb(112, 131, 224), 14));
-        LinearLayout.LayoutParams copyParams = lp(-1, 42);
-        copyParams.topMargin = dp(12);
+        copyButton.setBackground(shape(Color.rgb(48, 58, 86), Color.rgb(105, 127, 190), 16));
+        LinearLayout.LayoutParams copyParams = lp(-1, 48);
+        copyParams.topMargin = dp(18);
         copyParams.bottomMargin = dp(10);
         card.addView(copyButton, copyParams);
 
-        TextView telegramButton = text("OPEN TELEGRAM CHANNEL  ↗", 13, WHITE, true);
+        TextView telegramButton = text("TELEGRAM CHANNEL  ↗", 13, WHITE, true);
         telegramButton.setGravity(Gravity.CENTER);
-        telegramButton.setBackground(gradient(16, Color.rgb(81, 105, 220),
-                Color.rgb(132, 75, 194)));
-        card.addView(telegramButton, lp(-1, 48));
+        telegramButton.setBackground(gradient(16, Color.rgb(73, 112, 225),
+                Color.rgb(113, 83, 207)));
+        card.addView(telegramButton, lp(-1, 52));
+
+        TextView footer = text("OVI X  •  OFFICIAL", 9,
+                Color.rgb(133, 146, 174), true);
+        footer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams footerParams = lp(-1, -2);
+        footerParams.topMargin = dp(15);
+        card.addView(footer, footerParams);
 
         android.app.AlertDialog dialog =
                 new android.app.AlertDialog.Builder(this).setView(card).create();
@@ -411,7 +434,7 @@ public class MainActivity extends Activity {
         card.setAlpha(0f);
         card.setScaleX(0.96f);
         card.setScaleY(0.96f);
-        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).start();
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(280).start();
     }
 
     private void navigateBack() {
