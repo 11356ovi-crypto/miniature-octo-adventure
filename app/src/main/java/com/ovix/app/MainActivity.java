@@ -1153,7 +1153,7 @@ public class MainActivity extends Activity {
         }
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
+        scroll.setFillViewport(false);\n        scroll.setBackgroundColor(Color.TRANSPARENT);
         scroll.setClipToPadding(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         final float[] swipeStart = new float[2];
@@ -1673,7 +1673,7 @@ public class MainActivity extends Activity {
     private void addAppAnimeBackdrop(FrameLayout host) {
         TextureView texture = new TextureView(this);
         texture.setOpaque(false);
-        texture.setAlpha(0.24f);
+        texture.setAlpha(0.38f);
         appAnimeTexture = texture;
         host.addView(texture, new FrameLayout.LayoutParams(-1, -1));
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -1769,35 +1769,51 @@ public class MainActivity extends Activity {
     }
 
     private void buildGameMode() {
-        banner("OVI X GAME MODE", "Automatic detection for installed Android games", "HOME",
+        banner("OVI X GAME MODE", "Smart gaming dashboard", "HOME",
             () -> showPage("Home"));
+
         boolean enabled = localPrefs().getBoolean("game_mode_enabled", false);
-        LinearLayout statusCard = column();
-        pad(statusCard, 16, 16, 16, 16);
-        statusCard.setBackground(gradient(22, Color.rgb(38, 28, 54), Color.rgb(18, 25, 38)));
-        statusCard.addView(text(enabled ? "● GAME MODE ACTIVE" : "○ UNIVERSAL GAME MONITOR", 16,
-            enabled ? Color.rgb(92, 210, 157) : WHITE, true));
-        TextView description = text("ফোনে ইনস্টল করা গেম Android-এর Game category দিয়ে শনাক্ত হবে। নতুন গেম ইনস্টল করলেও আলাদা করে নাম যোগ করতে হবে না।", 12, MUTED, false);
-        LinearLayout.LayoutParams descParams = lp(-1, -2); descParams.topMargin = dp(8);
-        statusCard.addView(description, descParams);
-        TextView stop = text("STOP GAME MODE", 12, WHITE, true);
-        stop.setGravity(Gravity.CENTER);
-        stop.setBackground(shape(Color.rgb(91, 47, 65), PURPLE2, 14));
-        LinearLayout.LayoutParams stopParams = lp(-1, 44); stopParams.topMargin = dp(12);
-        statusCard.addView(stop, stopParams);
-        stop.setOnClickListener(v -> {
-            stopService(new Intent(this, GameModeService.class));
-            localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
-            Toast.makeText(this, "Game Mode monitor বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
+        LinearLayout hero = column();
+        pad(hero, 18, 18, 18, 18);
+        hero.setBackground(gradient(24, Color.rgb(40, 25, 62), Color.rgb(17, 27, 43)));
+        TextView state = text(enabled ? "GAME MODE IS ON" : "GAME MODE IS READY", 18,
+            enabled ? Color.rgb(92, 210, 157) : WHITE, true);
+        hero.addView(state, lp(-1, -2));
+        TextView details = text("গেম চালু হলে foreground app শনাক্ত করার চেষ্টা করবে। গেম থেকে বের হলে monitor স্বাভাবিক অবস্থায় ফিরবে।", 12, MUTED, false);
+        LinearLayout.LayoutParams detailP = lp(-1, -2); detailP.topMargin = dp(7);
+        hero.addView(details, detailP);
+
+        TextView toggle = text(enabled ? "TURN GAME MODE OFF" : "TURN GAME MODE ON", 13, WHITE, true);
+        toggle.setGravity(Gravity.CENTER);
+        toggle.setBackground(gradient(16, Color.rgb(177, 75, 126), Color.rgb(91, 56, 125)));
+        LinearLayout.LayoutParams toggleP = lp(-1, 48); toggleP.topMargin = dp(15);
+        hero.addView(toggle, toggleP);
+        toggle.setOnClickListener(v -> {
+            boolean next = !localPrefs().getBoolean("game_mode_enabled", false);
+            localPrefs().edit().putBoolean("game_mode_enabled", next).apply();
+            if (next) {
+                Intent monitor = new Intent(this, GameModeService.class);
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(monitor);
+                else startService(monitor);
+            } else {
+                stopService(new Intent(this, GameModeService.class));
+            }
             showPage("Game Mode", false);
         });
-        body.addView(statusCard, lp(-1, -2));
-        section("AUTO-DETECTED INSTALLED GAMES", "REFRESH", () -> showPage("Game Mode", false));
+        body.addView(hero, lp(-1, -2));
+
+        section("QUICK TOOLS", "", null);
+        addGameToolCard("↻", "Refresh game list", "আবার ইনস্টল করা গেম খুঁজবে", () -> showPage("Game Mode", false));
+        addGameToolCard("▣", "Display refresh settings", "ফোনের 60/120Hz display option দেখো", () -> openSystemSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+        addGameToolCard("▤", "Battery settings", "Battery saver ও power setting দেখো", () -> openSystemSettings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
+        addGameToolCard("⌁", "Network settings", "Wi-Fi ও mobile network settings", () -> openSystemSettings(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
+
+        section("YOUR INSTALLED GAMES", "REFRESH", () -> showPage("Game Mode", false));
         ArrayList<ApplicationInfo> installedGames = getInstalledGameApps();
         if (installedGames.isEmpty()) {
-            TextView empty = text("এখন কোনো ইনস্টল করা গেম Android-এর Game category হিসেবে পাওয়া যায়নি। কিছু গেম নিজেদের category প্রকাশ করে না।", 11, MUTED, false);
-            pad(empty, 12, 12, 12, 12);
-            empty.setBackground(shape(PANEL, PURPLE2, 14));
+            TextView empty = text("Android যেসব অ্যাপকে Game category হিসেবে চেনে, সেগুলো এখানে দেখাবে। কোনো গেম category না দিলে তালিকায় নাও আসতে পারে।", 11, MUTED, false);
+            pad(empty, 13, 13, 13, 13);
+            empty.setBackground(shape(PANEL, PURPLE2, 16));
             body.addView(empty, lp(-1, -2));
         } else {
             for (ApplicationInfo app : installedGames) {
@@ -1805,18 +1821,76 @@ public class MainActivity extends Activity {
                 addGameModeLaunchCard(label, app.packageName, "PLAY");
             }
         }
+
         section("PERFORMANCE PREFERENCES", "", null);
+        String profile = localPrefs().getString("game_performance_profile", "Balanced");
+        LinearLayout profileCard = column();
+        pad(profileCard, 14, 13, 14, 13);
+        profileCard.setBackground(shape(PANEL, PURPLE2, 16));
+        profileCard.addView(text("PERFORMANCE PROFILE", 11, WHITE, true));
+        TextView profileValue = text("Selected: " + profile, 12, Color.rgb(206, 128, 170), true);
+        LinearLayout.LayoutParams pv = lp(-1, -2); pv.topMargin = dp(6);
+        profileCard.addView(profileValue, pv);
+        String[] profiles = {"Power Saving", "Balanced", "Performance"};
+        LinearLayout profileRow = row(); profileRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (String item : profiles) {
+            TextView choice = text(item, 10, WHITE, true);
+            choice.setGravity(Gravity.CENTER);
+            choice.setBackground(shape(item.equals(profile) ? Color.rgb(83, 52, 91) : PANEL2, PURPLE2, 12));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(40), 1);
+            cp.setMargins(dp(3), dp(10), dp(3), 0);
+            profileRow.addView(choice, cp);
+            choice.setOnClickListener(v -> {
+                localPrefs().edit().putString("game_performance_profile", item).apply();
+                showPage("Game Mode", false);
+            });
+        }
+        profileCard.addView(profileRow);
+        body.addView(profileCard, lp(-1, -2));
+
         int fps = localPrefs().getInt("game_fps_target", 120);
         int sensitivity = localPrefs().getInt("game_sensitivity", 90);
-        addGamePreferenceSlider("FPS TARGET", "60–120 FPS লক্ষ্য (গেম/ডিভাইস সমর্থন করলে)", 60, 120, fps,
+        addGamePreferenceSlider("FPS TARGET PREFERENCE", "60–120 • গেম ও ফোন সমর্থন করলে", 60, 120, fps,
             value -> localPrefs().edit().putInt("game_fps_target", value).apply(), "fps");
-        addGamePreferenceSlider("AIM SENSITIVITY PRESET", "90 ডিফল্ট • 0–100 নিজের পছন্দমতো", 0, 100, sensitivity,
+        addGamePreferenceSlider("AIM SENSITIVITY NOTE", "0–100 • এটি শুধু তোমার সংরক্ষিত preset", 0, 100, sensitivity,
             value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
-        TextView limitation = text("গেম শনাক্তকরণ Android-এর Game category ও Root foreground-app check-এর ওপর নির্ভর করে। কোনো গেম category প্রকাশ না করলে তালিকায় নাও আসতে পারে। FPS ও Sensitivity মান এখানে preference মাত্র; অন্য গেমের ভেতরের সেটিং সরাসরি বদলায় না।", 10, MUTED, false);
-        pad(limitation, 12, 10, 12, 10);
-        limitation.setBackground(shape(PANEL, PURPLE2, 14));
-        LinearLayout.LayoutParams noteParams = lp(-1, -2); noteParams.topMargin = dp(12);
-        body.addView(limitation, noteParams);
+
+        TextView note = text("সত্যিকারের সীমাবদ্ধতা: এই প্যানেল অন্য গেমের ভেতরের FPS, sensitivity, graphics বা network setting জোর করে বদলায় না। Profile ও slider তোমার পছন্দ সংরক্ষণ করে। Display/Battery/Network বাটন ফোনের নিজস্ব Settings খোলে। গেম শনাক্তকরণ Android-এর Game category-এর ওপর নির্ভরশীল; সব গেম শনাক্ত হবে এমন নিশ্চয়তা নেই।", 10, MUTED, false);
+        pad(note, 13, 12, 13, 12);
+        note.setBackground(shape(PANEL, PURPLE2, 15));
+        LinearLayout.LayoutParams np = lp(-1, -2); np.topMargin = dp(12);
+        body.addView(note, np);
+    }
+
+    private void addGameToolCard(String iconText, String title, String subtitle, Runnable action) {
+        LinearLayout card = row();
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        pad(card, 13, 11, 13, 11);
+        card.setBackground(shape(PANEL, PURPLE2, 15));
+        TextView icon = text(iconText, 20, Color.rgb(206, 128, 170), true);
+        icon.setGravity(Gravity.CENTER);
+        card.addView(icon, lp(38, 42));
+        LinearLayout labels = column();
+        labels.addView(text(title, 12, WHITE, true));
+        TextView sub = text(subtitle, 10, MUTED, false);
+        LinearLayout.LayoutParams sp = lp(-1, -2); sp.topMargin = dp(3);
+        labels.addView(sub, sp);
+        LinearLayout.LayoutParams labelP = new LinearLayout.LayoutParams(0, -2, 1);
+        labelP.leftMargin = dp(10);
+        card.addView(labels, labelP);
+        TextView open = text("OPEN  ›", 10, WHITE, true);
+        card.addView(open, lp(58, 36));
+        LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(8);
+        body.addView(card, cp);
+        card.setOnClickListener(v -> action.run());
+    }
+
+    private void openSystemSettings(String action) {
+        try {
+            startActivity(new Intent(action));
+        } catch (Exception error) {
+            Toast.makeText(this, "এই Settings পেজ খোলা যায়নি", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void addGameModeLaunchCard(String title, String packageName, String action) {
