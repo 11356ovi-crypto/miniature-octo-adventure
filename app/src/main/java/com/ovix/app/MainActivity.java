@@ -720,7 +720,11 @@ public class MainActivity extends Activity {
         AppIconView(String key, int color) {
             super(MainActivity.this);
             kind = key;
-            tint = color;
+            int cr = Color.red(color), cg = Color.green(color), cb = Color.blue(color);
+            int grey = (int)(0.2126 * cr + 0.7152 * cg + 0.0722 * cb);
+            // Match the new white interface with restrained graphite line icons.
+            tint = Color.rgb(Math.max(48, grey - 24), Math.max(50, grey - 22),
+                Math.max(54, grey - 18));
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
         private void line(Canvas c, float x1, float y1, float x2, float y2) {
