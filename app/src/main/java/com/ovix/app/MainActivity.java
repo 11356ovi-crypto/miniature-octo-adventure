@@ -33,6 +33,7 @@ import android.net.Uri;
 import android.media.MediaPlayer;
 import android.view.Gravity;
 import android.view.View;
+import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.widget.*;
 import android.text.Editable;
@@ -886,12 +887,10 @@ public class MainActivity extends Activity {
         t.setTextSize(size);
         t.setTextColor(color);
         t.setGravity(Gravity.CENTER_VERTICAL);
-        // Apply the Anime video's cinematic lettering style to ALL app text:
-        // names, labels, category titles, buttons, and descriptions.
-        t.setTypeface(Typeface.create("serif", bold ? Typeface.BOLD : Typeface.NORMAL));
-        t.setLetterSpacing(bold ? 0.012f : 0.004f);
-        t.setShadowLayer(dp(bold ? 2 : 1), 0f, dp(1),
-            Color.argb(bold ? 105 : 48, 224, 196, 139));
+        // Clean iOS-inspired system typography: crisp, readable and consistent.
+        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setLetterSpacing(bold ? 0.006f : 0.001f);
+        t.setIncludeFontPadding(false);
         return t;
     }
 
@@ -1035,6 +1034,36 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
+        scroll.setClipToPadding(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        final float[] swipeStart = new float[2];
+        scroll.setOnTouchListener((view, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                swipeStart[0] = event.getX();
+                swipeStart[1] = event.getY();
+            } else if (event.getAction() == MotionEvent.ACTION_UP) {
+                float dx = event.getX() - swipeStart[0];
+                float dy = event.getY() - swipeStart[1];
+                if (Math.abs(dx) > dp(105) && Math.abs(dx) > Math.abs(dy) * 1.45f) {
+                    String[] tabs = {"Home", "Explore", "Marketplace", "Downloads", "Saved", "Profile"};
+                    int index = 0;
+                    for (int i = 0; i < tabs.length; i++) {
+                        if (tabs[i].equals(currentPage)
+                                || (tabs[i].equals("Explore") && ("Online".equals(currentPage)
+                                || "Games".equals(currentPage) || "Apps".equals(currentPage)))
+                                || (tabs[i].equals("Downloads") && "Files".equals(currentPage))
+                                || (tabs[i].equals("Saved") && "Saved Items".equals(currentPage))) {
+                            index = i;
+                            break;
+                        }
+                    }
+                    int next = dx < 0 ? Math.min(tabs.length - 1, index + 1)
+                                      : Math.max(0, index - 1);
+                    if (next != index) showPage(tabs[next]);
+                }
+            }
+            return false;
+        });
         body = column();
         pad(body, 12, 2, 12, 16);
         scroll.addView(body);
@@ -3940,10 +3969,11 @@ public class MainActivity extends Activity {
 
     private void buildBottom() {
         bottom = row();
-        bottom.setBackground(gradient(20, Color.rgb(46, 31, 51),
-            Color.rgb(17, 20, 31)));
-        bottom.setElevation(dp(10));
-        pad(bottom, 3, 5, 3, 5);
+        bottom.setBackground(gradient(24, Color.rgb(31, 48, 49),
+            Color.rgb(13, 22, 25)));
+        bottom.setElevation(dp(16));
+        bottom.setClipToOutline(true);
+        pad(bottom, 6, 6, 6, 6);
         String[] pages = {"Home", "Explore", "Marketplace", "Downloads", "Saved", "Profile"};
         String[] labels = {"Home", "Explore", "Market", "Files", "Saved", "Profile"};
         String[] iconKeys = {"home", "explore", "apps", "download", "saved", "profile"};
@@ -3974,9 +4004,10 @@ public class MainActivity extends Activity {
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
             item.setBackground(selected
-                ? shape(Color.rgb(118, 56, 83), Color.rgb(255, 135, 169), 14)
-                : shape(Color.TRANSPARENT, 0, 14));
-            int color = selected ? Color.rgb(255,218,226) : MUTED;
+                ? shape(Color.rgb(43, 132, 122), Color.rgb(122, 224, 204), 18)
+                : shape(Color.TRANSPARENT, 0, 18));
+            item.setAlpha(selected ? 1f : 0.82f);
+            int color = selected ? Color.rgb(245, 255, 251) : Color.rgb(184, 207, 202);
             if (page.equals("Profile")) {
                 ImageView avatar = new ImageView(this);
                 avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -3993,17 +4024,19 @@ public class MainActivity extends Activity {
                 AppIconView ic = new AppIconView(iconKeys[i], color);
                 item.addView(ic, lp(23,23));
             }
-            TextView label = text(labels[i], 8, color, true);
+            TextView label = text(labels[i], 9, color, selected);
             label.setGravity(Gravity.CENTER);
-            item.addView(label);
+            LinearLayout.LayoutParams labelLp = lp(-1, 15);
+            labelLp.topMargin = dp(2);
+            item.addView(label, labelLp);
             bottom.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
             item.setOnClickListener(v -> {
                 animatePress(item);
                 showPage(page);
             });
         }
-        LinearLayout.LayoutParams p = lp(-1, 56);
-        p.setMargins(dp(10), dp(4), dp(10), dp(7));
+        LinearLayout.LayoutParams p = lp(-1, 62);
+        p.setMargins(dp(12), dp(5), dp(12), dp(9));
         root.addView(bottom, p);
     }
     @Override protected void onStart() {
