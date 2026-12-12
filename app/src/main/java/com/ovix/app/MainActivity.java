@@ -2183,8 +2183,10 @@ public class MainActivity extends Activity {
                 return;
             }
             if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
                 startGameModeMonitor();
                 Toast.makeText(this, "Shizuku প্রস্তুত • Game Mode চালু", Toast.LENGTH_SHORT).show();
+                if ("Game Mode".equals(currentPage)) showPage("Game Mode", false);
             } else {
                 rikka.shizuku.Shizuku.requestPermission(SHIZUKU_REQUEST_CODE);
             }
