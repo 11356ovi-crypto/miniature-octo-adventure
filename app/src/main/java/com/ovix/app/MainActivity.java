@@ -4728,23 +4728,11 @@ public class MainActivity extends Activity {
             return;
         }
 
-        TextView loading = text("Owner permission যাচাই হচ্ছে...", 13, MUTED, false);
-        loading.setGravity(Gravity.CENTER);
-        body.addView(loading, lp(-1, 70));
-
-        // Firestore rules allow an owner to read the users collection.
-        // A normal signed-in user cannot perform this collection query.
-        FirebaseFirestore.getInstance().collection("users").limit(1).get()
-            .addOnSuccessListener(snapshot -> {
-                if (!currentPage.equals("Admin Panel")) return;
-                body.removeView(loading);
-                renderAdminActions();
-            })
-            .addOnFailureListener(error -> {
-                if (!currentPage.equals("Admin Panel")) return;
-                loading.setText("⛔ Owner access পাওয়া যায়নি।\nশুধু অনুমোদিত Owner এই Panel ব্যবহার করতে পারবে।");
-                Toast.makeText(this, "Admin access denied", Toast.LENGTH_LONG).show();
-            });
+        // Owner identity has already been verified against admins/{uid}.
+        // Do not gate the panel UI on a separate users collection query:
+        // that query can fail independently and incorrectly hide the panel.
+        // Actual data reads/writes remain protected by Firestore security rules.
+        renderAdminActions();
     }
 
     private void renderAdminActions() {
