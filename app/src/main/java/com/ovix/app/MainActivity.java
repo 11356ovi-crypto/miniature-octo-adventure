@@ -4055,6 +4055,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams params=lp(-1,-2);
         params.bottomMargin=dp(8);
         body.addView(setting,params);
+        if ("App Sound Effects".equals(title)) setting.setTag("ovix_special_sound");
         setting.setOnClickListener(v->{animatePress(setting);action.run();});
     }
 
