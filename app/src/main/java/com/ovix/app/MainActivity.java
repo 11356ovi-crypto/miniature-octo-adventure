@@ -1173,6 +1173,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Game Mode": buildGameMode(); break;
             case "Reels": buildReels(); break;
             case "Videos & Music": buildVideosMusic(); break;
             case "Game Shop": case "Games": buildCatalog("Games"); break;
@@ -1590,6 +1591,7 @@ public class MainActivity extends Activity {
 
         // Keep the existing Anime hero/video in its original Home position.
         addAnimeHero();
+        addGuideItem("OVI X GAME MODE", "গেম চালু হলে অটোমেটিক শনাক্ত ও নোটিফিকেশন", "Game Mode", "OPEN");
 
         LinearLayout welcome = column();
         pad(welcome, 15, 12, 15, 12);
@@ -1664,6 +1666,54 @@ public class MainActivity extends Activity {
         addGuideItem("Files & Downloads", "ফাইল ও ডাউনলোড", "Files", "OPEN");
         addGuideItem("Support", "সাহায্য ও যোগাযোগ", "Support", "OPEN");
         addGuideItem("Settings & Profile", "অ্যাকাউন্ট, থিম ও সেটিংস", "Profile", "OPEN");
+    }
+
+    private void buildGameMode() {
+        banner("OVI X GAME MODE", "Automatic game detection and gaming status", "HOME",
+            () -> showPage("Home"));
+        boolean enabled = localPrefs().getBoolean("game_mode_enabled", false);
+        LinearLayout panel = column();
+        pad(panel, 18, 18, 18, 18);
+        panel.setBackground(gradient(22, Color.rgb(38, 28, 54), Color.rgb(18, 25, 38)));
+        panel.addView(text("GAME MODE CONTROL", 15, WHITE, true));
+        TextView desc = text("গেম চালু হলে OVI X স্বয়ংক্রিয়ভাবে শনাক্ত করবে এবং নোটিফিকেশন দেখাবে।", 12, MUTED, false);
+        LinearLayout.LayoutParams dp0 = lp(-1, -2); dp0.topMargin = dp(8); panel.addView(desc, dp0);
+        TextView state = text(enabled ? "● GAME MODE ON" : "○ GAME MODE OFF", 18,
+            enabled ? Color.rgb(92, 210, 157) : MUTED, true);
+        LinearLayout.LayoutParams sp = lp(-1, 48); sp.topMargin = dp(14); panel.addView(state, sp);
+        TextView toggle = text(enabled ? "TURN GAME MODE OFF" : "TURN GAME MODE ON", 13, WHITE, true);
+        toggle.setGravity(Gravity.CENTER);
+        toggle.setBackground(gradient(16, Color.rgb(183, 83, 135), Color.rgb(80, 55, 120)));
+        LinearLayout.LayoutParams tp = lp(-1, 50); tp.topMargin = dp(8); panel.addView(toggle, tp);
+        toggle.setOnClickListener(v -> {
+            boolean next = !localPrefs().getBoolean("game_mode_enabled", false);
+            localPrefs().edit().putBoolean("game_mode_enabled", next).apply();
+            try {
+                Intent service = new Intent(this, GameModeService.class);
+                if (next) {
+                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+                    else startService(service);
+                } else stopService(service);
+            } catch (Exception error) {
+                Toast.makeText(this, "Game Mode চালু হয়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            }
+            showPage("Game Mode", false);
+        });
+        body.addView(panel, lp(-1, -2));
+        section("SUPPORTED GAMES", "", null);
+        String[] names = {"Free Fire", "Free Fire MAX", "Mobile Legends", "Roblox", "PUBG Mobile", "Call of Duty Mobile"};
+        String[] packages = {"com.dts.freefireth", "com.dts.freefiremax", "com.mobile.legends",
+            "com.roblox.client", "com.tencent.ig", "com.activision.callofduty.shooter"};
+        for (int i = 0; i < names.length; i++) {
+            LinearLayout item = row(); item.setGravity(Gravity.CENTER_VERTICAL);
+            pad(item, 12, 9, 12, 9); item.setBackground(shape(PANEL, PURPLE2, 14));
+            TextView nm = text(names[i], 13, WHITE, true); item.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+            item.addView(text(packages[i], 9, MUTED, false));
+            LinearLayout.LayoutParams ip = lp(-1, 48); ip.bottomMargin = dp(6); body.addView(item, ip);
+        }
+        TextView note = text("এই সংস্করণে গেম শনাক্তকরণ ও নোটিফিকেশন থাকবে। CPU/GPU-তে জোর করে পরিবর্তন করা হবে না; FPS বাড়ার নিশ্চয়তা নেই। Root অনুমতি চাইলে Android-এর Superuser prompt-এ অনুমতি দিতে হবে।", 10, MUTED, false);
+        pad(note, 12, 10, 12, 10); note.setBackground(shape(PANEL, PURPLE2, 14));
+        LinearLayout.LayoutParams np = lp(-1, -2); np.topMargin = dp(10); body.addView(note, np);
     }
 
     private void buildReels() {
