@@ -62,7 +62,7 @@ public class GameModeService extends Service {
             long now = System.currentTimeMillis();
             if (inGame) {
                 pendingExitSince = 0L;
-                if (!gameWasSeen && rootPerformance != null) rootPerformance.enablePerformance();
+                // Keep the device on its existing safe CPU/GPU policy; do not force maximum clocks.
                 gameWasSeen = true;
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                     .putBoolean("game_mode_enabled", true).apply();
@@ -106,10 +106,27 @@ public class GameModeService extends Service {
                 || Build.VERSION.SDK_INT < 26) return false;
         try {
             ApplicationInfo info = getPackageManager().getApplicationInfo(packageName, 0);
-            return info.category == ApplicationInfo.CATEGORY_GAME;
+            return info.category == ApplicationInfo.CATEGORY_GAME || isKnownGamePackage(packageName);
         } catch (PackageManager.NameNotFoundException | SecurityException ignored) {
             return false;
         }
+    }
+
+    private boolean isKnownGamePackage(String packageName) {
+        // Fallback for games that some Android builds incorrectly label as ordinary apps.
+        String[] knownGames = {
+            "com.dts.freefireth", "com.dts.freefiremax", "com.tencent.ig",
+            "com.pubg.imobile", "com.pubg.krmobile", "com.vng.pubgmobile",
+            "com.roblox.client", "com.mobile.legends", "com.dts.freefiremax",
+            "com.activision.callofduty.shooter", "com.garena.game.codm",
+            "com.supercell.clashofclans", "com.supercell.clashroyale",
+            "com.supercell.brawlstars", "com.kiloo.subwaysurf",
+            "com.miHoYo.GenshinImpact", "com.HoYoverse.hkrpgoversea",
+            "com.miHoYo崩坏3", "com.ea.gp.fifamobile", "com.ea.gp.apexlegendsmobilefps",
+            "com.tencent.iglite", "com.mojang.minecraftpe"
+        };
+        for (String known : knownGames) if (known.equals(packageName)) return true;
+        return false;
     }
 
     private String friendlyName(String packageName) {
