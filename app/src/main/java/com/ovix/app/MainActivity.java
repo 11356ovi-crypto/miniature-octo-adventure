@@ -743,6 +743,22 @@ public class MainActivity extends Activity {
             canvas.save();
             canvas.translate((getWidth()-32*scale)/2f,(getHeight()-32*scale)/2f);
             canvas.scale(scale,scale);
+            // iOS-inspired app tile: soft tinted glass background for larger feature icons.
+            if (Math.min(getWidth(), getHeight()) >= dp(30)) {
+                p.setStyle(Paint.Style.FILL);
+                p.setShader(new LinearGradient(2, 2, 30, 30,
+                    new int[]{Color.argb(78, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                              Color.argb(25, Color.red(tint), Color.green(tint), Color.blue(tint)),
+                              Color.argb(12, 255, 255, 255)},
+                    null, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(1, 1, 31, 31, 8, 8, p);
+                p.setShader(null);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(0.8f);
+                p.setColor(Color.argb(95, 255, 255, 255));
+                canvas.drawRoundRect(1.5f, 1.5f, 30.5f, 30.5f, 8, 8, p);
+            }
+            p.setShader(null);
             p.setColor(tint); p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2.0f); p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
@@ -1021,9 +1037,7 @@ public class MainActivity extends Activity {
                 homeTop.addView(admin, lp(58, 34));
                 admin.setOnClickListener(v -> showPage("Admin Panel"));
             } else {
-                TextView profile = text("●", 17, PURPLE, true);
-                profile.setGravity(Gravity.CENTER);
-                profile.setBackground(shape(PANEL2, PURPLE2, 30));
+                AppIconView profile = new AppIconView("profile", PURPLE);
                 homeTop.addView(profile, lp(34, 34));
                 profile.setOnClickListener(v -> showPage("Profile"));
             }
