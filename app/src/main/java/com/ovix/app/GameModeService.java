@@ -23,6 +23,8 @@ public class GameModeService extends Service {
     private Thread worker;
     private String lastState = "";
     private boolean gameWasSeen = false;
+    private long pendingExitSince = 0L;
+    private static final long EXIT_GRACE_MS = 10000L;
     private RootPerformanceController rootPerformance;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private android.view.WindowManager overlayWindow;
@@ -57,26 +59,44 @@ public class GameModeService extends Service {
         while (running) {
             String foreground = readForegroundPackage();
             boolean inGame = isInstalledGame(foreground);
+            long now = System.currentTimeMillis();
             if (inGame) {
-                if (!gameWasSeen && rootPerformance != null) {
-                    rootPerformance.enablePerformance();
-                }
+                pendingExitSince = 0L;
+                if (!gameWasSeen && rootPerformance != null) rootPerformance.enablePerformance();
                 gameWasSeen = true;
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                     .putBoolean("game_mode_enabled", true).apply();
                 publishState("GAME MODE ON • " + friendlyName(foreground));
             } else if (gameWasSeen) {
-                if (rootPerformance != null) rootPerformance.restoreOriginal();
-                gameWasSeen = false;
-                getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
-                    .putBoolean("game_mode_enabled", false).apply();
-                showOffNotice();
+                // Notification shade/System UI and brief focus gaps are not a real game exit.
+                if (isTransientSystemWindow(foreground)) {
+                    pendingExitSince = 0L;
+                } else {
+                    if (pendingExitSince == 0L) pendingExitSince = now;
+                    if (now - pendingExitSince >= EXIT_GRACE_MS) {
+                        if (rootPerformance != null) rootPerformance.restoreOriginal();
+                        gameWasSeen = false;
+                        pendingExitSince = 0L;
+                        getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
+                            .putBoolean("game_mode_enabled", false).apply();
+                        showOffNotice();
+                    }
+                }
             } else {
                 publishState("সব ইনস্টল করা গেমের জন্য প্রস্তুত");
             }
             try { Thread.sleep(1800L); }
             catch (InterruptedException stop) { Thread.currentThread().interrupt(); break; }
         }
+    }
+
+    private boolean isTransientSystemWindow(String packageName) {
+        if (packageName == null || packageName.isEmpty()) return true;
+        String p = packageName.toLowerCase(java.util.Locale.ROOT);
+        return p.equals("com.android.systemui")
+                || p.equals("com.android.permissioncontroller")
+                || p.equals("com.google.android.permissioncontroller")
+                || p.equals("com.android.systemui.plugin.globalactions");
     }
 
     // Android's installed-app category is checked dynamically, so newly installed games
