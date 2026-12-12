@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
                         localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
                         Toast.makeText(this, "Shizuku অনুমতি ছাড়া Game Mode চালু হবে না", Toast.LENGTH_LONG).show();
                     }
-                    if ("Game Mode".equals(currentPage)) showPage("Game Mode", false);
+                    if ("Game Mode".equals(currentPage) || "Boost".equals(currentPage)) showPage(currentPage, false);
                 }
             };
 
@@ -5023,7 +5023,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < pages.length; i++) {
             final String page = pages[i];
             boolean selected = currentPage.equals(page)
-                || ("Game Mode".equals(page) && "Boost".equals(currentPage))
+                || ("Boost".equals(page) && "Game Mode".equals(currentPage))
                 || ("Explore".equals(page) && ("Online".equals(currentPage)
                     || "Games".equals(currentPage) || "Apps".equals(currentPage)
                     || "Tools".equals(currentPage) || "Marketplace".equals(currentPage)
