@@ -3999,30 +3999,6 @@ public class MainActivity extends Activity {
             copy.setOnClickListener(copyMember); number.setOnClickListener(copyMember); memberCard.setOnClickListener(copyMember);
             LinearLayout.LayoutParams memberParams=lp(-1,-2); memberParams.bottomMargin=dp(12); body.addView(memberCard,memberParams);
         }
-        addVipMembershipCard();
-        addCoinWallet();
-
-        if (guest) {
-            LinearLayout loginCard=column();
-            pad(loginCard,15,13,15,13);
-            loginCard.setBackground(shape(PANEL, PURPLE2, 18));
-            LinearLayout loginHead=row();
-            loginHead.setGravity(Gravity.CENTER_VERTICAL);
-            AppIconView googleIcon=new AppIconView("profile",PURPLE);
-            loginHead.addView(googleIcon,lp(34,34));
-            LinearLayout loginText=column();
-            loginText.addView(text("Login with Google",14,WHITE,true));
-            TextView loginSub=text("অ্যাকাউন্ট যুক্ত করতে Google Login করো",10,MUTED,false);
-            LinearLayout.LayoutParams lsp=lp(-1,-2); lsp.topMargin=dp(3);
-            loginText.addView(loginSub,lsp);
-            LinearLayout.LayoutParams ltp=new LinearLayout.LayoutParams(0,-2,1);
-            ltp.leftMargin=dp(10); loginHead.addView(loginText,ltp);
-            loginHead.addView(text("LOGIN  ›",10,PURPLE,true),lp(-2,34));
-            loginCard.addView(loginHead);
-            loginCard.setOnClickListener(v->showPage("Login"));
-            LinearLayout.LayoutParams lcp=lp(-1,-2); lcp.bottomMargin=dp(12);
-            body.addView(loginCard,lcp);
-        }
 
         LinearLayout settingsCard=row();
         settingsCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -4048,6 +4024,10 @@ public class MainActivity extends Activity {
         banner("SETTINGS","সব সেটিংস এক জায়গায়","PROFILE",()->showPage("Profile"));
         FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
         boolean signedIn=user!=null&&!user.isAnonymous();
+
+        section("MEMBERSHIP & WALLET","সদস্যতা ও কয়েন ওয়ালেট",null);
+        addVipMembershipCard();
+        addCoinWallet();
 
         section("ACCOUNT","অ্যাকাউন্ট ও প্রোফাইল পরিচালনা",null);
         if(signedIn) {
