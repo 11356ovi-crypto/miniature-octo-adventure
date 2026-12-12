@@ -1827,25 +1827,41 @@ public class MainActivity extends Activity {
         gamePanel.setOnClickListener(v -> showPage("Game Mode"));
     }
 
+    private Intent getGameLaunchIntent(String gameName, String packageName) {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+        if (launch == null) {
+            Toast.makeText(this, gameName + " ইনস্টল করা নেই। Play Store খুলছি।", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)));
+            return null;
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return launch;
+    }
+
+    private void launchGameNormally(String gameName, String packageName) {
+        try {
+            Intent launch = getGameLaunchIntent(gameName, packageName);
+            if (launch == null) return;
+            localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
+            stopService(new Intent(this, GameModeService.class));
+            startActivity(launch);
+        } catch (Exception error) {
+            Toast.makeText(this, "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void launchGameWithMode(String gameName, String packageName) {
         try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
-            if (launch == null) {
-                Toast.makeText(this, gameName + " ইনস্টল করা নেই। Play Store খুলছি।", Toast.LENGTH_LONG).show();
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)));
-                return;
-            }
+            Intent launch = getGameLaunchIntent(gameName, packageName);
+            if (launch == null) return;
             if (!hasGameModeAccess()) {
-                Toast.makeText(this, "গেম চালুর আগে Root অথবা Shizuku অনুমতি দাও", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "গেম মোডের জন্য Root অথবা Shizuku অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
                 requestGameModeAccess();
                 return;
             }
             localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
-            Intent service = new Intent(this, GameModeService.class);
-            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
-            else startService(service);
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startGameModeMonitor();
             startActivity(launch);
         } catch (Exception error) {
             Toast.makeText(this, "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
@@ -2267,24 +2283,36 @@ public class MainActivity extends Activity {
     private void addGameModeLaunchCard(String title, String packageName, String action) {
         LinearLayout card = row();
         card.setGravity(Gravity.CENTER_VERTICAL);
-        pad(card, 12, 9, 12, 9);
+        pad(card, 10, 9, 10, 9);
         card.setBackground(shape(PANEL, PURPLE2, 17));
         ImageView appIcon = new ImageView(this);
         try { appIcon.setImageDrawable(getPackageManager().getApplicationIcon(packageName)); }
         catch (Exception ignored) { appIcon.setImageResource(android.R.drawable.sym_def_app_icon); }
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        card.addView(appIcon, lp(42, 42));
-        TextView name = text(title, 13, WHITE, true);
+        card.addView(appIcon, lp(40, 40));
+        TextView name = text(title, 12, WHITE, true);
         LinearLayout.LayoutParams nameP = new LinearLayout.LayoutParams(0, -2, 1);
-        nameP.leftMargin = dp(12);
+        nameP.leftMargin = dp(9);
+        nameP.rightMargin = dp(5);
         card.addView(name, nameP);
-        TextView play = text(action, 10, WHITE, true);
+
+        TextView normal = text("NORMAL", 9, WHITE, true);
+        normal.setGravity(Gravity.CENTER);
+        normal.setBackground(shape(PANEL2, PURPLE2, 12));
+        LinearLayout.LayoutParams normalP = lp(64, 36);
+        normalP.rightMargin = dp(5);
+        card.addView(normal, normalP);
+        normal.setOnClickListener(v -> launchGameNormally(title, packageName));
+
+        TextView play = text("GAME MODE", 9, WHITE, true);
         play.setGravity(Gravity.CENTER);
-        play.setBackground(gradient(14, Color.rgb(177, 75, 126), Color.rgb(91, 56, 125)));
-        card.addView(play, lp(76, 38));
-        LinearLayout.LayoutParams cp = lp(-1, 60); cp.bottomMargin = dp(7);
+        play.setBackground(gradient(12, Color.rgb(177, 75, 126), Color.rgb(91, 56, 125)));
+        card.addView(play, lp(76, 36));
+        play.setOnClickListener(v -> launchGameWithMode(title, packageName));
+
+        LinearLayout.LayoutParams cp = lp(-1, 60);
+        cp.bottomMargin = dp(7);
         body.addView(card, cp);
-        card.setOnClickListener(v -> launchGameWithMode(title, packageName));
     }
 
     private void addGamePreferenceSlider(String title, String subtitle, int min, int max,
