@@ -1804,6 +1804,7 @@ public class MainActivity extends Activity {
 
         section("QUICK TOOLS", "", null);
         addGameToolCard("↻", "Refresh game list", "আবার ইনস্টল করা গেম খুঁজবে", () -> showPage("Game Mode", false));
+        addGameToolCard("⌃", "Floating Game Alert", "গেম চালু/বন্ধ হলে স্ক্রিনের ওপরে iPhone-style alert", () -> requestFloatingAlertPermission());
         addGameToolCard("▣", "Display refresh settings", "ফোনের 60/120Hz display option দেখো", () -> openSystemSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
         addGameToolCard("▤", "Battery settings", "Battery saver ও power setting দেখো", () -> openSystemSettings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
         addGameToolCard("⌁", "Network settings", "Wi-Fi ও mobile network settings", () -> openSystemSettings(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
@@ -1883,6 +1884,23 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(8);
         body.addView(card, cp);
         card.setOnClickListener(v -> action.run());
+    }
+
+
+    private void requestFloatingAlertPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 23
+                && !android.provider.Settings.canDrawOverlays(this)) {
+            try {
+                Intent permission = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName()));
+                startActivity(permission);
+                Toast.makeText(this, "OVI X-এর Floating Alert অনুমতি চালু করে ফিরে আসো", Toast.LENGTH_LONG).show();
+            } catch (Exception error) {
+                Toast.makeText(this, "Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
+            }
+        } else {
+            Toast.makeText(this, "Floating Alert permission চালু আছে", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void openSystemSettings(String action) {
