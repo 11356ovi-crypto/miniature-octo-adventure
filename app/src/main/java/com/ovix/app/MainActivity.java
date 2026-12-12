@@ -1355,6 +1355,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "Home": buildHome(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
+            case "Activity": buildActivityDashboard(); break;
             case "Reels": buildReels(); break;
             case "Videos & Music": buildVideosMusic(); break;
             case "Game Shop": case "Games": buildCatalog("Games"); break;
@@ -5011,15 +5012,118 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    private boolean hasUsageAccess() {
+        try {
+            android.app.AppOpsManager ops=(android.app.AppOpsManager)getSystemService(APP_OPS_SERVICE);
+            int mode=android.os.Build.VERSION.SDK_INT>=29
+                ? ops.unsafeCheckOpNoThrow("android:get_usage_stats",android.os.Process.myUid(),getPackageName())
+                : ops.checkOpNoThrow("android:get_usage_stats",android.os.Process.myUid(),getPackageName());
+            return mode==android.app.AppOpsManager.MODE_ALLOWED;
+        } catch(Exception e){return false;}
+    }
+    private String usageTime(long ms) {
+        long m=Math.max(0,ms/60000), h=m/60, r=m%60;
+        return h>0?h+" ঘন্টা "+r+" মিনিট":r+" মিনিট";
+    }
+    private String usageAppName(String pkg) {
+        try{return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}
+        catch(Exception e){return pkg;}
+    }
+    private void buildActivityDashboard() {
+        banner("OVI X ACTIVITY","ফোন ব্যবহারের সময় ও অ্যাপ রিপোর্ট","HOME",()->showPage("Home"));
+        if(!hasUsageAccess()){
+            LinearLayout card=column(); pad(card,18,18,18,18);
+            card.setBackground(gradient(22,Color.rgb(32,43,58),Color.rgb(18,27,39)));
+            card.addView(text("SCREEN TIME ACCESS",12,Color.rgb(135,205,194),true));
+            TextView info=text("অ্যাপ ব্যবহারের সময় দেখাতে Android Usage Access অনুমতি প্রয়োজন। সেটিংসে গিয়ে OVI X-কে অনুমতি দাও।",12,WHITE,false);
+            LinearLayout.LayoutParams ip=lp(-1,-2); ip.topMargin=dp(10); card.addView(info,ip);
+            TextView grant=text("OPEN USAGE ACCESS SETTINGS  ›",12,WHITE,true);
+            grant.setGravity(Gravity.CENTER); grant.setBackground(gradient(16,Color.rgb(185,77,133),Color.rgb(110,64,145)));
+            LinearLayout.LayoutParams gp=lp(-1,48); gp.topMargin=dp(15); card.addView(grant,gp);
+            grant.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){Toast.makeText(this,"Settings খোলা যায়নি",Toast.LENGTH_SHORT).show();}});
+            body.addView(card,lp(-1,-2));
+            usageSummaryCard("PRIVACY","শুধু এই ফোনের ব্যবহার-সময়","কল, মেসেজ, টাইপিং বা অন্য ব্যক্তির তথ্য পড়া হয় না।");
+            return;
+        }
+        ArrayList<android.app.usage.UsageStats> stats=new ArrayList<>();
+        long now=System.currentTimeMillis();
+        java.util.Calendar cal=java.util.Calendar.getInstance(); cal.setTimeInMillis(now);
+        cal.set(java.util.Calendar.HOUR_OF_DAY,0); cal.set(java.util.Calendar.MINUTE,0); cal.set(java.util.Calendar.SECOND,0); cal.set(java.util.Calendar.MILLISECOND,0);
+        try{
+            android.app.usage.UsageStatsManager manager=(android.app.usage.UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);
+            List<android.app.usage.UsageStats> raw=manager.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_DAILY,cal.getTimeInMillis(),now);
+            HashMap<String,Long> totals=new HashMap<>();
+            if(raw!=null) for(android.app.usage.UsageStats u:raw) if(u!=null&&!u.getPackageName().equals(getPackageName()))
+                totals.put(u.getPackageName(),totals.getOrDefault(u.getPackageName(),0L)+u.getTotalTimeInForeground());
+            for(Map.Entry<String,Long> e:totals.entrySet()) {
+                android.app.usage.UsageStats u=new android.app.usage.UsageStats();
+                // UsageStats instances are created by Android; use the raw list for display below.
+            }
+            if(raw!=null) stats.addAll(raw);
+        }catch(Exception ignored){}
+        HashMap<String,Long> totals=new HashMap<>();
+        for(android.app.usage.UsageStats u:stats) if(u!=null&&!u.getPackageName().equals(getPackageName()))
+            totals.put(u.getPackageName(),totals.getOrDefault(u.getPackageName(),0L)+u.getTotalTimeInForeground());
+        ArrayList<String> packages=new ArrayList<>(totals.keySet());
+        java.util.Collections.sort(packages,(a,b)->Long.compare(totals.get(b),totals.get(a)));
+        long total=0; for(long value:totals.values()) total+=value;
+        usageSummaryCard("TODAY • SCREEN TIME",usageTime(total),"আজকের মোট অ্যাপ-ব্যবহারের সময়");
+        if(!packages.isEmpty()){
+            usageSummaryCard("MOST USED",usageAppName(packages.get(0)),usageTime(totals.get(packages.get(0))));
+            usageSummaryCard("LEAST USED",usageAppName(packages.get(packages.size()-1)),usageTime(totals.get(packages.get(packages.size()-1))));
+        }
+        section("ALL APP USAGE","বেশি ব্যবহার করা অ্যাপ আগে",null);
+        int count=0;
+        for(String pkg:packages){
+            long ms=totals.get(pkg); if(ms<60000)continue;
+            addActivityUsageRow(pkg,ms);
+            if(++count>=30)break;
+        }
+        if(count==0) usageSummaryCard("NO DATA","এখনো তথ্য পাওয়া যায়নি","কিছুক্ষণ অ্যাপ ব্যবহার করে Refresh চাপো।");
+        section("GAMING TIME","ইনস্টল করা গেমের ব্যবহার-সময়",null);
+        int games=0;
+        for(String pkg:packages){
+            boolean game=false;
+            try{ApplicationInfo ai=getPackageManager().getApplicationInfo(pkg,0); game=ai.category==ApplicationInfo.CATEGORY_GAME||isKnownGamePackage(pkg);}catch(Exception e){game=isKnownGamePackage(pkg);}
+            if(game){addActivityUsageRow(pkg,totals.get(pkg));games++;}
+        }
+        if(games==0)usageSummaryCard("GAMES","গেমের তথ্য নেই","গেম ব্যবহার করলে সময় এখানে দেখা যাবে।");
+        TextView refresh=text("↻  REFRESH ACTIVITY",12,WHITE,true); refresh.setGravity(Gravity.CENTER); refresh.setBackground(shape(PANEL2,PURPLE2,16));
+        LinearLayout.LayoutParams rp=lp(-1,46); rp.topMargin=dp(10); body.addView(refresh,rp);
+        refresh.setOnClickListener(v->showPage("Activity",false));
+        TextView note=text("Android-এর অনুমতি ও সিস্টেম সীমাবদ্ধতার কারণে কিছু অ্যাপের হিসাব অসম্পূর্ণ হতে পারে।",10,MUTED,false);
+        LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(9); body.addView(note,np);
+    }
+    private void usageSummaryCard(String title,String value,String subtitle){
+        LinearLayout c=column(); pad(c,14,13,14,13); c.setBackground(shape(PANEL,PURPLE2,17));
+        c.addView(text(title,10,MUTED,true));
+        TextView v=text(value,18,WHITE,true); LinearLayout.LayoutParams vp=lp(-1,-2); vp.topMargin=dp(5); c.addView(v,vp);
+        TextView sub=text(subtitle,10,MUTED,false); LinearLayout.LayoutParams sp=lp(-1,-2); sp.topMargin=dp(3); c.addView(sub,sp);
+        LinearLayout.LayoutParams cp=lp(-1,-2); cp.bottomMargin=dp(8); body.addView(c,cp);
+    }
+    private void addActivityUsageRow(String pkg,long ms){
+        LinearLayout c=row(); pad(c,10,10,10,10); c.setBackground(shape(PANEL,PURPLE2,15));
+        ImageView icon=new ImageView(this); try{icon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
+        c.addView(icon,lp(36,36));
+        LinearLayout info=column(); pad(info,10,0,0,0); info.addView(text(usageAppName(pkg),12,WHITE,true)); info.addView(text(pkg,9,MUTED,false));
+        c.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+        TextView time=text(usageTime(ms),11,PURPLE,true); time.setGravity(Gravity.CENTER); c.addView(time);
+        LinearLayout.LayoutParams cp=lp(-1,-2); cp.bottomMargin=dp(7); body.addView(c,cp);
+        c.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle(usageAppName(pkg))
+            .setMessage("আজকের ব্যবহার: "+usageTime(ms)+"\\n\\nঅ্যাপ: "+pkg)
+            .setPositiveButton("OK",null).show());
+    }
+
     private void buildBottom() {
         bottom = row();
         bottom.setBackground(shape(PANEL, PURPLE2, 24));
         bottom.setElevation(dp(12));
         bottom.setClipToOutline(true);
         pad(bottom, 6, 6, 6, 6);
-        String[] pages = {"Home", "Boost", "Explore", "Profile"};
-        String[] labels = {"Home", "Boost", "Explore", "Profile"};
-        String[] iconKeys = {"home", "boost", "explore", "profile"};
+        String[] pages = {"Home", "Boost", "Activity", "Explore", "Profile"};
+        String[] labels = {"Home", "Boost", "Activity", "Explore", "Profile"};
+        String[] iconKeys = {"home", "boost", "explore", "explore", "profile"};
         for (int i = 0; i < pages.length; i++) {
             final String page = pages[i];
             boolean selected = currentPage.equals(page)
