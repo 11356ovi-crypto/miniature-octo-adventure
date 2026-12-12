@@ -193,43 +193,63 @@ public class MainActivity extends Activity {
         }
     }
 
-    // Only show an update notice when Firestore publishes a version newer than this APK.
-    // The public version document is readable before Google sign-in; no document means no popup.
+    // Public update metadata is hosted in this repository; no paid backend is required.
+    private static final String UPDATE_JSON_URL =
+            "https://raw.githubusercontent.com/11356ovi-crypto/miniature-octo-adventure/main/update.json";
+    private static final String DEFAULT_CHANNEL_URL = "https://t.imem.me/panelapkmods";
+
     private void checkForUpdateNotice() {
         if (isFinishing()) return;
-        FirebaseFirestore.getInstance()
-                .collection("app_config")
-                .document("version")
-                .get()
-                .addOnSuccessListener(snapshot -> {
-                    if (isFinishing() || !snapshot.exists()) return;
-                    // A notice is visible only after the owner explicitly publishes it.
-                    Boolean published = snapshot.getBoolean("published");
-                    if (!Boolean.TRUE.equals(published)) return;
-                    Object remoteCode = snapshot.get("latestVersionCode");
-                    if (!(remoteCode instanceof Number)) return;
-                    int latestVersion = ((Number) remoteCode).intValue();
-                    if (latestVersion <= BuildConfig.VERSION_CODE) return;
-
-                    String versionName = snapshot.getString("versionName");
-                    String releaseNotes = snapshot.getString("releaseNotes");
-                    showUpdateNotice(versionName, releaseNotes);
-                })
-                .addOnFailureListener(error -> {
-                    // Offline or unavailable config must never create a false update notice.
+        new Thread(() -> {
+            java.net.HttpURLConnection connection = null;
+            try {
+                java.net.URL url = new java.net.URL(UPDATE_JSON_URL);
+                connection = (java.net.HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(5000);
+                connection.setRequestMethod("GET");
+                connection.setUseCaches(false);
+                int status = connection.getResponseCode();
+                if (status != 200) return;
+                StringBuilder jsonText = new StringBuilder();
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(connection.getInputStream(),
+                                java.nio.charset.StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) jsonText.append(line);
+                }
+                org.json.JSONObject update = new org.json.JSONObject(jsonText.toString());
+                if (!update.optBoolean("published", false)) return;
+                int latestVersion = update.optInt("latestVersionCode", 0);
+                if (latestVersion <= BuildConfig.VERSION_CODE) return;
+                String versionName = update.optString("versionName", "");
+                String releaseNotes = update.optString("releaseNotes", "");
+                String channelUrl = update.optString("channelUrl", DEFAULT_CHANNEL_URL);
+                if (channelUrl == null || !channelUrl.startsWith("https://")) {
+                    channelUrl = DEFAULT_CHANNEL_URL;
+                }
+                final String finalChannelUrl = channelUrl;
+                runOnUiThread(() -> {
+                    if (!isFinishing()) showUpdateNotice(versionName, releaseNotes, finalChannelUrl);
                 });
+            } catch (Exception ignored) {
+                // Offline, invalid JSON or unavailable metadata never creates a false notice.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "ovix-update-check").start();
     }
 
-    private void showUpdateNotice(String versionName, String releaseNotes) {
+    private void showUpdateNotice(String versionName, String releaseNotes, String channelUrl) {
         if (isFinishing()) return;
 
         LinearLayout card = column();
         pad(card, 22, 20, 22, 18);
-        card.setBackground(gradient(24, Color.rgb(23, 39, 40),
-                Color.rgb(11, 20, 24)));
+        card.setBackground(gradient(24, Color.rgb(29, 27, 62),
+                Color.rgb(12, 24, 48)));
 
         TextView eyebrow = text("OVI X  •  OFFICIAL UPDATE", 9,
-                Color.rgb(236, 164, 193), true);
+                Color.rgb(154, 174, 255), true);
         eyebrow.setLetterSpacing(0.14f);
         eyebrow.setGravity(Gravity.CENTER);
         card.addView(eyebrow, lp(-1, -2));
@@ -243,35 +263,47 @@ public class MainActivity extends Activity {
         String versionLine = (versionName == null || versionName.trim().isEmpty())
                 ? "নতুন সংস্করণ উপলব্ধ"
                 : "নতুন সংস্করণ  •  " + versionName.trim();
-        TextView version = text(versionLine, 11, Color.rgb(236, 164, 193), true);
+        TextView version = text(versionLine, 11, Color.rgb(181, 164, 255), true);
         version.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams versionParams = lp(-1, -2);
         versionParams.topMargin = dp(7);
         card.addView(version, versionParams);
 
         String details = (releaseNotes == null || releaseNotes.trim().isEmpty())
-                ? "OVI X-এর নতুন সংস্করণ ও আপডেট পেতে আমাদের অফিসিয়াল Telegram চ্যানেলে যাও।"
+                ? "নতুন সংস্করণ ও পরিবর্তনের তথ্য পেতে অফিসিয়াল Telegram চ্যানেলে যাও।"
                 : releaseNotes.trim();
         TextView description = text(details, 13, MUTED, false);
         description.setGravity(Gravity.CENTER);
         description.setLineSpacing(dp(4), 1f);
         LinearLayout.LayoutParams descriptionParams = lp(-1, -2);
         descriptionParams.topMargin = dp(9);
-        descriptionParams.bottomMargin = dp(18);
+        descriptionParams.bottomMargin = dp(14);
         card.addView(description, descriptionParams);
 
-        TextView channelButton = text("TELEGRAM CHANNEL  ↗", 12, BG, true);
-        channelButton.setGravity(Gravity.CENTER);
-        channelButton.setBackground(shape(PURPLE, Color.rgb(225, 145, 179), 16));
-        LinearLayout.LayoutParams channelParams = lp(-1, 48);
-        channelParams.bottomMargin = dp(9);
-        card.addView(channelButton, channelParams);
+        TextView channelLink = text(channelUrl, 10, Color.rgb(184, 194, 255), false);
+        channelLink.setGravity(Gravity.CENTER);
+        channelLink.setMaxLines(2);
+        channelLink.setOnClickListener(v -> {
+            try { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("OVI X Telegram", channelUrl)); }
+            catch (Exception ignored) {}
+            Toast.makeText(this, "Telegram লিংক কপি হয়েছে", Toast.LENGTH_SHORT).show();
+        });
+        card.addView(channelLink, lp(-1, -2));
 
-        TextView updateButton = text("TELEGRAM UPDATE  ↗", 12, WHITE, true);
+        TextView copyButton = text("লিংক কপি করো  ⧉", 11, WHITE, true);
+        copyButton.setGravity(Gravity.CENTER);
+        copyButton.setBackground(shape(Color.rgb(44, 52, 91), Color.rgb(112, 131, 224), 14));
+        LinearLayout.LayoutParams copyParams = lp(-1, 40);
+        copyParams.topMargin = dp(8);
+        copyParams.bottomMargin = dp(10);
+        card.addView(copyButton, copyParams);
+
+        TextView updateButton = text("UPDATE NOW  ↗", 13, WHITE, true);
         updateButton.setGravity(Gravity.CENTER);
-        updateButton.setBackground(shape(Color.rgb(35, 59, 58),
-                Color.rgb(197, 113, 151), 16));
-        card.addView(updateButton, lp(-1, 46));
+        updateButton.setBackground(gradient(16, Color.rgb(81, 105, 220),
+                Color.rgb(132, 75, 194)));
+        card.addView(updateButton, lp(-1, 48));
 
         TextView later = text("পরে দেখব", 11, MUTED, false);
         later.setGravity(Gravity.CENTER);
@@ -281,12 +313,21 @@ public class MainActivity extends Activity {
 
         android.app.AlertDialog dialog =
                 new android.app.AlertDialog.Builder(this).setView(card).create();
-        View.OnClickListener openTelegram = v -> {
-            dialog.dismiss();
-            openUrl("https://t.imem.me/panelapkmods");
+        View.OnClickListener copyLink = v -> {
+            try {
+                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                        .setPrimaryClip(android.content.ClipData.newPlainText("OVI X Telegram", channelUrl));
+                Toast.makeText(this, "Telegram লিংক কপি হয়েছে", Toast.LENGTH_SHORT).show();
+            } catch (Exception ignored) {
+                Toast.makeText(this, "লিংক কপি করা যায়নি", Toast.LENGTH_SHORT).show();
+            }
         };
-        channelButton.setOnClickListener(openTelegram);
-        updateButton.setOnClickListener(openTelegram);
+        copyButton.setOnClickListener(copyLink);
+        channelLink.setOnClickListener(copyLink);
+        updateButton.setOnClickListener(v -> {
+            dialog.dismiss();
+            openUrl(channelUrl);
+        });
         later.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
         if (dialog.getWindow() != null) {
@@ -295,6 +336,10 @@ public class MainActivity extends Activity {
                     Math.min(getResources().getDisplayMetrics().widthPixels - dp(32),
                             dp(420)), -2);
         }
+        card.setAlpha(0f);
+        card.setScaleX(0.96f);
+        card.setScaleY(0.96f);
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).start();
     }
 
     private void navigateBack() {
