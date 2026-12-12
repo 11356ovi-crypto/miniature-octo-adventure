@@ -24,6 +24,14 @@ public class GameModeService extends Service {
     private String lastState = "";
     private boolean gameWasSeen = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private android.view.WindowManager overlayWindow;
+    private android.view.View gameOverlay;
+    private final Runnable removeOverlay = () -> {
+        if (overlayWindow != null && gameOverlay != null) {
+            try { overlayWindow.removeView(gameOverlay); } catch (Exception ignored) {}
+            gameOverlay = null;
+        }
+    };
 
     @Override public void onCreate() {
         super.onCreate();
@@ -93,6 +101,7 @@ public class GameModeService extends Service {
             manager.notify(NOTIFICATION_ID, makeNotification(message));
             if (message.startsWith("GAME MODE ON") || message.startsWith("GAME MODE OFF")) {
                 manager.notify(EVENT_NOTIFICATION_ID, makeEventNotification(message));
+                showFloatingGameAlert(message);
             }
         }
     }
@@ -122,6 +131,60 @@ public class GameModeService extends Service {
         handler.postDelayed(() -> {
             if (running) publishState("পরের গেমের জন্য প্রস্তুত");
         }, 2400L);
+    }
+
+
+    // Optional user-approved floating pill. Notifications still work without overlay access.
+    private void showFloatingGameAlert(String message) {
+        handler.post(() -> {
+            if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return;
+            try {
+                if (overlayWindow == null) overlayWindow = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+                if (overlayWindow == null) return;
+                handler.removeCallbacks(removeOverlay);
+                removeOverlay.run();
+                android.widget.TextView pill = new android.widget.TextView(this);
+                boolean active = message.startsWith("GAME MODE ON");
+                String detail = message.replace("GAME MODE ON • ", "").replace("GAME MODE OFF • ", "");
+                pill.setText((active ? "●  OVI X  •  GAME MODE ON" : "✓  OVI X  •  GAME MODE OFF") + "\n" + detail);
+                pill.setTextColor(android.graphics.Color.WHITE);
+                pill.setTextSize(12f);
+                pill.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                pill.setGravity(android.view.Gravity.CENTER);
+                pill.setPadding(dp(22), dp(12), dp(22), dp(12));
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    active ? new int[]{0xFF171B2C, 0xFF5B376E} : new int[]{0xFF17382F, 0xFF275A4A});
+                bg.setCornerRadius(dp(28));
+                bg.setStroke(dp(1), 0x66FFFFFF);
+                pill.setBackground(bg);
+                pill.setElevation(dp(12));
+                android.view.WindowManager.LayoutParams params = new android.view.WindowManager.LayoutParams(
+                    android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                    android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                    Build.VERSION.SDK_INT >= 26
+                        ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                        : android.view.WindowManager.LayoutParams.TYPE_PHONE,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    android.graphics.PixelFormat.TRANSLUCENT);
+                params.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+                params.y = dp(42);
+                gameOverlay = pill;
+                overlayWindow.addView(gameOverlay, params);
+                pill.setAlpha(0f);
+                pill.setTranslationY(-dp(22));
+                pill.animate().alpha(1f).translationY(0f).setDuration(260).start();
+                handler.postDelayed(removeOverlay, 4200L);
+            } catch (Exception ignored) {
+                removeOverlay.run();
+            }
+        });
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private Notification makeEventNotification(String message) {
@@ -175,6 +238,8 @@ public class GameModeService extends Service {
     @Override public void onDestroy() {
         running = false;
         if (worker != null) worker.interrupt();
+        handler.removeCallbacks(removeOverlay);
+        handler.post(removeOverlay);
         super.onDestroy();
     }
 
