@@ -1,6 +1,6 @@
 package com.ovix.app;
 
 interface IOviXShizukuService {
-    String getForegroundPackage();
-    void destroy() = 16777114;
+    String getForegroundPackage() = 1;
+    void destroy() = 2;
 }
