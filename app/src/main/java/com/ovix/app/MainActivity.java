@@ -1272,8 +1272,8 @@ public class MainActivity extends Activity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         return user != null
                 && !user.isAnonymous()
-                && !BuildConfig.OWNER_UID.isEmpty()
-                && BuildConfig.OWNER_UID.equals(user.getUid());
+                && !BuildConfig.OWNER_MEMBER_ID.isEmpty()
+                && BuildConfig.OWNER_MEMBER_ID.equals(getOviMemberId(user));
     }
 
     private void showPage(String page) { showPage(page, true); }
