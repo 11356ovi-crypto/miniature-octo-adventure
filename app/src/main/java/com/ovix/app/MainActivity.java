@@ -1377,6 +1377,7 @@ public class MainActivity extends Activity {
             case "Apps": buildCatalog("Apps"); break;
             case "Files": case "Digital Files": buildFiles(); break;
             case "Profile": buildProfile(); break;
+            case "Settings": buildSettings(); break;
             case "Education": buildEducation(); break;
             case "Books & PDF": buildEducation("Books"); break;
             case "Admission & Study": buildEducation("School"); break;
@@ -4004,117 +4005,128 @@ public class MainActivity extends Activity {
         if (guest) {
             LinearLayout loginCard=column();
             pad(loginCard,15,13,15,13);
-            loginCard.setBackground(shape(Color.rgb(31,19,30),Color.rgb(236,164,193),18));
+            loginCard.setBackground(shape(PANEL, PURPLE2, 18));
             LinearLayout loginHead=row();
             loginHead.setGravity(Gravity.CENTER_VERTICAL);
-            AppIconView googleIcon=new AppIconView("profile",Color.rgb(255,145,185));
+            AppIconView googleIcon=new AppIconView("profile",PURPLE);
             loginHead.addView(googleIcon,lp(34,34));
             LinearLayout loginText=column();
-            TextView loginTitle=text("Login with Google",14,WHITE,true);
-            loginText.addView(loginTitle);
-            TextView loginSub=text("প্রোফাইল কাস্টমাইজ করতে Google Login করো",10,MUTED,false);
+            loginText.addView(text("Login with Google",14,WHITE,true));
+            TextView loginSub=text("অ্যাকাউন্ট যুক্ত করতে Google Login করো",10,MUTED,false);
             LinearLayout.LayoutParams lsp=lp(-1,-2); lsp.topMargin=dp(3);
             loginText.addView(loginSub,lsp);
             LinearLayout.LayoutParams ltp=new LinearLayout.LayoutParams(0,-2,1);
             ltp.leftMargin=dp(10); loginHead.addView(loginText,ltp);
-            TextView loginAction=text("LOGIN  ›",10,Color.rgb(255,190,211),true);
-            loginHead.addView(loginAction,lp(-2,34));
+            loginHead.addView(text("LOGIN  ›",10,PURPLE,true),lp(-2,34));
             loginCard.addView(loginHead);
             loginCard.setOnClickListener(v->showPage("Login"));
-            LinearLayout.LayoutParams lcp=lp(-1,-2); lcp.bottomMargin=dp(16);
+            LinearLayout.LayoutParams lcp=lp(-1,-2); lcp.bottomMargin=dp(12);
             body.addView(loginCard,lcp);
-        } else {
+        }
+
+        LinearLayout settingsCard=row();
+        settingsCard.setGravity(Gravity.CENTER_VERTICAL);
+        pad(settingsCard,16,14,16,14);
+        settingsCard.setBackground(shape(PANEL,PURPLE2,18));
+        AppIconView settingsIcon=new AppIconView("info",PURPLE);
+        settingsCard.addView(settingsIcon,lp(38,38));
+        LinearLayout settingsText=column();
+        settingsText.addView(text("Settings",15,WHITE,true));
+        TextView settingsSub=text("Appearance, account, saved items ও অ্যাপের সব সেটিংস",10,MUTED,false);
+        LinearLayout.LayoutParams settingsSubParams=lp(-1,-2);
+        settingsSubParams.topMargin=dp(3);
+        settingsText.addView(settingsSub,settingsSubParams);
+        LinearLayout.LayoutParams settingsTextParams=new LinearLayout.LayoutParams(0,-2,1);
+        settingsTextParams.leftMargin=dp(12);
+        settingsCard.addView(settingsText,settingsTextParams);
+        settingsCard.addView(text("›",24,MUTED,true),lp(22,34));
+        settingsCard.setOnClickListener(v->{animatePress(settingsCard);showPage("Settings");});
+        body.addView(settingsCard,lp(-1,-2));
+    }
+
+    private void buildSettings() {
+        banner("SETTINGS","সব সেটিংস এক জায়গায়","PROFILE",()->showPage("Profile"));
+        FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+        boolean signedIn=user!=null&&!user.isAnonymous();
+
+        section("ACCOUNT","অ্যাকাউন্ট ও প্রোফাইল পরিচালনা",null);
+        if(signedIn) {
+            String email=user.getEmail()==null?"Google account connected":user.getEmail();
+            banner("Google Account",email,"VIEW",()->new android.app.AlertDialog.Builder(this)
+                .setTitle("Google Account")
+                .setMessage("Name: "+(user.getDisplayName()==null?"OVI X User":user.getDisplayName())+
+                    "\nOVI X Member ID: "+getOviMemberId(user)+
+                    "\nEmail: "+(user.getEmail()==null?"Not available":user.getEmail()))
+                .setPositiveButton("OK",null).show());
             banner("Edit Profile Name","প্রোফাইলে দেখানো নাম পরিবর্তন করো","EDIT",()->editProfileName());
             banner("Profile Photo","Google ছবি ব্যবহার করো অথবা ডিভাইস থেকে ছবি বেছে নাও","CHANGE",()->chooseProfilePhoto());
             banner("Member Discovery","অন্য OVI X সদস্যরা তোমার নাম ও Member ID দিয়ে খুঁজতে পারবে","MANAGE",()->managePublicProfile(user));
             loadSavedProfile(user);
+        } else {
+            banner("Google Login","অ্যাকাউন্ট যুক্ত করে প্রোফাইল কাস্টমাইজ করো","LOGIN",()->showPage("Login"));
         }
 
-        section("APPEARANCE", "Choose your preferred app theme", null);
-        LinearLayout themeRow = row();
+        section("APPEARANCE","অ্যাপের রং ও থিম",null);
+        LinearLayout themeRow=row();
         themeRow.setGravity(Gravity.CENTER_VERTICAL);
-        String[] themeNames = {"☀  Light Mode", "☾  Dark Mode"};
-        for (int themeIndex = 0; themeIndex < 2; themeIndex++) {
-            final boolean chooseDark = themeIndex == 1;
-            LinearLayout option = column();
+        String[] themeNames={"☀  Light Mode","☾  Dark Mode"};
+        for(int themeIndex=0;themeIndex<2;themeIndex++) {
+            final boolean chooseDark=themeIndex==1;
+            LinearLayout option=column();
             option.setGravity(Gravity.CENTER);
-            pad(option, 8, 13, 8, 13);
-            boolean selectedTheme = darkMode == chooseDark;
-            option.setBackground(shape(selectedTheme ? PANEL2 : PANEL,
-                selectedTheme ? PURPLE2 : 0, 15));
-            TextView optionText = text(themeNames[themeIndex], 12, WHITE, true);
+            pad(option,8,13,8,13);
+            boolean selectedTheme=darkMode==chooseDark;
+            option.setBackground(shape(selectedTheme?PANEL2:PANEL,selectedTheme?PURPLE2:0,15));
+            TextView optionText=text(themeNames[themeIndex],12,WHITE,true);
             optionText.setGravity(Gravity.CENTER);
-            option.addView(optionText, lp(-1, 25));
-            TextView stateText = text(selectedTheme ? "SELECTED" : "TAP TO USE", 8, MUTED, true);
+            option.addView(optionText,lp(-1,25));
+            TextView stateText=text(selectedTheme?"SELECTED":"TAP TO USE",8,MUTED,true);
             stateText.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams themeStateParams = lp(-1, 17);
-            themeStateParams.topMargin = dp(3);
-            option.addView(stateText, themeStateParams);
-            LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(0, -2, 1);
-            optionParams.setMargins(dp(3), 0, dp(3), 0);
-            themeRow.addView(option, optionParams);
-            option.setOnClickListener(v -> setDarkMode(chooseDark));
+            LinearLayout.LayoutParams stateParams=lp(-1,17);
+            stateParams.topMargin=dp(3);
+            option.addView(stateText,stateParams);
+            LinearLayout.LayoutParams optionParams=new LinearLayout.LayoutParams(0,-2,1);
+            optionParams.setMargins(dp(3),0,dp(3),0);
+            themeRow.addView(option,optionParams);
+            option.setOnClickListener(v->setDarkMode(chooseDark));
         }
-        LinearLayout.LayoutParams themeParams = lp(-1, -2);
-        themeParams.bottomMargin = dp(16);
-        body.addView(themeRow, themeParams);
+        LinearLayout.LayoutParams themeParams=lp(-1,-2);
+        themeParams.bottomMargin=dp(14);
+        body.addView(themeRow,themeParams);
 
-        section("PROFILE SETTINGS","",null);
-        String[] titles={"Google Account","Saved Items","Recent Activity","App Version","Sign Out"};
-        String[] subtitles={
-            signedIn ? (user.getEmail()==null ? "Google account connected" : user.getEmail()) : "Connect your Google account",
-            "তোমার সংরক্ষণ করা কনটেন্ট",
-            "সম্প্রতি খোলা বা ডাউনলোড করা ফাইল",
-            "OVI X • Version " + BuildConfig.VERSION_NAME,
-            signedIn ? "এই ডিভাইস থেকে অ্যাকাউন্ট বের করো" : "Guest session বন্ধ করো"
-        };
-        String[] icons={"profile","saved","history","info","logout"};
-        String[] badges={"ACCOUNT","SAVED","HISTORY","VERSION","EXIT"};
-        for (int i=0;i<titles.length;i++) {
-            final int index=i;
-            LinearLayout setting=row();
-            setting.setGravity(Gravity.CENTER_VERTICAL);
-            pad(setting,12,10,12,10);
-            setting.setBackground(shape(Color.rgb(24,19,28),Color.rgb(154,91,123),16));
-            AppIconView iconView=new AppIconView(icons[i],Color.rgb(255,128,174));
-            setting.addView(iconView,lp(34,34));
-            LinearLayout details=column();
-            TextView title=text(titles[i],12,WHITE,true);
-            details.addView(title);
-            TextView subtitle=text(subtitles[i],9,MUTED,false);
-            subtitle.setMaxLines(2);
-            LinearLayout.LayoutParams sp=lp(-1,-2); sp.topMargin=dp(3);
-            details.addView(subtitle,sp);
-            LinearLayout.LayoutParams dpv=new LinearLayout.LayoutParams(0,-2,1);
-            dpv.leftMargin=dp(10); setting.addView(details,dpv);
-            TextView badge=text(badges[i],8,Color.rgb(255,180,205),true);
-            badge.setGravity(Gravity.CENTER);
-            badge.setPadding(dp(8),dp(6),dp(8),dp(6));
-            badge.setBackground(shape(Color.rgb(59,27,46),Color.rgb(142,65,99),20));
-            setting.addView(badge,lp(-2,28));
-            TextView heart=text("♡",18,Color.rgb(239,105,158),true);
-            heart.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams htp=lp(24,30); htp.leftMargin=dp(4);
-            setting.addView(heart,htp);
-            LinearLayout.LayoutParams rp=lp(-1,-2); rp.bottomMargin=dp(8);
-            body.addView(setting,rp);
-            setting.setOnClickListener(v->{
-                animatePress(setting);
-                if(index==0) {
-                    if(guest) showPage("Login");
-                    else new android.app.AlertDialog.Builder(this)
-                        .setTitle("Google Account")
-                        .setMessage("Name: "+(user.getDisplayName()==null?"OVI X User":user.getDisplayName())+
-                            "\\nOVI X Member ID: "+getOviMemberId(user)+
-                            "\\nEmail: "+(user.getEmail()==null?"Not available":user.getEmail()))
-                        .setPositiveButton("OK",null).show();
-                } else if(index==1) showPage("Saved Items");
-                else if(index==2) showPage("Recent Activity");
-                else if(index==3) Toast.makeText(this,"OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show();
-                else if(user!=null) showSignOutDialog();
-                else showPage("Login");
-            });
-        }
+        section("YOUR CONTENT","সংরক্ষিত ও সাম্প্রতিক কনটেন্ট",null);
+        addSettingsAction("Saved Items","তোমার সংরক্ষণ করা কনটেন্ট","saved",()->showPage("Saved Items"),false);
+        addSettingsAction("Recent Activity","সম্প্রতি খোলা বা ডাউনলোড করা ফাইল","history",()->showPage("Recent Activity"),false);
+
+        section("APP INFORMATION","অ্যাপের তথ্য ও অ্যাকাউন্ট নিরাপত্তা",null);
+        addSettingsAction("App Version","OVI X • Version "+BuildConfig.VERSION_NAME,"info",
+            ()->Toast.makeText(this,"OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
+        addSettingsAction(signedIn?"Sign Out":"Login","অ্যাকাউন্ট সেশন পরিচালনা করো","logout",
+            ()->{if(signedIn)showSignOutDialog();else showPage("Login");},true);
+    }
+
+    private void addSettingsAction(String title,String subtitle,String icon,Runnable action,boolean danger) {
+        LinearLayout setting=row();
+        setting.setGravity(Gravity.CENTER_VERTICAL);
+        pad(setting,13,11,13,11);
+        setting.setBackground(shape(PANEL,PURPLE2,16));
+        AppIconView iconView=new AppIconView(icon,danger?Color.rgb(205,91,128):PURPLE);
+        setting.addView(iconView,lp(34,34));
+        LinearLayout details=column();
+        details.addView(text(title,13,danger?Color.rgb(205,91,128):WHITE,true));
+        TextView sub=text(subtitle,10,MUTED,false);
+        sub.setMaxLines(2);
+        LinearLayout.LayoutParams subParams=lp(-1,-2);
+        subParams.topMargin=dp(3);
+        details.addView(sub,subParams);
+        LinearLayout.LayoutParams detailsParams=new LinearLayout.LayoutParams(0,-2,1);
+        detailsParams.leftMargin=dp(11);
+        setting.addView(details,detailsParams);
+        setting.addView(text("›",22,MUTED,true),lp(20,30));
+        LinearLayout.LayoutParams params=lp(-1,-2);
+        params.bottomMargin=dp(8);
+        body.addView(setting,params);
+        setting.setOnClickListener(v->{animatePress(setting);action.run();});
     }
 
 
@@ -5206,11 +5218,25 @@ public class MainActivity extends Activity {
                     if(d==0){
                         todayTotals.put(pkg,todayTotals.getOrDefault(pkg,0L)+duration);
                         lastUsed.put(pkg,Math.max(lastUsed.getOrDefault(pkg,0L),u.getLastTimeUsed()));
-                        if(android.os.Build.VERSION.SDK_INT>=28)launches.put(pkg,launches.getOrDefault(pkg,0)+Math.max(0,u.getAppLaunchCount()));
                     }
                 }
             }
         }catch(Exception error){android.util.Log.w("OVIX_ACTIVITY","Usage report query failed",error);}
+        try {
+            android.app.usage.UsageEvents events = manager.queryEvents(today.getTimeInMillis(), now);
+            android.app.usage.UsageEvents.Event event = new android.app.usage.UsageEvents.Event();
+            while (events != null && events.hasNextEvent()) {
+                events.getNextEvent(event);
+                if (event.getEventType() == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                    String pkg = event.getPackageName();
+                    if (pkg != null && !pkg.equals(getPackageName())) {
+                        launches.put(pkg, launches.getOrDefault(pkg, 0) + 1);
+                    }
+                }
+            }
+        } catch (Exception error) {
+            android.util.Log.w("OVIX_ACTIVITY", "Usage launch-count query failed", error);
+        }
         ArrayList<String> packages=new ArrayList<>(todayTotals.keySet());
         java.util.Collections.sort(packages,(a,b)->Long.compare(todayTotals.get(b),todayTotals.get(a)));
         long todayTotal=0,weekTotal=0;for(long v:todayTotals.values())todayTotal+=v;for(long v:dailyTotals)weekTotal+=v;
@@ -5288,6 +5314,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < pages.length; i++) {
             final String page = pages[i];
             boolean selected = currentPage.equals(page)
+                || ("Profile".equals(page) && "Settings".equals(currentPage))
                 || ("Boost".equals(page) && "Game Mode".equals(currentPage))
                 || ("Explore".equals(page) && ("Online".equals(currentPage)
                     || "Games".equals(currentPage) || "Apps".equals(currentPage)
