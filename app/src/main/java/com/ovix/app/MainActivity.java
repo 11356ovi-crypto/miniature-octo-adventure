@@ -1874,7 +1874,10 @@ public class MainActivity extends Activity {
         });
         body.addView(hero, lp(-1, -2));
 
-        section("ANIME GAME MODE ICONS", "8 PROFILES", null);\n        addGameAnimeIconGrid();\n\n        section("QUICK TOOLS", "", null);
+        section("ANIME GAME MODE ICONS", "8 PROFILES", null);
+        addGameAnimeIconGrid();
+
+        section("QUICK TOOLS", "", null);
         addGameToolCard("↻", "Refresh game list", "আবার ইনস্টল করা গেম খুঁজবে", () -> showPage("Game Mode", false));
         addGameToolCard("⌃", "Floating Game Alert", "গেম চালু/বন্ধ হলে স্ক্রিনের ওপরে iPhone-style alert", () -> requestFloatingAlertPermission());
         addGameToolCard("▣", "Display refresh settings", "ফোনের 60/120Hz display option দেখো", () -> openSystemSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
