@@ -1299,7 +1299,19 @@ public class MainActivity extends Activity {
             .addOnFailureListener(error -> {
                 ownerAccessVerified = false;
                 ownerAccessUid = "";
-                if (openPanel) Toast.makeText(this, "Owner Access যাচাই করা যায়নি। Internet ও Firestore Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show();
+                android.util.Log.e("OVIX_OWNER", "Owner document read failed", error);
+                if (openPanel) {
+                    String detail = "Owner check failed (" + error.getClass().getSimpleName()
+                            + ", code " + (error instanceof com.google.firebase.firestore.FirebaseFirestoreException
+                            ? ((com.google.firebase.firestore.FirebaseFirestoreException) error).getCode().name()
+                            : "UNKNOWN") + "). " + String.valueOf(error.getMessage());
+                    if (detail.length() > 220) detail = detail.substring(0, 220);
+                    new AlertDialog.Builder(this)
+                            .setTitle("Owner Access Error")
+                            .setMessage(detail)
+                            .setPositiveButton("OK", null)
+                            .show();
+                }
             });
     }
 
