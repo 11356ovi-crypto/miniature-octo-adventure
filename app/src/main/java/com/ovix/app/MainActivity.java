@@ -1234,8 +1234,8 @@ public class MainActivity extends Activity {
     private void banner(String title, String subtitle, String button, Runnable action) {
         LinearLayout box = column();
         pad(box, 16, 15, 16, 15);
-        box.setBackground(gradient(20, Color.rgb(67, 126, 115),
-            Color.rgb(35, 72, 70), Color.rgb(10, 23, 28)));
+        box.setBackground(gradient(20, Color.rgb(174, 105, 137),
+            Color.rgb(111, 66, 91), Color.rgb(35, 27, 38)));
         box.setElevation(dp(7));
         box.addView(text(title, 21, WHITE, true));
         TextView sub = text(subtitle, 12, MUTED, false);
