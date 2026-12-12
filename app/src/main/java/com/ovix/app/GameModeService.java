@@ -24,7 +24,7 @@ public class GameModeService extends Service {
     private String lastState = "";
     private boolean gameWasSeen = false;
     private long pendingExitSince = 0L;
-    private static final long EXIT_GRACE_MS = 10000L;
+    private static final long EXIT_GRACE_MS = 2200L;
     private RootPerformanceController rootPerformance;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private android.view.WindowManager overlayWindow;
@@ -85,7 +85,7 @@ public class GameModeService extends Service {
             } else {
                 publishState("সব ইনস্টল করা গেমের জন্য প্রস্তুত");
             }
-            try { Thread.sleep(1800L); }
+            try { Thread.sleep(700L); }
             catch (InterruptedException stop) { Thread.currentThread().interrupt(); break; }
         }
     }
@@ -185,15 +185,12 @@ public class GameModeService extends Service {
                 if (overlayWindow == null) return;
                 handler.removeCallbacks(removeOverlay);
                 removeOverlay.run();
-                android.widget.TextView pill = new android.widget.TextView(this);
                 boolean active = message.startsWith("GAME MODE ON");
                 String detail = message.replace("GAME MODE ON • ", "").replace("GAME MODE OFF • ", "");
-                pill.setText((active ? "●  OVI X  •  GAME MODE ON" : "✓  OVI X  •  GAME MODE OFF") + "\n" + detail);
-                pill.setTextColor(android.graphics.Color.WHITE);
-                pill.setTextSize(12f);
-                pill.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-                pill.setGravity(android.view.Gravity.CENTER);
-                pill.setPadding(dp(22), dp(12), dp(22), dp(12));
+                android.widget.LinearLayout pill = new android.widget.LinearLayout(this);
+                pill.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                pill.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                pill.setPadding(dp(14), dp(10), dp(20), dp(10));
                 android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                     active ? new int[]{0xFF171B2C, 0xFF5B376E} : new int[]{0xFF17382F, 0xFF275A4A});
@@ -201,6 +198,34 @@ public class GameModeService extends Service {
                 bg.setStroke(dp(1), 0x66FFFFFF);
                 pill.setBackground(bg);
                 pill.setElevation(dp(12));
+                android.widget.ImageView anime = new android.widget.ImageView(this);
+                android.graphics.Bitmap avatar = loadAnimeAvatar();
+                if (avatar != null) anime.setImageBitmap(avatar);
+                else anime.setImageResource(android.R.drawable.ic_media_play);
+                anime.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                android.graphics.drawable.GradientDrawable avatarMask = new android.graphics.drawable.GradientDrawable();
+                avatarMask.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                avatarMask.setColor(0xFFFFFFFF);
+                anime.setBackground(avatarMask);
+                anime.setClipToOutline(true);
+                android.widget.LinearLayout.LayoutParams avatarParams =
+                    new android.widget.LinearLayout.LayoutParams(dp(42), dp(42));
+                avatarParams.setMargins(0, 0, dp(12), 0);
+                pill.addView(anime, avatarParams);
+                android.widget.LinearLayout words = new android.widget.LinearLayout(this);
+                words.setOrientation(android.widget.LinearLayout.VERTICAL);
+                android.widget.TextView title = new android.widget.TextView(this);
+                title.setText(active ? "OVI X  •  GAME MODE ON" : "OVI X  •  GAME MODE OFF");
+                title.setTextColor(android.graphics.Color.WHITE);
+                title.setTextSize(12f);
+                title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                android.widget.TextView subtitle = new android.widget.TextView(this);
+                subtitle.setText(detail);
+                subtitle.setTextColor(0xFFE5DFF0);
+                subtitle.setTextSize(10f);
+                words.addView(title);
+                words.addView(subtitle);
+                pill.addView(words);
                 android.view.WindowManager.LayoutParams params = new android.view.WindowManager.LayoutParams(
                     android.view.WindowManager.LayoutParams.WRAP_CONTENT,
                     android.view.WindowManager.LayoutParams.WRAP_CONTENT,
@@ -223,6 +248,21 @@ public class GameModeService extends Service {
                 removeOverlay.run();
             }
         });
+    }
+
+    private android.graphics.Bitmap loadAnimeAvatar() {
+        try (java.io.InputStream in = getAssets().open("ovix_game_anime_sheet.b64")) {
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
+            byte[] decoded = android.util.Base64.decode(bytes.toByteArray(), android.util.Base64.DEFAULT);
+            android.graphics.Bitmap sheet = android.graphics.BitmapFactory.decodeByteArray(decoded, 0, decoded.length);
+            if (sheet == null) return null;
+            int cellW = sheet.getWidth() / 4;
+            int cellH = sheet.getHeight() / 2;
+            return android.graphics.Bitmap.createBitmap(sheet, 0, 0, cellW, cellH);
+        } catch (Exception ignored) { return null; }
     }
 
     private int dp(float value) {
