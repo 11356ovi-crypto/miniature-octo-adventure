@@ -831,6 +831,13 @@ public class MainActivity extends Activity {
                     Path heart=new Path(); heart.moveTo(16,27); heart.cubicTo(12,23,4,17,4,11);
                     heart.cubicTo(4,4,13,3,16,10); heart.cubicTo(20,3,28,4,28,11);
                     heart.cubicTo(28,17,20,23,16,27); canvas.drawPath(heart,p); break;
+                case "history":
+                    circle(canvas,16,16,12); line(canvas,16,8,16,16);
+                    line(canvas,16,16,22,19); line(canvas,5,8,9,8);
+                    line(canvas,5,8,5,12); break;
+                case "logout":
+                    rounded(canvas,4,3,19,29,2); line(canvas,12,16,29,16);
+                    line(canvas,23,10,29,16); line(canvas,23,22,29,16); break;
                 case "profile": {
                     // Premium dimensional portrait glyph with a soft gradient finish.
                     p.setStyle(Paint.Style.FILL);
