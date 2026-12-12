@@ -120,21 +120,6 @@ service cloud.firestore {
       allow create, update, delete: if isOwner();
     }
 
-    // Top-up orders: users submit their own pending requests; owner alone reviews.
-    match /topup_orders/{orderId} {
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid','category','package','playerId','server','transactionId','status','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 60
-        && request.resource.data.package is string && request.resource.data.package.size() > 0 && request.resource.data.package.size() <= 100
-        && request.resource.data.playerId is string && request.resource.data.playerId.size() > 0 && request.resource.data.playerId.size() <= 50
-        && request.resource.data.server is string && request.resource.data.server.size() <= 50
-        && request.resource.data.transactionId is string && request.resource.data.transactionId.size() >= 6 && request.resource.data.transactionId.size() <= 40
-        && request.resource.data.status == 'pending' && request.resource.data.createdAt is int;
-      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
-      allow update, delete: if isOwner();
-    }
-
     // Public read-only release metadata; only the app owner can publish versions.
     match /app_config/{configId} {
       allow read: if configId == 'version';
