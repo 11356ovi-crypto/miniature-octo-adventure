@@ -118,7 +118,17 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         // Open Home directly; the startup loading/intro screen is removed.
         showPage("Home");
+        getWindow().getDecorView().postDelayed(this::requestGameNotificationPermission, 900);
         getWindow().getDecorView().postDelayed(this::checkForUpdateNotice, 650);
+    }
+
+    private void requestGameNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9003);
+        }
     }
 
     // Only show an update notice when Firestore publishes a version newer than this APK.
