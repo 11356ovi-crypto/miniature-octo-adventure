@@ -53,13 +53,13 @@ import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
     // Anime-video palette: deep charcoal, flowing sea-glass teal, mist and warm ivory.
-    private final int BG = Color.rgb(8, 13, 16);
-    private final int PANEL = Color.rgb(19, 28, 29);
-    private final int PANEL2 = Color.rgb(27, 43, 43);
-    private final int PURPLE = Color.rgb(122, 224, 204);
-    private final int PURPLE2 = Color.rgb(43, 132, 122);
-    private final int WHITE = Color.rgb(246, 249, 245);
-    private final int MUTED = Color.rgb(177, 204, 197);
+    private final int BG = Color.rgb(255, 255, 255);
+    private final int PANEL = Color.rgb(248, 249, 252);
+    private final int PANEL2 = Color.rgb(242, 243, 247);
+    private final int PURPLE = Color.rgb(48, 50, 56);
+    private final int PURPLE2 = Color.rgb(120, 124, 132);
+    private final int WHITE = Color.rgb(28, 29, 32);
+    private final int MUTED = Color.rgb(112, 116, 124);
     private LiquidBackdropDrawable liquidBackdrop;
 
     private LinearLayout root, body, bottom;
@@ -230,17 +230,21 @@ public class MainActivity extends Activity {
 
     private GradientDrawable shape(int color, int stroke, int radius) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
+        int surface = color == Color.TRANSPARENT ? Color.TRANSPARENT
+            : (Color.alpha(color) < 30 ? color : Color.rgb(247,248,251));
+        d.setColor(surface);
         d.setCornerRadius(dp(radius));
-        if (stroke != 0) d.setStroke(dp(1), stroke);
+        if (stroke != 0) d.setStroke(dp(1), Color.rgb(225,227,232));
         return d;
     }
 
     private GradientDrawable gradient(int radius, int... colors) {
+        // Neutral iOS-like surfaces: white cards with a very soft grey edge.
         GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, colors);
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(255,255,255), Color.rgb(246,247,250)});
         d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1), Color.argb(145, 91, 170, 154));
+        d.setStroke(dp(1), Color.rgb(232,234,239));
         return d;
     }
 
@@ -284,18 +288,8 @@ public class MainActivity extends Activity {
             android.graphics.Rect b = getBounds();
             float w = b.width(), h = b.height();
             if (w <= 0 || h <= 0) return;
-            canvas.drawColor(BG);
-            float wave = (float)Math.sin(phase * Math.PI * 2.0);
-            float wave2 = (float)Math.cos(phase * Math.PI * 2.0);
-            drawGlow(canvas, w * (0.12f + 0.08f * wave),
-                h * (0.18f + 0.05f * wave2), Math.max(w, h) * 0.52f,
-                Color.rgb(91, 190, 169), 52);
-            drawGlow(canvas, w * (0.91f + 0.06f * wave2),
-                h * (0.58f + 0.08f * wave), Math.max(w, h) * 0.48f,
-                Color.rgb(120, 178, 174), 38);
-            drawGlow(canvas, w * (0.42f + 0.10f * wave2),
-                h * (0.98f - 0.05f * wave), Math.max(w, h) * 0.42f,
-                Color.rgb(205, 190, 151), 23);
+            // Clean iPhone-inspired white canvas; no moving background effects.
+            canvas.drawColor(Color.rgb(255, 255, 255));
         }
 
         private void drawGlow(android.graphics.Canvas canvas, float x, float y,
@@ -901,7 +895,11 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(s); // Keep every existing app name and text exactly unchanged.
         t.setTextSize(size);
-        t.setTextColor(color);
+        int rr = Color.red(color), gg = Color.green(color), bb = Color.blue(color);
+        double luminance = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
+        int readable = luminance > 155 ? Color.rgb(35,37,42)
+            : (luminance > 95 ? Color.rgb(91,96,106) : color);
+        t.setTextColor(readable);
         t.setGravity(Gravity.CENTER_VERTICAL);
         // Clean iOS-inspired system typography: crisp, readable and consistent.
         t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
@@ -3983,8 +3981,8 @@ public class MainActivity extends Activity {
 
     private void buildBottom() {
         bottom = row();
-        bottom.setBackground(gradient(25, Color.rgb(35, 48, 53),
-            Color.rgb(10, 17, 22)));
+        bottom.setBackground(shape(Color.rgb(255,255,255),
+            Color.rgb(229,231,236), 25));
         bottom.setElevation(dp(18));
         bottom.setClipToOutline(true);
         pad(bottom, 7, 7, 7, 7);
@@ -4018,10 +4016,10 @@ public class MainActivity extends Activity {
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
             item.setBackground(selected
-                ? shape(Color.rgb(34, 83, 79), Color.rgb(106, 202, 185), 18)
+                ? shape(Color.rgb(238,240,244), Color.rgb(220,222,228), 18)
                 : shape(Color.TRANSPARENT, 0, 18));
-            item.setAlpha(selected ? 1f : 0.78f);
-            int color = selected ? Color.rgb(247, 255, 252) : Color.rgb(181, 199, 198);
+            item.setAlpha(selected ? 1f : 0.76f);
+            int color = selected ? Color.rgb(35,37,42) : Color.rgb(125,130,139);
             if (page.equals("Profile")) {
                 ImageView avatar = new ImageView(this);
                 avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -4029,7 +4027,7 @@ public class MainActivity extends Activity {
                 avatarFrame.setShape(GradientDrawable.OVAL);
                 avatarFrame.setColor(Color.TRANSPARENT);
                 avatarFrame.setStroke(dp(1.5f), selected
-                    ? Color.rgb(255, 135, 190) : Color.rgb(225, 58, 122));
+                    ? Color.rgb(80, 84, 92) : Color.rgb(205, 208, 215));
                 avatar.setBackground(avatarFrame);
                 avatar.setClipToOutline(true);
                 avatar.setImageBitmap(getNavProfileBitmap());
@@ -4038,8 +4036,8 @@ public class MainActivity extends Activity {
                 LinearLayout iconHolder = column();
                 iconHolder.setGravity(Gravity.CENTER);
                 if (selected) {
-                    iconHolder.setBackground(gradient(10, Color.rgb(71, 151, 137),
-                        Color.rgb(36, 105, 98)));
+                    iconHolder.setBackground(shape(Color.rgb(232,234,239),
+                        Color.rgb(220,222,228), 10));
                     iconHolder.setElevation(dp(2));
                 }
                 AppIconView ic = new AppIconView(iconKeys[i], color);
@@ -4061,6 +4059,23 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = lp(-1, 64);
         p.setMargins(dp(12), dp(5), dp(12), dp(9));
         root.addView(bottom, p);
+        // A tiny selected-tab lift gives the dock a smooth, lively iPhone-like feel
+        // without adding a video, extra row, or consuming screen space.
+        for (int i = 0; i < bottom.getChildCount(); i++) {
+            View tab = bottom.getChildAt(i);
+            if (tab.getBackground() != null && i < pages.length) {
+                String tabPage = pages[i];
+                boolean active = tabPage.equals(currentPage)
+                    || (tabPage.equals("Explore") && ("Games".equals(currentPage)
+                    || "Apps".equals(currentPage) || "Online".equals(currentPage)));
+                if (active) {
+                    tab.setScaleX(0.94f); tab.setScaleY(0.94f);
+                    tab.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(0.8f))
+                        .start();
+                }
+            }
+        }
     }
     @Override protected void onStart() {
         super.onStart();
