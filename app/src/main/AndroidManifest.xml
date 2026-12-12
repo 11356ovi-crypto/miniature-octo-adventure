@@ -8,6 +8,7 @@
         <package android:name="com.kiloo.subwaysurf" />
         <package android:name="com.roblox.client" />
         <package android:name="com.dts.freefireth" />
+        <package android:name="com.dts.freefiremax" />
         <package android:name="com.tencent.ig" />
         <package android:name="com.mobile.legends" />
         <package android:name="com.activision.callofduty.shooter" />
