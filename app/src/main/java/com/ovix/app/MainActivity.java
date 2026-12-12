@@ -53,13 +53,14 @@ import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
     // Anime-video palette: deep charcoal, flowing sea-glass teal, mist and warm ivory.
-    private final int BG = Color.rgb(255, 255, 255);
-    private final int PANEL = Color.rgb(248, 249, 252);
-    private final int PANEL2 = Color.rgb(242, 243, 247);
-    private final int PURPLE = Color.rgb(48, 50, 56);
-    private final int PURPLE2 = Color.rgb(120, 124, 132);
-    private final int WHITE = Color.rgb(28, 29, 32);
-    private final int MUTED = Color.rgb(112, 116, 124);
+    private int BG = Color.rgb(255, 255, 255);
+    private int PANEL = Color.rgb(248, 249, 252);
+    private int PANEL2 = Color.rgb(242, 243, 247);
+    private int PURPLE = Color.rgb(48, 50, 56);
+    private int PURPLE2 = Color.rgb(120, 124, 132);
+    private int WHITE = Color.rgb(28, 29, 32);
+    private int MUTED = Color.rgb(112, 116, 124);
+    private boolean darkMode = false;
     private LiquidBackdropDrawable liquidBackdrop;
 
     private LinearLayout root, body, bottom;
@@ -103,6 +104,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        darkMode = localPrefs().getBoolean("dark_mode", false);
+        applyThemePalette();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         // Open Home directly; the startup loading/intro screen is removed.
@@ -228,23 +231,65 @@ public class MainActivity extends Activity {
         return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    private void applyThemePalette() {
+        if (darkMode) {
+            BG = Color.rgb(17,18,22);
+            PANEL = Color.rgb(28,30,36);
+            PANEL2 = Color.rgb(36,38,45);
+            PURPLE = Color.rgb(225,227,233);
+            PURPLE2 = Color.rgb(164,169,180);
+            WHITE = Color.rgb(242,243,247);
+            MUTED = Color.rgb(166,171,181);
+        } else {
+            BG = Color.rgb(255,255,255);
+            PANEL = Color.rgb(248,249,252);
+            PANEL2 = Color.rgb(242,243,247);
+            PURPLE = Color.rgb(48,50,56);
+            PURPLE2 = Color.rgb(120,124,132);
+            WHITE = Color.rgb(28,29,32);
+            MUTED = Color.rgb(112,116,124);
+        }
+        if (getWindow() != null) {
+            getWindow().setStatusBarColor(BG);
+            getWindow().setNavigationBarColor(BG);
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                int flags = darkMode ? 0 : (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                getWindow().getDecorView().setSystemUiVisibility(flags);
+            }
+        }
+    }
+
+    private void setDarkMode(boolean enabled) {
+        if (darkMode == enabled) return;
+        darkMode = enabled;
+        localPrefs().edit().putBoolean("dark_mode", enabled).apply();
+        applyThemePalette();
+        showPage("Profile", false);
+        Toast.makeText(this, enabled ? "Dark Mode চালু হয়েছে" : "Light Mode চালু হয়েছে",
+            Toast.LENGTH_SHORT).show();
+    }
+
     private GradientDrawable shape(int color, int stroke, int radius) {
         GradientDrawable d = new GradientDrawable();
-        int surface = color == Color.TRANSPARENT ? Color.TRANSPARENT
-            : (Color.alpha(color) < 30 ? color : Color.rgb(247,248,251));
+        int surface;
+        if (color == Color.TRANSPARENT || Color.alpha(color) < 30) surface = color;
+        else surface = darkMode ? Color.rgb(35,37,44) : Color.rgb(247,248,251);
         d.setColor(surface);
         d.setCornerRadius(dp(radius));
-        if (stroke != 0) d.setStroke(dp(1), Color.rgb(225,227,232));
+        if (stroke != 0) d.setStroke(dp(1), darkMode
+            ? Color.rgb(61,64,74) : Color.rgb(225,227,232));
         return d;
     }
 
     private GradientDrawable gradient(int radius, int... colors) {
-        // Neutral iOS-like surfaces: white cards with a very soft grey edge.
+        // Consistent neutral surfaces in both appearance modes.
+        int start = darkMode ? Color.rgb(37,39,47) : Color.rgb(255,255,255);
+        int end = darkMode ? Color.rgb(25,27,33) : Color.rgb(246,247,250);
         GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{Color.rgb(255,255,255), Color.rgb(246,247,250)});
+            GradientDrawable.Orientation.TL_BR, new int[]{start, end});
         d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1), Color.rgb(232,234,239));
+        d.setStroke(dp(1), darkMode ? Color.rgb(59,62,72) : Color.rgb(232,234,239));
         return d;
     }
 
@@ -289,7 +334,7 @@ public class MainActivity extends Activity {
             float w = b.width(), h = b.height();
             if (w <= 0 || h <= 0) return;
             // Clean iPhone-inspired white canvas; no moving background effects.
-            canvas.drawColor(Color.rgb(255, 255, 255));
+            canvas.drawColor(darkMode ? Color.rgb(17,18,22) : Color.rgb(255,255,255));
         }
 
         private void drawGlow(android.graphics.Canvas canvas, float x, float y,
@@ -908,8 +953,14 @@ public class MainActivity extends Activity {
         t.setTextSize(size);
         int rr = Color.red(color), gg = Color.green(color), bb = Color.blue(color);
         double luminance = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
-        int readable = luminance > 155 ? Color.rgb(35,37,42)
-            : (luminance > 95 ? Color.rgb(91,96,106) : color);
+        int readable;
+        if (darkMode) {
+            readable = luminance > 205 ? Color.rgb(225,228,235)
+                : (luminance > 115 ? Color.rgb(180,185,196) : Color.rgb(235,237,242));
+        } else {
+            readable = luminance > 155 ? Color.rgb(35,37,42)
+                : (luminance > 95 ? Color.rgb(91,96,106) : color);
+        }
         t.setTextColor(readable);
         t.setGravity(Gravity.CENTER_VERTICAL);
         // Clean iOS-inspired system typography: crisp, readable and consistent.
@@ -2960,6 +3011,35 @@ public class MainActivity extends Activity {
             banner("Member Discovery","অন্য OVI X সদস্যরা তোমার নাম ও Member ID দিয়ে খুঁজতে পারবে","MANAGE",()->managePublicProfile(user));
             loadSavedProfile(user);
         }
+
+        section("APPEARANCE", "Choose your preferred app theme", null);
+        LinearLayout themeRow = row();
+        themeRow.setGravity(Gravity.CENTER_VERTICAL);
+        String[] themeNames = {"☀  Light Mode", "☾  Dark Mode"};
+        for (int themeIndex = 0; themeIndex < 2; themeIndex++) {
+            final boolean chooseDark = themeIndex == 1;
+            LinearLayout option = column();
+            option.setGravity(Gravity.CENTER);
+            pad(option, 8, 13, 8, 13);
+            boolean selectedTheme = darkMode == chooseDark;
+            option.setBackground(shape(selectedTheme ? PANEL2 : PANEL,
+                selectedTheme ? PURPLE2 : 0, 15));
+            TextView optionText = text(themeNames[themeIndex], 12, WHITE, true);
+            optionText.setGravity(Gravity.CENTER);
+            option.addView(optionText, lp(-1, 25));
+            TextView stateText = text(selectedTheme ? "SELECTED" : "TAP TO USE", 8, MUTED, true);
+            stateText.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams stateParams = lp(-1, 17);
+            stateParams.topMargin = dp(3);
+            option.addView(stateText, stateParams);
+            LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(0, -2, 1);
+            optionParams.setMargins(dp(3), 0, dp(3), 0);
+            themeRow.addView(option, optionParams);
+            option.setOnClickListener(v -> setDarkMode(chooseDark));
+        }
+        LinearLayout.LayoutParams themeParams = lp(-1, -2);
+        themeParams.bottomMargin = dp(16);
+        body.addView(themeRow, themeParams);
 
         section("PROFILE SETTINGS","",null);
         String[] titles={"Google Account","Saved Items","Recent Activity","App Version","Sign Out"};
