@@ -97,9 +97,16 @@ public class MainActivity extends Activity {
     private static final int SHIZUKU_REQUEST_CODE = 8201;
     private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener shizukuPermissionListener =
             (requestCode, grantResult) -> {
-                if (requestCode == SHIZUKU_REQUEST_CODE && grantResult == PackageManager.PERMISSION_GRANTED) {
-                    startGameModeMonitor();
-                    Toast.makeText(this, "Shizuku অনুমতি যুক্ত হয়েছে", Toast.LENGTH_SHORT).show();
+                if (requestCode == SHIZUKU_REQUEST_CODE) {
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
+                        startGameModeMonitor();
+                        Toast.makeText(this, "Shizuku অনুমতি যুক্ত হয়েছে • Game Mode চালু", Toast.LENGTH_SHORT).show();
+                    } else {
+                        localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
+                        Toast.makeText(this, "Shizuku অনুমতি ছাড়া Game Mode চালু হবে না", Toast.LENGTH_LONG).show();
+                    }
+                    if ("Game Mode".equals(currentPage)) showPage("Game Mode", false);
                 }
             };
 
@@ -123,13 +130,58 @@ public class MainActivity extends Activity {
         try { rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuPermissionListener); } catch (Throwable ignored) {}
         darkMode = localPrefs().getBoolean("dark_mode", true);
         applyThemePalette();
-        startGameModeMonitor();
+        if (localPrefs().getBoolean("game_mode_enabled", false) && hasGameModeAccess()) {
+            startGameModeMonitor();
+        } else {
+            localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
+        }
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         // Open Home directly; the startup loading/intro screen is removed.
         showPage("Home");
         getWindow().getDecorView().postDelayed(this::requestGameNotificationPermission, 900);
         getWindow().getDecorView().postDelayed(this::checkForUpdateNotice, 650);
+    }
+
+    // Game Mode requires a real Root grant or an active, granted Shizuku session.
+    private boolean hasRootAccess() {
+        java.lang.Process process = null;
+        try {
+            process = Runtime.getRuntime().exec(new String[]{"su", "-c", "id"});
+            boolean finished = process.waitFor(1800, java.util.concurrent.TimeUnit.MILLISECONDS);
+            if (!finished) {
+                process.destroyForcibly();
+                return false;
+            }
+            return process.exitValue() == 0;
+        } catch (Throwable ignored) {
+            if (process != null) try { process.destroyForcibly(); } catch (Throwable ignoredAgain) {}
+            return false;
+        }
+    }
+
+    private boolean hasShizukuAccess() {
+        try {
+            return rikka.shizuku.Shizuku.pingBinder()
+                    && !rikka.shizuku.Shizuku.isPreV11()
+                    && rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private boolean hasGameModeAccess() {
+        return hasRootAccess() || hasShizukuAccess();
+    }
+
+    private void requestGameModeAccess() {
+        if (hasRootAccess()) {
+            localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
+            startGameModeMonitor();
+            showPage("Game Mode", false);
+            return;
+        }
+        setupShizukuSupport();
     }
 
     private void requestGameNotificationPermission() {
@@ -1739,6 +1791,11 @@ public class MainActivity extends Activity {
                     Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)));
                 return;
             }
+            if (!hasGameModeAccess()) {
+                Toast.makeText(this, "গেম চালুর আগে Root অথবা Shizuku অনুমতি দাও", Toast.LENGTH_LONG).show();
+                requestGameModeAccess();
+                return;
+            }
             localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
             Intent service = new Intent(this, GameModeService.class);
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
@@ -1903,6 +1960,10 @@ public class MainActivity extends Activity {
         hero.addView(toggle, toggleP);
         toggle.setOnClickListener(v -> {
             boolean next = !localPrefs().getBoolean("game_mode_enabled", false);
+            if (next && !hasGameModeAccess()) {
+                requestGameModeAccess();
+                return;
+            }
             localPrefs().edit().putBoolean("game_mode_enabled", next).apply();
             if (next) {
                 Intent monitor = new Intent(this, GameModeService.class);
