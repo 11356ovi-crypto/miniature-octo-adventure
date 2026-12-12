@@ -27,14 +27,11 @@ final class RootPerformanceController {
         int changed = 0;
         for (String path : governorPaths()) {
             String availablePath = path.substring(0, path.lastIndexOf('/')) + "/scaling_available_governors";
-            String available = rootRead(availablePath);
-            if (available == null || !containsWord(available, "performance")) continue;
-
-            String current = rootRead(path);
-            if (current == null || current.trim().isEmpty()) continue;
-            String key = PREFIX + path;
-            if (!prefs.contains(key)) prefs.edit().putString(key, current.trim()).apply();
-            if (!"performance".equals(current.trim()) && rootWrite(path, "performance")) changed++;
+            if (applyPerformanceGovernor(prefs, path, availablePath)) changed++;
+        }
+        for (String path : gpuGovernorPaths()) {
+            String availablePath = path.substring(0, path.lastIndexOf('/')) + "/available_governors";
+            if (applyPerformanceGovernor(prefs, path, availablePath)) changed++;
         }
         return changed;
     }
@@ -52,6 +49,28 @@ final class RootPerformanceController {
             }
         }
         return restored;
+    }
+
+
+    private boolean applyPerformanceGovernor(SharedPreferences prefs, String path, String availablePath) {
+        String available = rootRead(availablePath);
+        if (available == null || !containsWord(available, "performance")) return false;
+        String current = rootRead(path);
+        if (current == null || current.trim().isEmpty()) return false;
+        String key = PREFIX + path;
+        if (!prefs.contains(key)) prefs.edit().putString(key, current.trim()).apply();
+        return !"performance".equals(current.trim()) && rootWrite(path, "performance");
+    }
+
+    // Common Android GPU devfreq nodes. Missing or unsupported nodes are ignored.
+    private List<String> gpuGovernorPaths() {
+        List<String> paths = new ArrayList<>();
+        paths.add("/sys/class/kgsl/kgsl-3d0/devfreq/governor");
+        paths.add("/sys/class/kgsl/kgsl-3d0/governor");
+        for (int i = 0; i < 16; i++) {
+            paths.add("/sys/class/devfreq/devfreq" + i + "/governor");
+        }
+        return paths;
     }
 
     private List<String> governorPaths() {
