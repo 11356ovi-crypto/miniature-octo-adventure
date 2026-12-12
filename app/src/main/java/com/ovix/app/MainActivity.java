@@ -1268,12 +1268,39 @@ public class MainActivity extends Activity {
         body.addView(v, lp(1, h));
     }
 
+    private boolean ownerAccessVerified = false;
+    private String ownerAccessUid = "";
+
     private boolean isOwnerAccount() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        return user != null
-                && !user.isAnonymous()
-                && !BuildConfig.OWNER_MEMBER_ID.isEmpty()
-                && BuildConfig.OWNER_MEMBER_ID.equals(getOviMemberId(user));
+        return user != null && !user.isAnonymous()
+                && ownerAccessVerified && user.getUid().equals(ownerAccessUid);
+    }
+
+    private void verifyOwnerAccess(boolean openPanel) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.isAnonymous()) {
+            ownerAccessVerified = false;
+            ownerAccessUid = "";
+            if (openPanel) Toast.makeText(this, "আগে Google বা Email account দিয়ে Login করো।", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String uid = user.getUid();
+        FirebaseFirestore.getInstance().collection("admins").document(uid).get()
+            .addOnSuccessListener(doc -> {
+                boolean allowed = doc.exists() && Boolean.TRUE.equals(doc.getBoolean("enabled"));
+                ownerAccessVerified = allowed;
+                ownerAccessUid = allowed ? uid : "";
+                if (openPanel) {
+                    if (allowed) showPage("Admin Panel");
+                    else Toast.makeText(this, "এই অ্যাকাউন্টে Owner Access চালু নেই। Firebase admins document পরীক্ষা করো।", Toast.LENGTH_LONG).show();
+                }
+            })
+            .addOnFailureListener(error -> {
+                ownerAccessVerified = false;
+                ownerAccessUid = "";
+                if (openPanel) Toast.makeText(this, "Owner Access যাচাই করা যায়নি। Internet ও Firestore Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show();
+            });
     }
 
     private void showPage(String page) { showPage(page, true); }
@@ -3173,6 +3200,7 @@ public class MainActivity extends Activity {
             }
             dialog.getButton(-1).setEnabled(false);
             FirebaseFirestore.getInstance().collection("public_profiles")
+                .whereEqualTo("discoveryEnabled", true)
                 .orderBy("displayName")
                 .startAt(term)
                 .endAt(term + "\uf8ff")
@@ -3998,11 +4026,7 @@ public class MainActivity extends Activity {
         addSettingsAction("Admin Panel",
             isOwnerAccount() ? "Owner Management • কনটেন্ট, নোটিশ ও আপডেট"
                 : "Owner access only • অনুমোদিত Owner অ্যাকাউন্ট প্রয়োজন",
-            "shield", () -> {
-                if (isOwnerAccount()) showPage("Admin Panel");
-                else Toast.makeText(this, "এই অ্যাকাউন্টে Owner Access যাচাই হয়নি।",
-                    Toast.LENGTH_LONG).show();
-            }, false);
+            "shield", () -> verifyOwnerAccess(true), false);
 
         LinearLayout settingsCard=row();
         settingsCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -4178,6 +4202,8 @@ public class MainActivity extends Activity {
         confirm.setOnClickListener(v -> {
             dialog.dismiss();
             FirebaseAuth.getInstance().signOut();
+            ownerAccessVerified = false;
+            ownerAccessUid = "";
             GoogleSignIn.getClient(this, new GoogleSignInOptions.Builder(
                 GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
             showPage("Home");
@@ -4355,9 +4381,9 @@ public class MainActivity extends Activity {
             displayName.trim().isEmpty() || displayName.length() > 30) return;
         com.google.firebase.firestore.DocumentReference ref =
             FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
-        // Respect the member's cloud privacy choice instead of recreating a hidden listing.
+        // Public discovery is strictly opt-in. Never create or re-enable a listing here.
         ref.get().addOnSuccessListener(existing -> {
-            if (existing.exists() && Boolean.FALSE.equals(existing.getBoolean("discoveryEnabled"))) return;
+            if (!existing.exists() || !Boolean.TRUE.equals(existing.getBoolean("discoveryEnabled"))) return;
             Map<String, Object> publicData = new HashMap<>();
             publicData.put("displayName", displayName.trim());
             publicData.put("memberId", getOviMemberId(user));
@@ -5800,6 +5826,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        verifyOwnerAccess(false);
         checkForUpdateNotice();
         if (!updateRequired && ("Game Mode".equals(currentPage) || "Boost".equals(currentPage)
                 || "Activity".equals(currentPage))) {
