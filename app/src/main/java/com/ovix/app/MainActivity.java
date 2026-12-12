@@ -1175,7 +1175,7 @@ public class MainActivity extends Activity {
             case "Home": buildHome(); break;
             case "Reels": buildReels(); break;
             case "Videos & Music": buildVideosMusic(); break;
-            case "Game Shop": buildGameShop(); break;
+            case "Game Shop": case "Games": buildCatalog("Games"); break;
             case "Support": buildSupport(); break;
             
             case "Community": buildCommunity(); break;
@@ -1658,7 +1658,7 @@ public class MainActivity extends Activity {
         reelsPreview.setOnClickListener(v -> showPage("Reels"));
 
         section("YOUR OVI X", "", null);
-        addGuideItem("Game Shop", "গেম ও অ্যাপ সম্পর্কিত আগের বিভাগ", "Game Shop", "OPEN");
+        addGuideItem("Games", "গেমের তথ্য ও Play Store লিংক", "Games", "OPEN");
         addGuideItem("Marketplace", "কমিউনিটির তালিকা দেখো", "Marketplace", "OPEN");
         addGuideItem("Community", "সদস্যদের সঙ্গে যুক্ত হও", "Community", "OPEN");
         addGuideItem("Messenger", "ব্যক্তিগত মেসেজ", "Messenger", "OPEN");
