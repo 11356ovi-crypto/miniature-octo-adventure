@@ -90,6 +90,12 @@ public class GameModeService extends Service {
             }
             String foreground = readForegroundPackage();
             boolean inGame = isInstalledGame(foreground);
+            // Recover a saved DND state after a service restart if no game is foreground.
+            if (!inGame && !gameWasSeen && !isTransientSystemWindow(foreground)
+                    && getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                        .getBoolean("game_dnd_applied", false)) {
+                restoreGameDnd();
+            }
             long now = System.currentTimeMillis();
             if (inGame) {
                 pendingExitSince = 0L;
@@ -198,15 +204,15 @@ public class GameModeService extends Service {
         android.content.SharedPreferences prefs = getSharedPreferences("ovix_local_data", MODE_PRIVATE);
         if (!prefs.getBoolean("game_dnd_applied", false)) return;
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (manager != null && manager.isNotificationPolicyAccessGranted()) {
-            int previous = prefs.getInt("game_dnd_previous_filter",
-                    NotificationManager.INTERRUPTION_FILTER_ALL);
-            try { manager.setInterruptionFilter(previous); }
-            catch (SecurityException error) {
-                android.util.Log.w("OVIX_DND", "Could not restore previous DND filter", error);
-            }
+        if (manager == null || !manager.isNotificationPolicyAccessGranted()) return;
+        int previous = prefs.getInt("game_dnd_previous_filter",
+                NotificationManager.INTERRUPTION_FILTER_ALL);
+        try {
+            manager.setInterruptionFilter(previous);
+            prefs.edit().putBoolean("game_dnd_applied", false).apply();
+        } catch (SecurityException error) {
+            android.util.Log.w("OVIX_DND", "Could not restore previous DND filter", error);
         }
-        prefs.edit().putBoolean("game_dnd_applied", false).apply();
     }
 
     private void playGameModeSound(boolean enabled) {
@@ -449,6 +455,7 @@ public class GameModeService extends Service {
     @Override public void onDestroy() {
         running = false;
         if (worker != null) worker.interrupt();
+        restoreGameDnd();
         if (rootPerformance != null) rootPerformance.restoreOriginal();
         try {
             if (shizukuBinding || shizukuService != null) {
