@@ -5392,15 +5392,37 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams cp=lp(-1,-2); cp.bottomMargin=dp(8); body.addView(c,cp);
     }
     private void addActivityUsageRow(String pkg,long ms,int launchCount,long lastUsedAt){
-        LinearLayout c=row();pad(c,10,10,10,10);c.setBackground(shape(PANEL,PURPLE2,15));
-        ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
-        c.addView(icon,lp(36,36));
-        LinearLayout info=column();pad(info,10,0,0,0);info.addView(text(usageAppName(pkg),12,WHITE,true));
+        LinearLayout c=row();
+        pad(c,11,11,11,11);
+        c.setBackground(gradient(18,Color.rgb(65,82,108),Color.rgb(43,51,68)));
+        ImageView icon=new ImageView(this);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        icon.setBackground(shape(Color.rgb(53,64,82),Color.rgb(78,94,119),14));
+        pad(icon,7,7,7,7);
+        try{icon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
+        c.addView(icon,lp(44,44));
+        LinearLayout info=column();
+        pad(info,12,0,8,0);
+        info.addView(text(usageAppName(pkg),13,Color.WHITE,true));
         String last=lastUsedAt>0?new java.text.SimpleDateFormat("hh:mm a",java.util.Locale.getDefault()).format(new java.util.Date(lastUsedAt)):"তথ্য নেই";
-        info.addView(text((launchCount>0?("খোলা হয়েছে "+launchCount+" বার • "):"")+"শেষ ব্যবহার: "+last,9,MUTED,false));
+        String meta=(launchCount>0?("খোলা হয়েছে "+launchCount+" বার  •  "):"")+"শেষ ব্যবহার: "+last;
+        TextView metaText=text(meta,9,Color.rgb(177,188,205),false);
+        LinearLayout.LayoutParams metaParams=lp(-1,-2);
+        metaParams.topMargin=dp(4);
+        info.addView(metaText,metaParams);
         c.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-        TextView time=text(usageTime(ms),11,PURPLE,true);time.setGravity(Gravity.CENTER);c.addView(time);
-        LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);body.addView(c,cp);
+        TextView time=text(usageTime(ms),11,Color.WHITE,true);
+        time.setGravity(Gravity.CENTER);
+        time.setPadding(dp(10),dp(8),dp(10),dp(8));
+        time.setBackground(shape(Color.rgb(69,82,106),Color.rgb(102,119,147),12));
+        c.addView(time);
+        TextView arrow=text("›",22,Color.rgb(173,185,205),false);
+        arrow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams arrowParams=lp(22,40);
+        c.addView(arrow,arrowParams);
+        LinearLayout.LayoutParams cp=lp(-1,-2);
+        cp.bottomMargin=dp(8);
+        body.addView(c,cp);
         c.setOnClickListener(v->showActivityAppDetails(pkg,ms,launchCount,lastUsedAt));
     }
 
