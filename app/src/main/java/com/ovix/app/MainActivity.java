@@ -2253,12 +2253,7 @@ public class MainActivity extends Activity {
         }
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
-        TextView profileNote=text("নোট: এই প্রোফাইলটি OVI X-এ পছন্দ হিসেবে সংরক্ষণ হয়। এটি CPU/GPU clock বা গেমের নিজস্ব সেটিংস জোর করে বদলায় না; ফোনের thermal protection চালু থাকে।",10,MUTED,false);
-        LinearLayout.LayoutParams profileNoteParams=lp(-1,-2);
-        profileNoteParams.topMargin=dp(7);
-        body.addView(profileNote,profileNoteParams);
-
-        addGameSectionHeader("GAMING TOOLKIT", "ডিভাইসের অবস্থা দেখো এবং গেমিং সেশনের সময় ঠিক করো", 1);
+        addGameSectionHeader("GAMING TOOLKIT", "ডিভাইসের অবস্থা ও গেমিং সেশন", 1);
         addGameToolCard("◉", "Device Health", "Battery, RAM ও Thermal Status দেখে নাও",
                 () -> showDeviceStatusDialog());
         addGameToolCard("◷", "Gaming Session Timer", "১৫, ৩০, ৪৫ বা ৬০ মিনিটের সেশন টাইমার",
@@ -2279,10 +2274,11 @@ public class MainActivity extends Activity {
                     Toast.makeText(this, "Sensitivity 90 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
                     showPage("Game Mode", false);
                 });
-        addGamePreferenceSlider("FPS Preference", "৬০–২৬৫ FPS পছন্দ হিসেবে সংরক্ষণ করো",
-                60, 265, localPrefs().getInt("game_fps_target", 120),
-                value -> localPrefs().edit().putInt("game_fps_target", value).apply(), "fps");
-        addGamePreferenceSlider("Aim Sensitivity", "এটি প্রিসেট হিসেবে থাকে—গেমে নিজে প্রয়োগ করো",
+        addGamePreferenceSlider("FPS", "120 FPS  •  140 FPS  •  165 FPS",
+                0, 2, fpsPresetIndex(localPrefs().getInt("game_fps_target", 120)),
+                value -> localPrefs().edit().putInt("game_fps_target",
+                        new int[]{120, 140, 165}[Math.max(0, Math.min(2, value))]).apply(), "fps");
+        addGamePreferenceSlider("Aim Sensitivity", "Sensitivity মান",
                 0, 100, localPrefs().getInt("game_sensitivity", 90),
                 value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
 
@@ -2459,6 +2455,12 @@ public class MainActivity extends Activity {
         body.addView(card, cp);
     }
 
+    private int fpsPresetIndex(int fps) {
+        if (fps >= 153) return 2;
+        if (fps >= 130) return 1;
+        return 0;
+    }
+
     private void addGamePreferenceSlider(String title, String subtitle, int min, int max,
             int initial, java.util.function.IntConsumer onChanged, String suffix) {
         LinearLayout card = column();
@@ -2471,8 +2473,10 @@ public class MainActivity extends Activity {
             Color.rgb(206, 128, 170), true);
         heading.addView(value);
         card.addView(heading);
-        TextView hint = text(subtitle + "\nএটি শুধু OVI X-এ পছন্দ হিসেবে সংরক্ষিত থাকে; গেমের ভেতরের সেটিংস বদলায় না।", 10, MUTED, false);
-        LinearLayout.LayoutParams hp = lp(-1, -2); hp.topMargin = dp(4); card.addView(hint, hp);
+        if (subtitle != null && !subtitle.trim().isEmpty()) {
+            TextView hint = text(subtitle, 10, MUTED, false);
+            LinearLayout.LayoutParams hp = lp(-1, -2); hp.topMargin = dp(4); card.addView(hint, hp);
+        }
         SeekBar seek = new SeekBar(this);
         seek.setMax(max - min);
         seek.setProgress(Math.max(0, Math.min(max - min, initial - min)));
