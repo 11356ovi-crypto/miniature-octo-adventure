@@ -4598,12 +4598,6 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onDestroy() {
-        try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Throwable ignored) {}
-        super.onDestroy();
-    }
-
-    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if(requestCode==RC_PICK_AVATAR) {
@@ -4765,6 +4759,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Throwable ignored) {}
         stopAppAnimeBackdrop();
         if (liquidBackdrop != null) liquidBackdrop.stopMotion();
         if (directMessagesListener != null) {
