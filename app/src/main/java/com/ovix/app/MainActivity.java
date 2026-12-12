@@ -2730,17 +2730,11 @@ public class MainActivity extends Activity {
     }
 
     private void showGameShopPackages(String category) {
-        String[] items=gameShopPackages(category);
-        new android.app.AlertDialog.Builder(this).setTitle(category)
-            .setItems(items,(d,which)->{
-                if(category.equals("Mystery Box Offer") || category.equals("TikTok Real Like Followers")) {
-                    Toast.makeText(this,"এই প্যাকেজের ক্রয় সুবিধা এখনো চালু নয়।",Toast.LENGTH_LONG).show();
-                    return;
-                }
-                new android.app.AlertDialog.Builder(this).setTitle("প্যাকেজের তথ্য")
-                    .setMessage(items[which]+"\n\nএখন এটি শুধু মূল্য তালিকা। Supplier ও যাচাইকৃত payment যুক্ত না হওয়া পর্যন্ত অর্ডার বা ডেলিভারি হবে না।")
-                    .setPositiveButton("ঠিক আছে",null).show();
-            }).setNegativeButton("বন্ধ",null).show();
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(category)
+            .setMessage("এই সার্ভিসের যাচাইকৃত supplier, live package list এবং নিরাপদ payment verification এখনো সংযুক্ত হয়নি। তাই কোনো অর্ডার, পেমেন্ট বা delivery চালু নেই।")
+            .setPositiveButton("ঠিক আছে",null)
+            .show();
     }
 
     private void buildGuide() {
@@ -5257,9 +5251,18 @@ public class MainActivity extends Activity {
                 || ("Explore".equals(page) && ("Online".equals(currentPage)
                     || "Games".equals(currentPage) || "Apps".equals(currentPage)
                     || "Tools".equals(currentPage) || "Marketplace".equals(currentPage)
-                    || "Community".equals(currentPage) || "Files".equals(currentPage)
-                    || "Support".equals(currentPage) || "Game Shop".equals(currentPage)
-                    || "Videos & Music".equals(currentPage)));
+                    || "Community".equals(currentPage) || "Messenger".equals(currentPage)
+                    || "Files".equals(currentPage) || "Downloads".equals(currentPage)
+                    || "Education".equals(currentPage) || "Books & PDF".equals(currentPage)
+                    || "Admission & Study".equals(currentPage) || "VIP Zone".equals(currentPage)
+                    || "Wallet".equals(currentPage) || "bKash Payment".equals(currentPage)
+                    || "Saved Items".equals(currentPage) || "Recent Activity".equals(currentPage)
+                    || "Reels".equals(currentPage) || "Video & Editing".equals(currentPage)
+                    || "Photo & Design".equals(currentPage) || "Music & Audio".equals(currentPage)
+                    || "Social & Communication".equals(currentPage) || "Productivity".equals(currentPage)
+                    || "Wallpapers & Themes".equals(currentPage) || "Connection Check".equals(currentPage)
+                    || "How to Use".equals(currentPage) || "Support".equals(currentPage)
+                    || "Game Shop".equals(currentPage) || "Videos & Music".equals(currentPage)));
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
             item.setBackground(selected ? shape(PANEL2, PURPLE2, 14)
