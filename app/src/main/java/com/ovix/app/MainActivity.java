@@ -3029,9 +3029,9 @@ public class MainActivity extends Activity {
             option.addView(optionText, lp(-1, 25));
             TextView stateText = text(selectedTheme ? "SELECTED" : "TAP TO USE", 8, MUTED, true);
             stateText.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams stateParams = lp(-1, 17);
-            stateParams.topMargin = dp(3);
-            option.addView(stateText, stateParams);
+            LinearLayout.LayoutParams themeStateParams = lp(-1, 17);
+            themeStateParams.topMargin = dp(3);
+            option.addView(stateText, themeStateParams);
             LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(0, -2, 1);
             optionParams.setMargins(dp(3), 0, dp(3), 0);
             themeRow.addView(option, optionParams);
