@@ -34,6 +34,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import android.net.Uri;
 import android.media.MediaPlayer;
+import android.media.ToneGenerator;
 import android.view.Gravity;
 import android.view.View;
 import android.view.MotionEvent;
@@ -70,6 +71,7 @@ public class MainActivity extends Activity {
     private FrameLayout pageContainer;
     private TextureView appAnimeTexture;
     private MediaPlayer appAnimePlayer;
+    private ToneGenerator uiToneGenerator;
     private android.view.Surface appAnimeSurface;
     private static final int RC_GOOGLE_SIGN_IN = 9001;
     private static final int RC_PICK_AVATAR = 9002;
@@ -1393,6 +1395,7 @@ public class MainActivity extends Activity {
         }
 
         if (!page.equals("Login")) buildBottom();
+        attachClickSounds(root);
         root.setAlpha(0f);
         root.setTranslationY(dp(14));
         root.setScaleX(0.985f);
@@ -2087,11 +2090,87 @@ public class MainActivity extends Activity {
                 if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(monitor);
                 else startService(monitor);
             } else {
+                restoreGameDnd();
                 stopService(new Intent(this, GameModeService.class));
             }
             showPage("Game Mode", false);
         });
         body.addView(hero, lp(-1, -2));
+
+        section("GAME NOTIFICATION CONTROL", "DND SETTINGS", null);
+        boolean dndEnabled = localPrefs().getBoolean("dnd_during_game", false);
+        LinearLayout dndCard = column();
+        pad(dndCard, 15, 14, 15, 14);
+        dndCard.setBackground(gradient(20, Color.rgb(35, 43, 59), Color.rgb(20, 29, 43)));
+        LinearLayout dndTop = row();
+        dndTop.setGravity(Gravity.CENTER_VERTICAL);
+        TextView dndTitle = text("Do Not Disturb", 16, WHITE, true);
+        dndTop.addView(dndTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView dndState = text(dndEnabled ? "ON" : "OFF", 11,
+                dndEnabled ? Color.rgb(105, 225, 168) : MUTED, true);
+        dndTop.addView(dndState);
+        dndCard.addView(dndTop);
+        TextView dndInfo = text("গেম খেলার সময় কল ও অ্যাপের নোটিফিকেশন নীরব রাখবে। বন্ধ করলে আগের সাউন্ড/অ্যালার্ট সেটিং ফিরবে।",
+                11, Color.rgb(205, 211, 224), false);
+        dndInfo.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams dndInfoP = lp(-1, -2);
+        dndInfoP.topMargin = dp(7);
+        dndCard.addView(dndInfo, dndInfoP);
+        TextView dndToggle = text(dndEnabled ? "DND বন্ধ করো" : "গেমে DND চালু করো", 12, WHITE, true);
+        dndToggle.setGravity(Gravity.CENTER);
+        dndToggle.setBackground(gradient(15, Color.rgb(61, 95, 111), Color.rgb(55, 67, 112)));
+        LinearLayout.LayoutParams dndToggleP = lp(-1, 42);
+        dndToggleP.topMargin = dp(12);
+        dndCard.addView(dndToggle, dndToggleP);
+        dndToggle.setOnClickListener(v -> {
+            boolean next = !localPrefs().getBoolean("dnd_during_game", false);
+            if (next && !hasDndAccess()) {
+                Toast.makeText(this, "DND চালাতে Notification Policy অনুমতি দিন", Toast.LENGTH_LONG).show();
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                } catch (Exception error) {
+                    Toast.makeText(this, "এই ফোনে DND Settings খোলা যায়নি", Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            localPrefs().edit().putBoolean("dnd_during_game", next).apply();
+            playUiSound(next ? 1 : 2);
+            if (!next) restoreGameDnd();
+            if (localPrefs().getBoolean("game_mode_enabled", false)) {
+                Intent refreshDnd = new Intent(this, GameModeService.class);
+                refreshDnd.setAction("com.ovix.app.REFRESH_DND");
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(refreshDnd);
+                    else startService(refreshDnd);
+                } catch (Exception ignored) {}
+            }
+            showPage("Game Mode", false);
+        });
+        body.addView(dndCard, lp(-1, -2));
+
+        boolean soundsEnabled = localPrefs().getBoolean("ui_sounds_enabled", true);
+        LinearLayout soundCard = row();
+        soundCard.setGravity(Gravity.CENTER_VERTICAL);
+        pad(soundCard, 14, 12, 14, 12);
+        soundCard.setBackground(shape(PANEL, PURPLE2, 16));
+        LinearLayout soundWords = column();
+        soundWords.addView(text("App Sound Effects", 13, WHITE, true));
+        soundWords.addView(text("বাটন ক্লিক ও Game Mode চালু/বন্ধের শব্দ", 10, MUTED, false));
+        soundCard.addView(soundWords, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView soundToggle = text(soundsEnabled ? "SOUND ON" : "SOUND OFF", 10,
+                soundsEnabled ? Color.rgb(105, 190, 145) : MUTED, true);
+        soundToggle.setGravity(Gravity.CENTER);
+        soundToggle.setBackground(shape(PANEL2, PURPLE2, 12));
+        soundCard.addView(soundToggle, lp(92, 36));
+        soundToggle.setOnClickListener(v -> {
+            boolean next = !localPrefs().getBoolean("ui_sounds_enabled", true);
+            localPrefs().edit().putBoolean("ui_sounds_enabled", next).apply();
+            if (next) playUiSound(0);
+            showPage("Game Mode", false);
+        });
+        LinearLayout.LayoutParams soundCardP = lp(-1, -2);
+        soundCardP.topMargin = dp(9);
+        body.addView(soundCard, soundCardP);
 
         section("YOUR GAMES", "ইনস্টল করা গেম এক জায়গায়", () -> showPage("Game Mode", false));
         ArrayList<ApplicationInfo> installedGames = getInstalledGameApps();
@@ -4230,6 +4309,53 @@ public class MainActivity extends Activity {
             "Member Discovery status পাওয়া যায়নি", Toast.LENGTH_SHORT).show());
     }
 
+    private void attachClickSounds(View view) {
+        if (view == null) return;
+        if (view.isClickable()) {
+            view.setOnTouchListener((v, event) -> {
+                if (event.getAction() == MotionEvent.ACTION_UP) playUiSound(0);
+                return false;
+            });
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) attachClickSounds(group.getChildAt(i));
+        }
+    }
+
+    private void playUiSound(int type) {
+        if (!localPrefs().getBoolean("ui_sounds_enabled", true)) return;
+        try {
+            if (uiToneGenerator == null) {
+                uiToneGenerator = new ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 38);
+            }
+            int tone = type == 1 ? ToneGenerator.TONE_PROP_ACK
+                    : type == 2 ? ToneGenerator.TONE_PROP_NACK : ToneGenerator.TONE_PROP_BEEP;
+            uiToneGenerator.startTone(tone, type == 0 ? 35 : 115);
+        } catch (Exception ignored) {}
+    }
+
+    private boolean hasDndAccess() {
+        if (android.os.Build.VERSION.SDK_INT < 23) return false;
+        android.app.NotificationManager manager =
+                (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        return manager != null && manager.isNotificationPolicyAccessGranted();
+    }
+
+    private void restoreGameDnd() {
+        if (android.os.Build.VERSION.SDK_INT < 23) return;
+        SharedPreferences prefs = localPrefs();
+        if (!prefs.getBoolean("game_dnd_applied", false)) return;
+        android.app.NotificationManager manager =
+                (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (manager != null && manager.isNotificationPolicyAccessGranted()) {
+            int previous = prefs.getInt("game_dnd_previous_filter",
+                    android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
+            try { manager.setInterruptionFilter(previous); } catch (SecurityException ignored) {}
+        }
+        prefs.edit().putBoolean("game_dnd_applied", false).apply();
+    }
+
     private SharedPreferences localPrefs() {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
     }
@@ -5150,6 +5276,13 @@ public class MainActivity extends Activity {
         p.setMargins(dp(12), dp(5), dp(12), dp(9));
         root.addView(bottom, p);
     }
+    @Override protected void onResume() {
+        super.onResume();
+        if ("Game Mode".equals(currentPage) || "Boost".equals(currentPage)) {
+            showPage(currentPage, false);
+        }
+    }
+
     @Override protected void onStart() {
         super.onStart();
         if (liquidBackdrop != null) liquidBackdrop.resumeMotion();
@@ -5171,6 +5304,10 @@ public class MainActivity extends Activity {
         if (gamingSessionTimer != null) { gamingSessionTimer.cancel(); gamingSessionTimer = null; }
         try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Throwable ignored) {}
         stopAppAnimeBackdrop();
+        if (uiToneGenerator != null) {
+            try { uiToneGenerator.release(); } catch (Exception ignored) {}
+            uiToneGenerator = null;
+        }
         if (liquidBackdrop != null) liquidBackdrop.stopMotion();
         if (directMessagesListener != null) {
             directMessagesListener.remove();
