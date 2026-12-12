@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private static final String PREFS = "ovix_local_data";
     private ImageView profileAvatarView;
     private Bitmap navProfileBitmap;
+    private Bitmap gameAnimeSheet;
     private Bitmap getNavProfileBitmap() {
         if (navProfileBitmap == null) {
             byte[] data = android.util.Base64.decode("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", android.util.Base64.DEFAULT);
@@ -1608,6 +1609,65 @@ public class MainActivity extends Activity {
         catch (Exception e) { Toast.makeText(this, "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
     }
 
+
+    // Eight supplied anime portraits are packed into a 4x2 sheet in app assets.
+    private Bitmap getGameAnimeIcon(int index) {
+        try {
+            if (gameAnimeSheet == null) {
+                java.io.InputStream input = getAssets().open("ovix_game_anime_sheet.b64");
+                java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[4096]; int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                input.close();
+                byte[] imageBytes = android.util.Base64.decode(output.toByteArray(), android.util.Base64.DEFAULT);
+                gameAnimeSheet = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length);
+            }
+            if (gameAnimeSheet == null) return null;
+            int cellW = gameAnimeSheet.getWidth() / 4;
+            int cellH = gameAnimeSheet.getHeight() / 2;
+            int safe = Math.max(0, Math.min(7, index));
+            return Bitmap.createBitmap(gameAnimeSheet, (safe % 4) * cellW,
+                    (safe / 4) * cellH, cellW, cellH);
+        } catch (Exception ignored) { return null; }
+    }
+
+    private ImageView makeGameAnimeAvatar(int index, int sizeDp) {
+        ImageView avatar = new ImageView(this);
+        Bitmap bitmap = getGameAnimeIcon(index);
+        if (bitmap != null) avatar.setImageBitmap(bitmap);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setBackground(shape(Color.rgb(35, 28, 43), Color.rgb(226, 154, 190), 100));
+        avatar.setClipToOutline(true);
+        avatar.setElevation(dp(3));
+        avatar.setContentDescription("OVI X Anime Game Mode icon " + (index + 1));
+        return avatar;
+    }
+
+    private void addGameAnimeIconGrid() {
+        String[] labels = {"FOCUS", "BOOST", "SMOOTH", "SPEED", "POWER", "AIM", "PLAY", "ELITE"};
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(4);
+        grid.setRowCount(2);
+        grid.setUseDefaultMargins(false);
+        for (int i = 0; i < 8; i++) {
+            LinearLayout tile = column();
+            tile.setGravity(Gravity.CENTER);
+            pad(tile, 5, 8, 5, 8);
+            tile.setBackground(shape(PANEL, PURPLE2, 15));
+            tile.addView(makeGameAnimeAvatar(i, 58), lp(58, 58));
+            TextView label = text(labels[i], 8, WHITE, true);
+            label.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams labelP = lp(-1, -2);
+            labelP.topMargin = dp(6);
+            tile.addView(label, labelP);
+            GridLayout.LayoutParams p = new GridLayout.LayoutParams();
+            p.width = 0; p.height = dp(96); p.columnSpec = GridLayout.spec(i % 4, 1f);
+            p.rowSpec = GridLayout.spec(i / 4); p.setMargins(dp(3), dp(3), dp(3), dp(3));
+            grid.addView(tile, p);
+        }
+        body.addView(grid, lp(-1, -2));
+    }
+
     private void buildHome() {
         addAnimeHero();
         // Keep the existing Watch & Listen area unchanged.
@@ -1635,11 +1695,22 @@ public class MainActivity extends Activity {
         }
         body.addView(mediaRow);
         section("OVI X GAME MODE", "OPEN", () -> showPage("Game Mode"));
-        TextView gamePanel = text("🎮  UNIVERSAL GAME MODE\nফোনের ইনস্টল করা গেম নিজে শনাক্ত করবে", 14, WHITE, true);
-        gamePanel.setGravity(Gravity.CENTER);
-        pad(gamePanel, 16, 16, 16, 16);
+        LinearLayout gamePanel = row();
+        gamePanel.setGravity(Gravity.CENTER_VERTICAL);
+        pad(gamePanel, 14, 12, 14, 12);
         gamePanel.setBackground(gradient(20, Color.rgb(65, 34, 100), Color.rgb(24, 30, 48)));
-        body.addView(gamePanel, lp(-1, 88));
+        gamePanel.addView(makeGameAnimeAvatar(7, 68), lp(68, 68));
+        LinearLayout gameText = column();
+        LinearLayout.LayoutParams gameTextP = new LinearLayout.LayoutParams(0, -2, 1);
+        gameTextP.leftMargin = dp(13);
+        gameText.addView(text("UNIVERSAL GAME MODE", 13, WHITE, true));
+        TextView gameSub = text("ফোনের গেম শনাক্ত করবে • Anime Edition", 10, Color.rgb(224, 203, 225), false);
+        LinearLayout.LayoutParams gameSubP = lp(-1, -2); gameSubP.topMargin = dp(5);
+        gameText.addView(gameSub, gameSubP);
+        gamePanel.addView(gameText, gameTextP);
+        TextView gameArrow = text("›", 30, WHITE, true);
+        gamePanel.addView(gameArrow, lp(24, 42));
+        body.addView(gamePanel, lp(-1, 96));
         gamePanel.setOnClickListener(v -> showPage("Game Mode"));
     }
 
@@ -1803,7 +1874,7 @@ public class MainActivity extends Activity {
         });
         body.addView(hero, lp(-1, -2));
 
-        section("QUICK TOOLS", "", null);
+        section("ANIME GAME MODE ICONS", "8 PROFILES", null);\n        addGameAnimeIconGrid();\n\n        section("QUICK TOOLS", "", null);
         addGameToolCard("↻", "Refresh game list", "আবার ইনস্টল করা গেম খুঁজবে", () -> showPage("Game Mode", false));
         addGameToolCard("⌃", "Floating Game Alert", "গেম চালু/বন্ধ হলে স্ক্রিনের ওপরে iPhone-style alert", () -> requestFloatingAlertPermission());
         addGameToolCard("▣", "Display refresh settings", "ফোনের 60/120Hz display option দেখো", () -> openSystemSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
