@@ -1837,7 +1837,7 @@ public class MainActivity extends Activity {
         try {
             for (ApplicationInfo app : getPackageManager().getInstalledApplications(PackageManager.GET_META_DATA)) {
                 if (app == null || getPackageName().equals(app.packageName)) continue;
-                if (app.category == ApplicationInfo.CATEGORY_GAME
+                if ((app.category == ApplicationInfo.CATEGORY_GAME || isKnownGamePackage(app.packageName))
                         && getPackageManager().getLaunchIntentForPackage(app.packageName) != null) games.add(app);
             }
             java.util.Collections.sort(games, (a, b) ->
@@ -1845,6 +1845,19 @@ public class MainActivity extends Activity {
                     .compareToIgnoreCase(getPackageManager().getApplicationLabel(b).toString()));
         } catch (Exception ignored) {}
         return games;
+    }
+
+    private boolean isKnownGamePackage(String packageName) {
+        String[] knownGames = {
+            "com.dts.freefireth", "com.dts.freefiremax", "com.tencent.ig",
+            "com.pubg.imobile", "com.pubg.krmobile", "com.vng.pubgmobile",
+            "com.roblox.client", "com.mobile.legends", "com.activision.callofduty.shooter",
+            "com.garena.game.codm", "com.supercell.clashofclans", "com.supercell.clashroyale",
+            "com.supercell.brawlstars", "com.kiloo.subwaysurf", "com.miHoYo.GenshinImpact",
+            "com.HoYoverse.hkrpgoversea", "com.ea.gp.fifamobile", "com.mojang.minecraftpe"
+        };
+        for (String known : knownGames) if (known.equals(packageName)) return true;
+        return false;
     }
 
     private void buildGameMode() {
