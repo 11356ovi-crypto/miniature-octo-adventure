@@ -1673,23 +1673,8 @@ public class MainActivity extends Activity {
         host.addView(texture, new FrameLayout.LayoutParams(-1, -1));
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surface, int width, int height) {
-                try {
-                    android.content.res.AssetFileDescriptor afd = getAssets().openFd("OVI_X_Home_Anime.mp4");
-                    appAnimeSurface = new android.view.Surface(surface);
-                    appAnimePlayer = new MediaPlayer();
-                    appAnimePlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-                    afd.close();
-                    appAnimePlayer.setSurface(appAnimeSurface);
-                    appAnimePlayer.setLooping(true);
-                    appAnimePlayer.setVolume(0f, 0f);
-                    appAnimePlayer.setOnVideoSizeChangedListener((mp, vw, vh) -> fitAppAnimeTexture(texture, vw, vh));
-                    appAnimePlayer.setOnPreparedListener(mp -> {
-                        fitAppAnimeTexture(texture, mp.getVideoWidth(), mp.getVideoHeight());
-                        try { mp.start(); } catch (Exception ignored) {}
-                    });
-                    appAnimePlayer.setOnErrorListener((mp, what, extra) -> true);
-                    appAnimePlayer.prepareAsync();
-                } catch (Exception ignored) { stopAppAnimeBackdrop(); }
+                appAnimeSurface = new android.view.Surface(surface);
+                loadAppAnimeBackdrop(texture);
             }
             @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture surface, int width, int height) {
                 if (appAnimePlayer != null) fitAppAnimeTexture(texture, appAnimePlayer.getVideoWidth(), appAnimePlayer.getVideoHeight());
@@ -1700,6 +1685,43 @@ public class MainActivity extends Activity {
             }
             @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture surface) {}
         });
+    }
+
+    private void loadAppAnimeBackdrop(TextureView texture) {
+        Thread loader = new Thread(() -> {
+            java.io.File localVideo = new java.io.File(getCacheDir(), "OVI_X_Home_Anime.mp4");
+            try {
+                if (!localVideo.exists() || localVideo.length() == 0) {
+                    try (java.io.InputStream in = getAssets().open("OVI_X_Home_Anime.mp4");
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(localVideo)) {
+                        byte[] buffer = new byte[8192];
+                        int count;
+                        while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                        out.flush();
+                    }
+                }
+                runOnUiThread(() -> {
+                    if (appAnimeTexture != texture || isFinishing() || appAnimeSurface == null) return;
+                    try {
+                        appAnimePlayer = new MediaPlayer();
+                        appAnimePlayer.setDataSource(localVideo.getAbsolutePath());
+                        appAnimePlayer.setSurface(appAnimeSurface);
+                        appAnimePlayer.setLooping(true);
+                        appAnimePlayer.setVolume(0f, 0f);
+                        appAnimePlayer.setOnVideoSizeChangedListener((mp, vw, vh) -> fitAppAnimeTexture(texture, vw, vh));
+                        appAnimePlayer.setOnPreparedListener(mp -> {
+                            fitAppAnimeTexture(texture, mp.getVideoWidth(), mp.getVideoHeight());
+                            try { mp.start(); } catch (Exception ignored) {}
+                        });
+                        appAnimePlayer.setOnErrorListener((mp, what, extra) -> true);
+                        appAnimePlayer.prepareAsync();
+                    } catch (Exception ignored) { stopAppAnimeBackdrop(); }
+                });
+            } catch (Exception ignored) {
+                runOnUiThread(this::stopAppAnimeBackdrop);
+            }
+        }, "ovi-x-app-anime-loader");
+        loader.start();
     }
 
     private void fitAppAnimeTexture(TextureView texture, int videoWidth, int videoHeight) {
