@@ -1174,6 +1174,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "Home": buildHome(); break;
             case "Game Shop": buildGameShop(); break;
+            case "My Orders": buildMyOrders(); break;
             case "Support": buildSupport(); break;
             
             case "Community": buildCommunity(); break;
@@ -1742,14 +1743,107 @@ public class MainActivity extends Activity {
         String[] items=gameShopPackages(category);
         new android.app.AlertDialog.Builder(this).setTitle(category)
             .setItems(items,(d,which)->{
-                if(category.equals("Mystery Box Offer") || category.equals("TikTok Real Like Followers")) {
-                    Toast.makeText(this,"এই প্যাকেজের ক্রয় সুবিধা এখনো চালু নয়।",Toast.LENGTH_LONG).show();
+                if(category.equals("Mystery Box Offer") || category.equals("TikTok Real Like Followers")
+                    || items[which].startsWith("এই সার্ভিসের")) {
+                    Toast.makeText(this,"এই প্যাকেজের অর্ডার আপাতত বন্ধ।",Toast.LENGTH_LONG).show();
                     return;
                 }
-                new android.app.AlertDialog.Builder(this).setTitle("প্যাকেজের তথ্য")
-                    .setMessage(items[which]+"\n\nএখন এটি শুধু মূল্য তালিকা। Supplier ও যাচাইকৃত payment যুক্ত না হওয়া পর্যন্ত অর্ডার বা ডেলিভারি হবে না।")
-                    .setPositiveButton("ঠিক আছে",null).show();
+                showTopupOrderForm(category,items[which]);
             }).setNegativeButton("বন্ধ",null).show();
+    }
+
+    private void showTopupOrderForm(String category,String selectedPackage) {
+        FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+        if(user==null || user.isAnonymous()) {
+            new android.app.AlertDialog.Builder(this).setTitle("Login প্রয়োজন")
+                .setMessage("অর্ডার জমা দিতে Google account দিয়ে Login করো।")
+                .setPositiveButton("Login",(d,w)->showPage("Login"))
+                .setNegativeButton("বন্ধ",null).show();
+            return;
+        }
+        EditText player=adminField("Player UID / Account ID",false);
+        EditText server=adminField("Server / Region (প্রযোজ্য হলে)",false);
+        EditText trx=adminField("bKash Transaction ID",false);
+        LinearLayout form=column();
+        form.addView(text("প্যাকেজ: "+selectedPackage,13,WHITE,true));
+        form.addView(text("অভিভাবকের অনুমোদিত পেমেন্ট নম্বর ও নির্দেশনা নিশ্চিত করে পেমেন্ট করো। Transaction ID জমা দিলেই পেমেন্ট সফল হবে না; অ্যাডমিন যাচাই করবেন।",10,MUTED,false));
+        form.addView(player); form.addView(server); form.addView(trx);
+        new android.app.AlertDialog.Builder(this).setTitle("Top-up Order")
+            .setView(form).setNegativeButton("Cancel",null)
+            .setPositiveButton("অর্ডার জমা দিন",(d,w)->{
+                String playerId=player.getText().toString().trim();
+                String serverName=server.getText().toString().trim();
+                String transaction=trx.getText().toString().trim();
+                if(playerId.isEmpty() || transaction.length()<6 || transaction.length()>40) {
+                    Toast.makeText(this,"Player UID এবং সঠিক Transaction ID লিখো।",Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Map<String,Object> order=new HashMap<>();
+                order.put("uid",user.getUid()); order.put("category",category);
+                order.put("package",selectedPackage); order.put("playerId",playerId);
+                order.put("server",serverName); order.put("transactionId",transaction);
+                order.put("status","pending"); order.put("createdAt",System.currentTimeMillis());
+                FirebaseFirestore.getInstance().collection("topup_orders").add(order)
+                    .addOnSuccessListener(ref->{
+                        Toast.makeText(this,"অর্ডার জমা হয়েছে • Pending verification",Toast.LENGTH_LONG).show();
+                        showPage("My Orders");
+                    })
+                    .addOnFailureListener(error->Toast.makeText(this,
+                        "অর্ডার জমা হয়নি। Firestore Rules আপডেট প্রয়োজন হতে পারে।",Toast.LENGTH_LONG).show());
+            }).show();
+    }
+
+    private void buildMyOrders() {
+        banner("MY TOP-UP ORDERS","তোমার অর্ডারের অবস্থা এখানে দেখা যাবে","SHOP",()->showPage("Game Shop"));
+        FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+        if(user==null || user.isAnonymous()) {
+            body.addView(text("নিজের অর্ডার দেখতে Login করো।",12,MUTED,false)); return;
+        }
+        TextView loading=text("অর্ডার লোড হচ্ছে...",12,MUTED,false);
+        body.addView(loading,lp(-1,54));
+        FirebaseFirestore.getInstance().collection("topup_orders").whereEqualTo("uid",user.getUid()).limit(40).get()
+            .addOnSuccessListener(snapshot->{
+                if(!"My Orders".equals(currentPage)) return;
+                body.removeView(loading);
+                if(snapshot.isEmpty()) {
+                    body.addView(text("এখনো কোনো অর্ডার নেই। Game Shop থেকে প্যাকেজ বেছে নাও।",12,MUTED,false)); return;
+                }
+                for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()) {
+                    LinearLayout card=column(); pad(card,13,12,13,12); card.setBackground(shape(PANEL,PURPLE,15));
+                    card.addView(text(doc.getString("category")+" • "+doc.getString("package"),12,WHITE,true));
+                    card.addView(text("Player UID: "+doc.getString("playerId"),10,MUTED,false));
+                    String status=doc.getString("status");
+                    String label="payment_verified".equals(status)?"পেমেন্ট যাচাই হয়েছে • ডেলিভারি অপেক্ষমাণ":
+                        "rejected".equals(status)?"অর্ডার বাতিল":"পেমেন্ট যাচাই অপেক্ষমাণ";
+                    card.addView(text("Status: "+label,11,WHITE,true));
+                    LinearLayout.LayoutParams p=lp(-1,-2); p.topMargin=dp(7); body.addView(card,p);
+                }
+            }).addOnFailureListener(error->loading.setText("অর্ডার দেখা যাচ্ছে না। Firestore Rules পরীক্ষা করতে হবে।"));
+    }
+
+    private void reviewTopupOrders() {
+        TextView loading=text("Pending orders লোড হচ্ছে...",12,MUTED,false);
+        body.addView(loading,lp(-1,52));
+        FirebaseFirestore.getInstance().collection("topup_orders").whereEqualTo("status","pending").limit(40).get()
+            .addOnSuccessListener(snapshot->{
+                if(!"Admin Panel".equals(currentPage)) return;
+                body.removeView(loading);
+                if(snapshot.isEmpty()) { body.addView(text("কোনো Pending top-up order নেই।",12,MUTED,false)); return; }
+                for(com.google.firebase.firestore.DocumentSnapshot doc:snapshot.getDocuments()) {
+                    String details=doc.getString("category")+" • "+doc.getString("package")
+                        +"\nPlayer UID: "+doc.getString("playerId")+"\nServer: "+doc.getString("server")
+                        +"\nTransaction ID: "+doc.getString("transactionId")
+                        +"\n\nবিকাশ অ্যাকাউন্টে টাকা সত্যি এসেছে কি না নিজে যাচাই না করে Approve করবে না।";
+                    new android.app.AlertDialog.Builder(this).setTitle("Pending Order").setMessage(details)
+                        .setPositiveButton("Payment verified",(d,w)->doc.getReference()
+                            .update("status","payment_verified","reviewedAt",System.currentTimeMillis())
+                            .addOnSuccessListener(x->Toast.makeText(this,"পেমেন্ট যাচাই হয়েছে। এখন supplier দিয়ে delivery করতে হবে।",Toast.LENGTH_LONG).show())
+                            .addOnFailureListener(this::adminError))
+                        .setNegativeButton("Reject",(d,w)->doc.getReference()
+                            .update("status","rejected","reviewedAt",System.currentTimeMillis()).addOnFailureListener(this::adminError))
+                        .setNeutralButton("পরে",null).show();
+                }
+            }).addOnFailureListener(error->loading.setText("Orders লোড হয়নি। Owner permission / Firestore Rules পরীক্ষা করো।"));
     }
 
     private void buildGuide() {
@@ -3527,7 +3621,7 @@ public class MainActivity extends Activity {
             {"download", "Add File"}, {"files", "Manage Files"},
             {"profile", "View Users"}, {"channel", "Send Notice"},
             {"info", "Publish App Update"}, {"history", "Manage Notices"},
-            {"tools", "Statistics"}
+            {"tools", "Statistics"}, {"history", "Review Top-up Orders"}
         };
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
@@ -3583,7 +3677,9 @@ public class MainActivity extends Activity {
     }
 
     private void openAdminAction(String action) {
-        if (action.equals("Review Marketplace")) {
+        if (action.equals("Review Top-up Orders")) {
+            reviewTopupOrders();
+        } else if (action.equals("Review Marketplace")) {
             reviewMarketplaceSubmissions();
         } else if (action.equals("Manage Content")) {
             manageCollection("content", "Manage Content");
