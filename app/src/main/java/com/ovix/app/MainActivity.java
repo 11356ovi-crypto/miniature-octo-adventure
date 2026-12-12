@@ -108,10 +108,10 @@ public class MainActivity extends Activity {
                     if (grantResult == PackageManager.PERMISSION_GRANTED) {
                         localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
                         startGameModeMonitor();
-                        Toast.makeText(this, "Shizuku অনুমতি যুক্ত হয়েছে • Game Mode চালু", Toast.LENGTH_SHORT).show();
+                        showIOSMessage( "Shizuku অনুমতি যুক্ত হয়েছে • Game Mode চালু", Toast.LENGTH_SHORT).show();
                     } else {
                         localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
-                        Toast.makeText(this, "Shizuku অনুমতি ছাড়া Game Mode চালু হবে না", Toast.LENGTH_LONG).show();
+                        showIOSMessage( "Shizuku অনুমতি ছাড়া Game Mode চালু হবে না", Toast.LENGTH_LONG).show();
                     }
                     if ("Game Mode".equals(currentPage) || "Boost".equals(currentPage)) showPage(currentPage, false);
                 }
@@ -130,6 +130,39 @@ public class MainActivity extends Activity {
             name=n; desc=d; icon=i; category=c; filter=f; action=a;
             targetUrl=url; imageUrl=image;
         }
+    }
+
+    // Consistent iOS-inspired floating feedback used across every app action.
+    private Toast showIOSMessage(CharSequence message, int duration) {
+        float density = getResources().getDisplayMetrics().density;
+        int horizontal = (int)(18 * density);
+        int vertical = (int)(13 * density);
+        LinearLayout surface = new LinearLayout(this);
+        surface.setOrientation(LinearLayout.HORIZONTAL);
+        surface.setGravity(Gravity.CENTER_VERTICAL);
+        surface.setPadding(horizontal, vertical, horizontal, vertical);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(darkMode ? Color.rgb(43, 45, 52) : Color.rgb(34, 36, 42));
+        background.setCornerRadius(24 * density);
+        background.setStroke((int)(1 * density), darkMode ? Color.rgb(75, 78, 88) : Color.rgb(65, 67, 74));
+        surface.setBackground(background);
+        surface.setElevation(10 * density);
+
+        TextView label = new TextView(this);
+        label.setText(message == null ? "" : message);
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(14);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setGravity(Gravity.CENTER);
+        label.setMaxLines(3);
+        surface.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Toast toast = new Toast(getApplicationContext());
+        toast.setDuration(duration);
+        toast.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, (int)(76 * density));
+        toast.setView(surface);
+        return toast;
     }
 
     @Override public void onCreate(Bundle state) {
@@ -418,9 +451,9 @@ public class MainActivity extends Activity {
             try {
                 ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                         .setPrimaryClip(android.content.ClipData.newPlainText("OVI X Telegram", channelUrl));
-                Toast.makeText(this, "Telegram লিংক কপি হয়েছে", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "Telegram লিংক কপি হয়েছে", Toast.LENGTH_SHORT).show();
             } catch (Exception ignored) {
-                Toast.makeText(this, "লিংক কপি করা যায়নি", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "লিংক কপি করা যায়নি", Toast.LENGTH_SHORT).show();
             }
         });
         telegramButton.setOnClickListener(v -> openUrl(channelUrl));
@@ -489,7 +522,7 @@ public class MainActivity extends Activity {
         localPrefs().edit().putBoolean("dark_mode", enabled).apply();
         applyThemePalette();
         showPage("Profile", false);
-        Toast.makeText(this, enabled ? "Dark Mode চালু হয়েছে" : "Light Mode চালু হয়েছে",
+        showIOSMessage( enabled ? "Dark Mode চালু হয়েছে" : "Light Mode চালু হয়েছে",
             Toast.LENGTH_SHORT).show();
     }
 
@@ -1282,7 +1315,7 @@ public class MainActivity extends Activity {
         if (user == null || user.isAnonymous()) {
             ownerAccessVerified = false;
             ownerAccessUid = "";
-            if (openPanel) Toast.makeText(this, "আগে Google বা Email account দিয়ে Login করো।", Toast.LENGTH_LONG).show();
+            if (openPanel) showIOSMessage( "আগে Google বা Email account দিয়ে Login করো।", Toast.LENGTH_LONG).show();
             return;
         }
         String uid = user.getUid();
@@ -1293,7 +1326,7 @@ public class MainActivity extends Activity {
                 ownerAccessUid = allowed ? uid : "";
                 if (openPanel) {
                     if (allowed) showPage("Admin Panel");
-                    else Toast.makeText(this, "এই অ্যাকাউন্টে Owner Access চালু নেই। Firebase admins document পরীক্ষা করো।", Toast.LENGTH_LONG).show();
+                    else showIOSMessage( "এই অ্যাকাউন্টে Owner Access চালু নেই। Firebase admins document পরীক্ষা করো।", Toast.LENGTH_LONG).show();
                 }
             })
             .addOnFailureListener(error -> {
@@ -1306,7 +1339,7 @@ public class MainActivity extends Activity {
                             ? ((com.google.firebase.firestore.FirebaseFirestoreException) error).getCode().name()
                             : "UNKNOWN") + "). " + String.valueOf(error.getMessage());
                     if (detail.length() > 220) detail = detail.substring(0, 220);
-                    new AlertDialog.Builder(this)
+                    new android.app.AlertDialog.Builder(this)
                             .setTitle("Owner Access Error")
                             .setMessage(detail)
                             .setPositiveButton("OK", null)
@@ -1332,7 +1365,7 @@ public class MainActivity extends Activity {
         if (communityChatListener != null) { communityChatListener.remove(); communityChatListener = null; }
         if ("Admin Panel".equals(page) && !isOwnerAccount()) {
             FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            Toast.makeText(this, "Owner access required", Toast.LENGTH_SHORT).show();
+            showIOSMessage( "Owner access required", Toast.LENGTH_SHORT).show();
             showPage(user == null || user.isAnonymous() ? "Login" : "Home");
             return;
         }
@@ -1378,11 +1411,16 @@ public class MainActivity extends Activity {
             titleBox.addView(title);
             if (page.equals("Home")) titleBox.addView(text("Your Digital World", 10, MUTED, false));
             header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
-            if (!page.equals("Home") || isOwnerAccount()) {
-                TextView action = text(page.equals("Home") ? "ADMIN" : "↻", 12, WHITE, true);
+            {
+                TextView action = text(page.equals("Home") ? "ADMIN  ↗" : "↻", 12, WHITE, true);
                 action.setGravity(Gravity.CENTER);
-                header.addView(action, lp(page.equals("Home") ? 58 : 40, 44));
-                action.setOnClickListener(v -> showPage(page.equals("Home") ? "Admin Panel" : page));
+                action.setBackground(shape(Color.rgb(229, 190, 211), Color.rgb(185, 126, 159), 16));
+                action.setTextColor(Color.rgb(43, 24, 39));
+                header.addView(action, lp(page.equals("Home") ? 78 : 40, 40));
+                action.setOnClickListener(v -> {
+                    if (page.equals("Home")) verifyOwnerAccess(true);
+                    else showPage(page);
+                });
             }
             LinearLayout.LayoutParams headerParams = lp(-1, 58);
             headerParams.setMargins(dp(10), dp(11), dp(10), dp(5));
@@ -1717,7 +1755,7 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v -> {
             boolean nowSaved = toggleSaved(e);
             save.setText(nowSaved ? "♥" : "♡");
-            Toast.makeText(this, nowSaved ? "Saved Items-এ যোগ হয়েছে" : "Saved Items থেকে সরানো হয়েছে",
+            showIOSMessage( nowSaved ? "Saved Items-এ যোগ হয়েছে" : "Saved Items থেকে সরানো হয়েছে",
                 Toast.LENGTH_SHORT).show();
         });
         View.OnClickListener listener = v -> {
@@ -1794,7 +1832,7 @@ public class MainActivity extends Activity {
                         if (launch != null) startActivity(launch);
                         else openUrl(e.targetUrl);
                     } catch (Exception ex) {
-                        Toast.makeText(this, "অ্যাপটি খোলা যায়নি", Toast.LENGTH_SHORT).show();
+                        showIOSMessage( "অ্যাপটি খোলা যায়নি", Toast.LENGTH_SHORT).show();
                     }
                 } else if (e.targetUrl != null && e.targetUrl.startsWith("https://")) {
                     openUrl(e.targetUrl);
@@ -1830,12 +1868,12 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Intent.ACTION_VIEW,
                         Uri.parse("https://play.google.com/store/search?q=" + q + "&c=apps")));
             } catch (Exception ex) {
-                Toast.makeText(this, "Play Store link খুলতে পারেনি", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "Play Store link খুলতে পারেনি", Toast.LENGTH_SHORT).show();
             }
         } else if (e.category.equals("Education")) {
             openUrl("https://www.google.com/search?q=" + Uri.encode(e.name));
         } else if (e.category.equals("Files")) {
-            Toast.makeText(this, "এই ফাইলের বৈধ Download Link পাওয়া যায়নি।", Toast.LENGTH_SHORT).show();
+            showIOSMessage( "এই ফাইলের বৈধ Download Link পাওয়া যায়নি।", Toast.LENGTH_SHORT).show();
         } else if (e.category.equals("Online")) {
             openOnline(e.name);
         } else if (e.category.equals("Notice")) {
@@ -1873,7 +1911,7 @@ public class MainActivity extends Activity {
         else if (name.contains("Image")) url = "https://www.canva.com";
         else if (name.contains("Browser")) url = "https://www.google.com";
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
-        catch (Exception e) { Toast.makeText(this, "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+        catch (Exception e) { showIOSMessage( "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
     }
 
 
@@ -1984,7 +2022,7 @@ public class MainActivity extends Activity {
     private Intent getGameLaunchIntent(String gameName, String packageName) {
         Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
         if (launch == null) {
-            Toast.makeText(this, gameName + " ইনস্টল করা নেই। Play Store খুলছি।", Toast.LENGTH_LONG).show();
+            showIOSMessage( gameName + " ইনস্টল করা নেই। Play Store খুলছি।", Toast.LENGTH_LONG).show();
             startActivity(new Intent(Intent.ACTION_VIEW,
                     Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)));
             return null;
@@ -2001,7 +2039,7 @@ public class MainActivity extends Activity {
             stopService(new Intent(this, GameModeService.class));
             startActivity(launch);
         } catch (Exception error) {
-            Toast.makeText(this, "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            showIOSMessage( "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2010,7 +2048,7 @@ public class MainActivity extends Activity {
             Intent launch = getGameLaunchIntent(gameName, packageName);
             if (launch == null) return;
             if (!hasGameModeAccess()) {
-                Toast.makeText(this, "গেম মোডের জন্য Root অথবা Shizuku অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
+                showIOSMessage( "গেম মোডের জন্য Root অথবা Shizuku অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
                 requestGameModeAccess();
                 return;
             }
@@ -2018,7 +2056,7 @@ public class MainActivity extends Activity {
             startGameModeMonitor();
             startActivity(launch);
         } catch (Exception error) {
-            Toast.makeText(this, "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            showIOSMessage( "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2221,11 +2259,11 @@ public class MainActivity extends Activity {
         dndToggle.setOnClickListener(v -> {
             boolean next = !localPrefs().getBoolean("dnd_during_game", false);
             if (next && !hasDndAccess()) {
-                Toast.makeText(this, "DND চালাতে Notification Policy অনুমতি দিন", Toast.LENGTH_LONG).show();
+                showIOSMessage( "DND চালাতে Notification Policy অনুমতি দিন", Toast.LENGTH_LONG).show();
                 try {
                     startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
                 } catch (Exception error) {
-                    Toast.makeText(this, "এই ফোনে DND Settings খোলা যায়নি", Toast.LENGTH_SHORT).show();
+                    showIOSMessage( "এই ফোনে DND Settings খোলা যায়নি", Toast.LENGTH_SHORT).show();
                 }
                 return;
             }
@@ -2343,13 +2381,13 @@ public class MainActivity extends Activity {
         addGameToolCard("70", "Sensitivity 70", "হালকা কন্ট্রোল সেটিংস হিসেবে সংরক্ষণ",
                 () -> {
                     localPrefs().edit().putInt("game_sensitivity", 70).apply();
-                    Toast.makeText(this, "Sensitivity 70 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
+                    showIOSMessage( "Sensitivity 70 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
                     showPage("Game Mode", false);
                 });
         addGameToolCard("90", "Sensitivity 90", "আরও বেশি sensitivity পছন্দ হলে বেছে নাও",
                 () -> {
                     localPrefs().edit().putInt("game_sensitivity", 90).apply();
-                    Toast.makeText(this, "Sensitivity 90 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
+                    showIOSMessage( "Sensitivity 90 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
                     showPage("Game Mode", false);
                 });
         addGamePreferenceSlider("FPS", "120 FPS  •  140 FPS  •  165 FPS",
@@ -2458,19 +2496,19 @@ public class MainActivity extends Activity {
                 return;
             }
             if (rikka.shizuku.Shizuku.isPreV11()) {
-                Toast.makeText(this, "এই Shizuku সংস্করণটি সমর্থিত নয়। আপডেট করো।", Toast.LENGTH_LONG).show();
+                showIOSMessage( "এই Shizuku সংস্করণটি সমর্থিত নয়। আপডেট করো।", Toast.LENGTH_LONG).show();
                 return;
             }
             if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                 localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
                 startGameModeMonitor();
-                Toast.makeText(this, "Shizuku প্রস্তুত • Game Mode চালু", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "Shizuku প্রস্তুত • Game Mode চালু", Toast.LENGTH_SHORT).show();
                 if ("Game Mode".equals(currentPage)) showPage("Game Mode", false);
             } else {
                 rikka.shizuku.Shizuku.requestPermission(SHIZUKU_REQUEST_CODE);
             }
         } catch (Throwable error) {
-            Toast.makeText(this, "Shizuku সংযোগ পাওয়া যায়নি", Toast.LENGTH_LONG).show();
+            showIOSMessage( "Shizuku সংযোগ পাওয়া যায়নি", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2481,12 +2519,12 @@ public class MainActivity extends Activity {
                 Intent permission = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName()));
                 startActivity(permission);
-                Toast.makeText(this, "OVI X-এর Floating Alert অনুমতি চালু করে ফিরে আসো", Toast.LENGTH_LONG).show();
+                showIOSMessage( "OVI X-এর Floating Alert অনুমতি চালু করে ফিরে আসো", Toast.LENGTH_LONG).show();
             } catch (Exception error) {
-                Toast.makeText(this, "Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
+                showIOSMessage( "Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
             }
         } else {
-            Toast.makeText(this, "Floating Alert permission চালু আছে", Toast.LENGTH_SHORT).show();
+            showIOSMessage( "Floating Alert permission চালু আছে", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2494,7 +2532,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(action));
         } catch (Exception error) {
-            Toast.makeText(this, "এই Settings পেজ খোলা যায়নি", Toast.LENGTH_SHORT).show();
+            showIOSMessage( "এই Settings পেজ খোলা যায়নি", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2659,7 +2697,7 @@ public class MainActivity extends Activity {
                                         gamingSessionTimer = null;
                                     }
                                     timerDialog.dismiss();
-                                    Toast.makeText(this, "Session timer বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
+                                    showIOSMessage( "Session timer বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
                                 });
                     });
                     gamingSessionTimer = new android.os.CountDownTimer(durationMs, 1000L) {
@@ -2671,7 +2709,7 @@ public class MainActivity extends Activity {
                         @Override public void onFinish() {
                             gamingSessionTimer = null;
                             timerLabel.setText("সময় শেষ — একটু বিরতি নাও");
-                            Toast.makeText(MainActivity.this,
+                            showIOSMessage(
                                     "Gaming session শেষ। একটু বিরতি নাও।", Toast.LENGTH_LONG).show();
                         }
                     };
@@ -3029,7 +3067,7 @@ public class MainActivity extends Activity {
         View.OnClickListener copyAction = v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID", getOviMemberId(me)));
-            Toast.makeText(this, "তোমার Member ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
+            showIOSMessage( "তোমার Member ID কপি হয়েছে", Toast.LENGTH_SHORT).show();
         };
         copyId.setOnClickListener(copyAction);
         idCard.setOnClickListener(copyAction);
@@ -3080,22 +3118,22 @@ public class MainActivity extends Activity {
             String to=recipient.getText().toString().trim();
             String bodyText=message.getText().toString().trim();
             if(!to.matches("[0-9]{9}") || to.equals(getOviMemberId(me)) || bodyText.isEmpty()) {
-                Toast.makeText(this,"৯ সংখ্যার অন্য সদস্যের OVI X Member ID এবং মেসেজ লিখো",Toast.LENGTH_SHORT).show(); return;
+                showIOSMessage("৯ সংখ্যার অন্য সদস্যের OVI X Member ID এবং মেসেজ লিখো",Toast.LENGTH_SHORT).show(); return;
             }
-            if(bodyText.length()>2000) { Toast.makeText(this,"মেসেজ ২০০০ অক্ষরের মধ্যে রাখো",Toast.LENGTH_SHORT).show(); return; }
+            if(bodyText.length()>2000) { showIOSMessage("মেসেজ ২০০০ অক্ষরের মধ্যে রাখো",Toast.LENGTH_SHORT).show(); return; }
             send.setEnabled(false);
             FirebaseFirestore.getInstance().collection("public_profiles")
                 .whereEqualTo("memberId",to).whereEqualTo("discoveryEnabled",true).limit(1).get()
                 .addOnSuccessListener(found -> {
                     if(found.isEmpty()) {
                         send.setEnabled(true);
-                        Toast.makeText(this,"এই Member ID পাওয়া যায়নি। সদস্যকে Member Discovery চালু করতে বলো।",Toast.LENGTH_LONG).show();
+                        showIOSMessage("এই Member ID পাওয়া যায়নি। সদস্যকে Member Discovery চালু করতে বলো।",Toast.LENGTH_LONG).show();
                         return;
                     }
                     String recipientUid=found.getDocuments().get(0).getId();
                     if(recipientUid.equals(me.getUid())) {
                         send.setEnabled(true);
-                        Toast.makeText(this,"নিজেকে মেসেজ পাঠানো যাবে না।",Toast.LENGTH_SHORT).show();
+                        showIOSMessage("নিজেকে মেসেজ পাঠানো যাবে না।",Toast.LENGTH_SHORT).show();
                         return;
                     }
                     Map<String,Object> data=new HashMap<>();
@@ -3104,10 +3142,10 @@ public class MainActivity extends Activity {
                     data.put("participants",members); data.put("text",bodyText);
                     data.put("createdAt",System.currentTimeMillis());
                     FirebaseFirestore.getInstance().collection("direct_messages").add(data)
-                        .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); })
-                        .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
+                        .addOnSuccessListener(ref -> { message.setText(""); send.setEnabled(true); showIOSMessage("মেসেজ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show(); })
+                        .addOnFailureListener(e -> { send.setEnabled(true); showIOSMessage("মেসেজ পাঠানো যায়নি। Rules/Internet পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
                 })
-                .addOnFailureListener(e -> { send.setEnabled(true); Toast.makeText(this,"Member ID যাচাই করা যায়নি। Internet/Rules পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
+                .addOnFailureListener(e -> { send.setEnabled(true); showIOSMessage("Member ID যাচাই করা যায়নি। Internet/Rules পরীক্ষা করো।",Toast.LENGTH_LONG).show(); });
         });
         LinearLayout.LayoutParams cpar=lp(-1,-2); cpar.bottomMargin=dp(16); body.addView(composer,cpar);
 
@@ -3182,7 +3220,7 @@ public class MainActivity extends Activity {
                         message.requestFocus();
                         ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
                             .showSoftInput(message, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
-                        Toast.makeText(this,"উত্তর লিখে SEND MESSAGE চাপো",Toast.LENGTH_SHORT).show();
+                        showIOSMessage("উত্তর লিখে SEND MESSAGE চাপো",Toast.LENGTH_SHORT).show();
                     };
                     card.setOnClickListener(replyAction);
                     reply.setOnClickListener(replyAction);
@@ -3207,7 +3245,7 @@ public class MainActivity extends Activity {
         dialog.setOnShowListener(ignored -> dialog.getButton(-1).setOnClickListener(v -> {
             String term = search.getText().toString().trim();
             if (term.length() < 2) {
-                Toast.makeText(this, "কমপক্ষে ২টি অক্ষর লিখো", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "কমপক্ষে ২টি অক্ষর লিখো", Toast.LENGTH_SHORT).show();
                 return;
             }
             dialog.getButton(-1).setEnabled(false);
@@ -3243,14 +3281,14 @@ public class MainActivity extends Activity {
                         .setItems(labels.toArray(new String[0]), (d, which) -> {
                             String memberId=matches.get(which).getString("memberId");
                             recipient.setText(memberId==null?"":memberId);
-                            Toast.makeText(this, "সদস্য নির্বাচন হয়েছে। এখন মেসেজ লিখে পাঠাও।",
+                            showIOSMessage( "সদস্য নির্বাচন হয়েছে। এখন মেসেজ লিখে পাঠাও।",
                                 Toast.LENGTH_LONG).show();
                         })
                         .setNegativeButton("বন্ধ", null).show();
                 })
                 .addOnFailureListener(error -> {
                     dialog.getButton(-1).setEnabled(true);
-                    Toast.makeText(this, "সদস্য খোঁজা যায়নি। Rules ও Internet পরীক্ষা করো।",
+                    showIOSMessage( "সদস্য খোঁজা যায়নি। Rules ও Internet পরীক্ষা করো।",
                         Toast.LENGTH_LONG).show();
                 });
         }));
@@ -3330,7 +3368,7 @@ public class MainActivity extends Activity {
         send.setOnClickListener(v -> {
             String value = messageInput.getText().toString().trim();
             if (value.isEmpty() || value.length() > 1000) {
-                Toast.makeText(this, "মেসেজ ১-১০০০ অক্ষরের মধ্যে লিখো", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "মেসেজ ১-১০০০ অক্ষরের মধ্যে লিখো", Toast.LENGTH_SHORT).show();
                 return;
             }
             send.setEnabled(false);
@@ -3347,7 +3385,7 @@ public class MainActivity extends Activity {
                 })
                 .addOnFailureListener(error -> {
                     send.setEnabled(true);
-                    Toast.makeText(this, "মেসেজ পাঠানো যায়নি। Internet বা Firestore Rules পরীক্ষা করো।",
+                    showIOSMessage( "মেসেজ পাঠানো যায়নি। Internet বা Firestore Rules পরীক্ষা করো।",
                         Toast.LENGTH_LONG).show();
                 });
         });
@@ -3419,9 +3457,9 @@ public class MainActivity extends Activity {
                                 FirebaseFirestore.getInstance().collection("community_chat")
                                     .document(doc.getId()).delete()
                                     .addOnSuccessListener(done ->
-                                        Toast.makeText(this, "মেসেজ মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show())
+                                        showIOSMessage( "মেসেজ মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show())
                                     .addOnFailureListener(err ->
-                                        Toast.makeText(this, "মেসেজ মুছতে পারিনি। Permission বা Internet পরীক্ষা করো।",
+                                        showIOSMessage( "মেসেজ মুছতে পারিনি। Permission বা Internet পরীক্ষা করো।",
                                             Toast.LENGTH_LONG).show()))
                             .show());
                     }
@@ -3574,7 +3612,7 @@ public class MainActivity extends Activity {
             try {
                 startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
             } catch (Exception ex) {
-                Toast.makeText(this, "Downloads folder খোলা যায়নি", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "Downloads folder খোলা যায়নি", Toast.LENGTH_SHORT).show();
             }
         });
         TextView resultCount = text("প্রকাশিত ফাইল খোঁজা হচ্ছে...", 10, MUTED, false);
@@ -3733,7 +3771,7 @@ public class MainActivity extends Activity {
             String link = url.getText().toString().trim();
             if (t.length() < 2 || t.length() > 60 || d.length() > 240 ||
                 !link.startsWith("https://") || link.contains(" ")) {
-                Toast.makeText(this, "নাম, ছোট বর্ণনা ও সঠিক HTTPS লিংক দাও", Toast.LENGTH_LONG).show(); return;
+                showIOSMessage( "নাম, ছোট বর্ণনা ও সঠিক HTTPS লিংক দাও", Toast.LENGTH_LONG).show(); return;
             }
             send.setEnabled(false);
             Map<String,Object> data = new HashMap<>();
@@ -3744,10 +3782,10 @@ public class MainActivity extends Activity {
             FirebaseFirestore.getInstance().collection("marketplace_submissions").add(data)
                 .addOnSuccessListener(ref -> {
                     send.setEnabled(true); title.setText(""); description.setText(""); url.setText("");
-                    Toast.makeText(this, "প্রস্তাব জমা হয়েছে। যাচাইয়ের পর প্রকাশ হবে।", Toast.LENGTH_LONG).show();
+                    showIOSMessage( "প্রস্তাব জমা হয়েছে। যাচাইয়ের পর প্রকাশ হবে।", Toast.LENGTH_LONG).show();
                 }).addOnFailureListener(error -> {
                     send.setEnabled(true);
-                    Toast.makeText(this, "জমা হয়নি। Login ও Firestore Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show();
+                    showIOSMessage( "জমা হয়নি। Login ও Firestore Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show();
                 });
         });
         body.addView(submit, lp(-1,-2));
@@ -3773,7 +3811,7 @@ public class MainActivity extends Activity {
                         .setNegativeButton("Reject",(d,w)->doc.getReference().delete())
                         .setNeutralButton("Close",null)
                         .setPositiveButton("Approve",(d,w)->{
-                            if(url==null || !url.startsWith("https://")) { Toast.makeText(this,"শুধু HTTPS লিংক অনুমোদন করা যাবে",Toast.LENGTH_SHORT).show(); return; }
+                            if(url==null || !url.startsWith("https://")) { showIOSMessage("শুধু HTTPS লিংক অনুমোদন করা যাবে",Toast.LENGTH_SHORT).show(); return; }
                             Map<String,Object> listing=new HashMap<>();
                             listing.put("title",title==null?"Untitled":title);
                             listing.put("description",description==null?"":description);
@@ -3992,7 +4030,7 @@ public class MainActivity extends Activity {
             profileIdView.setOnClickListener(v -> {
                 android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
                 cb.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID",memberId));
-                Toast.makeText(this,"Member ID কপি হয়েছে",Toast.LENGTH_SHORT).show();
+                showIOSMessage("Member ID কপি হয়েছে",Toast.LENGTH_SHORT).show();
             });
         }
         LinearLayout.LayoutParams hp=lp(-1,-2); hp.bottomMargin=dp(14);
@@ -4030,7 +4068,7 @@ public class MainActivity extends Activity {
             memberCard.addView(number,numberParams);
             TextView note=text("এই নম্বরটি তোমার অ্যাকাউন্টের স্থায়ী Member ID",9,MUTED,false); note.setGravity(Gravity.CENTER);
             memberCard.addView(note);
-            View.OnClickListener copyMember=v->{android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE); cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID",memberId)); Toast.makeText(this,"Member ID কপি হয়েছে",Toast.LENGTH_SHORT).show();};
+            View.OnClickListener copyMember=v->{android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE); cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID",memberId)); showIOSMessage("Member ID কপি হয়েছে",Toast.LENGTH_SHORT).show();};
             copy.setOnClickListener(copyMember); number.setOnClickListener(copyMember); memberCard.setOnClickListener(copyMember);
             LinearLayout.LayoutParams memberParams=lp(-1,-2); memberParams.bottomMargin=dp(12); body.addView(memberCard,memberParams);
         }
@@ -4134,7 +4172,7 @@ public class MainActivity extends Activity {
         section("HELP & APP INFORMATION","সহায়তা ও অ্যাপের তথ্য",null);
         addSettingsAction("Help & Support","সহায়তা ও যোগাযোগ","chat",()->showPage("Support"),false);
         addSettingsAction("App Version","OVI X • Version "+BuildConfig.VERSION_NAME,"info",
-            ()->Toast.makeText(this,"OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
+            ()->showIOSMessage("OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
         addSettingsAction(signedIn?"Sign Out":"Login","অ্যাকাউন্ট সেশন পরিচালনা করো","logout",
             ()->{if(signedIn)showSignOutDialog();else showPage("Login");},true);
     }
@@ -4219,7 +4257,7 @@ public class MainActivity extends Activity {
             GoogleSignIn.getClient(this, new GoogleSignInOptions.Builder(
                 GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
             showPage("Home");
-            Toast.makeText(this, "তুমি OVI X থেকে সাইন আউট হয়েছো",
+            showIOSMessage( "তুমি OVI X থেকে সাইন আউট হয়েছো",
                 Toast.LENGTH_SHORT).show();
         });
         dialog.setCancelable(true);
@@ -4235,7 +4273,7 @@ public class MainActivity extends Activity {
     private void editProfileName() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null || user.isAnonymous()) {
-            Toast.makeText(this, "আগে Google Login করো", Toast.LENGTH_SHORT).show();
+            showIOSMessage( "আগে Google Login করো", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -4311,7 +4349,7 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v -> {
             String name = input.getText().toString().trim();
             if (name.isEmpty() || name.length() > 30) {
-                Toast.makeText(this, "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও",
+                showIOSMessage( "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও",
                     Toast.LENGTH_LONG).show();
                 return;
             }
@@ -4336,13 +4374,13 @@ public class MainActivity extends Activity {
                             .setDisplayName(name).build();
                     user.updateProfile(request);
                     dialog.dismiss();
-                    Toast.makeText(this, "প্রোফাইলের নাম সংরক্ষণ হয়েছে",
+                    showIOSMessage( "প্রোফাইলের নাম সংরক্ষণ হয়েছে",
                         Toast.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(e -> {
                     save.setEnabled(true);
                     save.setAlpha(1f);
-                    Toast.makeText(this,
+                    showIOSMessage(
                         "সংরক্ষণ করা যায়নি। আবার চেষ্টা করো",
                         Toast.LENGTH_LONG).show();
                 });
@@ -4488,13 +4526,13 @@ public class MainActivity extends Activity {
                 ref.set(publicData,com.google.firebase.firestore.SetOptions.merge())
                     .addOnSuccessListener(done -> {
                         dialog.dismiss();
-                        Toast.makeText(this,next ? "Member Discovery চালু হয়েছে"
+                        showIOSMessage(next ? "Member Discovery চালু হয়েছে"
                             : "Member Discovery বন্ধ হয়েছে",Toast.LENGTH_SHORT).show();
                     })
                     .addOnFailureListener(error -> {
                         save.setEnabled(true);
                         save.setText("আবার চেষ্টা করো");
-                        Toast.makeText(this,"পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করো।",
+                        showIOSMessage("পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করো।",
                             Toast.LENGTH_LONG).show();
                     });
             });
@@ -4506,7 +4544,7 @@ public class MainActivity extends Activity {
                     Math.min(getResources().getDisplayMetrics().widthPixels - dp(36),dp(420)),-2);
             }
         }).addOnFailureListener(error ->
-            Toast.makeText(this,"Member Discovery status পাওয়া যায়নি",Toast.LENGTH_SHORT).show());
+            showIOSMessage("Member Discovery status পাওয়া যায়নি",Toast.LENGTH_SHORT).show());
     }
 
     private void attachClickSounds(View view) {
@@ -4652,7 +4690,7 @@ public class MainActivity extends Activity {
     private void downloadFile(Entry e) {
         try {
             if(e.targetUrl==null || !e.targetUrl.startsWith("https://")) {
-                Toast.makeText(this,"নিরাপদ HTTPS download link নেই",Toast.LENGTH_LONG).show();
+                showIOSMessage("নিরাপদ HTTPS download link নেই",Toast.LENGTH_LONG).show();
                 return;
             }
             DownloadManager.Request request=new DownloadManager.Request(Uri.parse(e.targetUrl));
@@ -4675,9 +4713,9 @@ public class MainActivity extends Activity {
             DownloadManager manager=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
             if(manager==null) throw new IllegalStateException("Download service unavailable");
             manager.enqueue(request);
-            Toast.makeText(this,"Download শুরু হয়েছে। Notification দেখো।",Toast.LENGTH_LONG).show();
+            showIOSMessage("Download শুরু হয়েছে। Notification দেখো।",Toast.LENGTH_LONG).show();
         } catch(Exception ex) {
-            Toast.makeText(this,"Download শুরু হয়নি: "+ex.getMessage(),Toast.LENGTH_LONG).show();
+            showIOSMessage("Download শুরু হয়নি: "+ex.getMessage(),Toast.LENGTH_LONG).show();
         }
     }
 
@@ -4729,61 +4767,110 @@ public class MainActivity extends Activity {
 
     private void buildAdmin() {
         if (!isOwnerAccount()) {
-            Toast.makeText(this, "Owner access required", Toast.LENGTH_SHORT).show();
-            showPage("Home");
+            LinearLayout locked = column();
+            locked.setGravity(Gravity.CENTER);
+            pad(locked, 22, 30, 22, 30);
+            locked.setBackground(gradient(26, Color.rgb(32, 25, 43), Color.rgb(13, 17, 29)));
+            TextView mark = text("◈", 42, Color.rgb(245, 190, 218), true);
+            mark.setGravity(Gravity.CENTER);
+            locked.addView(mark, lp(-1, 62));
+            TextView title = text("OWNER ACCESS REQUIRED", 17, Color.WHITE, true);
+            title.setGravity(Gravity.CENTER);
+            locked.addView(title, lp(-1, 38));
+            TextView note = text("প্রথমে Owner account দিয়ে Login করে আবার ADMIN চাপো।", 12, Color.rgb(205, 199, 215), false);
+            note.setGravity(Gravity.CENTER);
+            locked.addView(note, lp(-1, -2));
+            TextView login = text("OPEN LOGIN  ›", 12, Color.WHITE, true);
+            login.setGravity(Gravity.CENTER);
+            login.setBackground(gradient(16, Color.rgb(197, 104, 151), Color.rgb(118, 65, 121)));
+            LinearLayout.LayoutParams lpLogin = lp(-1, 48);
+            lpLogin.topMargin = dp(18);
+            locked.addView(login, lpLogin);
+            login.setOnClickListener(v -> showPage("Login"));
+            body.addView(locked, lp(-1, -2));
             return;
         }
+
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null || user.isAnonymous()) {
-            banner("OWNER LOGIN REQUIRED", "Admin Panel ব্যবহার করতে Google Login করো", "LOGIN",
+            banner("OWNER LOGIN REQUIRED", "Admin Panel ব্যবহার করতে Google বা Email account দিয়ে Login করো", "LOGIN",
                     () -> showPage("Login"));
             return;
         }
 
-        // Owner identity has already been verified against admins/{uid}.
-        // Do not gate the panel UI on a separate users collection query:
-        // that query can fail independently and incorrectly hide the panel.
-        // Actual data reads/writes remain protected by Firestore security rules.
-        renderAdminActions();
-    }
+        LinearLayout hero = column();
+        pad(hero, 19, 19, 19, 19);
+        hero.setBackground(gradient(26, Color.rgb(49, 30, 55), Color.rgb(18, 24, 42), Color.rgb(11, 17, 29)));
+        hero.setElevation(dp(8));
+        LinearLayout top = row();
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = text("◈", 30, Color.rgb(255, 203, 226), true);
+        top.addView(icon, lp(46, 46));
+        LinearLayout heading = column();
+        heading.addView(text("OVI X CONTROL", 19, Color.WHITE, true));
+        heading.addView(text("OWNER MANAGEMENT CENTER", 9, Color.rgb(201, 190, 211), true));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
+        hp.leftMargin = dp(9);
+        top.addView(heading, hp);
+        TextView online = text("● ACTIVE", 10, Color.rgb(150, 235, 196), true);
+        top.addView(online);
+        hero.addView(top);
+        View line = new View(this);
+        line.setBackgroundColor(Color.argb(55, 255, 255, 255));
+        LinearLayout.LayoutParams lineP = lp(-1, 1);
+        lineP.topMargin = dp(16);
+        lineP.bottomMargin = dp(13);
+        hero.addView(line, lineP);
+        hero.addView(text("সবকিছু এক জায়গা থেকে নিয়ন্ত্রণ করো", 14, Color.WHITE, true));
+        TextView sub = text("Content • Files • Members • Notices • App Updates", 10, Color.rgb(198, 192, 208), false);
+        LinearLayout.LayoutParams subP = lp(-1, -2);
+        subP.topMargin = dp(5);
+        hero.addView(sub, subP);
+        LinearLayout.LayoutParams heroP = lp(-1, -2);
+        heroP.bottomMargin = dp(16);
+        body.addView(hero, heroP);
 
-    private void renderAdminActions() {
-        banner("OWNER ACCESS VERIFIED", "OVI X Management • Secure Firestore", "REFRESH",
-                () -> showPage("Admin Panel"));
+        TextView sectionTitle = text("MANAGEMENT TOOLS", 11, MUTED, true);
+        LinearLayout.LayoutParams stp = lp(-1, 28);
+        stp.leftMargin = dp(3);
+        body.addView(sectionTitle, stp);
+
         String[][] actions = {
-            {"apps", "Add Content"}, {"books", "Manage Content"},
-            {"explore", "Review Marketplace"},
-            {"download", "Add File"}, {"files", "Manage Files"},
-            {"profile", "View Users"}, {"channel", "Send Notice"},
-            {"info", "Publish App Update"}, {"history", "Manage Notices"},
-            {"tools", "Statistics"}
+            {"apps", "Add Content", "নতুন অ্যাপ, গেম ও কনটেন্ট"},
+            {"books", "Manage Content", "কনটেন্ট সম্পাদনা ও মুছুন"},
+            {"explore", "Review Marketplace", "সদস্যদের জমা দেওয়া লিংক"},
+            {"download", "Add File", "নতুন ফাইলের লিংক যোগ"},
+            {"files", "Manage Files", "ফাইল তালিকা নিয়ন্ত্রণ"},
+            {"profile", "View Users", "সদস্যদের তথ্য দেখুন"},
+            {"channel", "Send Notice", "সবার জন্য ঘোষণা"},
+            {"info", "Publish App Update", "নতুন ভার্সন প্রকাশ"},
+            {"history", "Manage Notices", "পুরোনো নোটিশ নিয়ন্ত্রণ"},
+            {"tools", "Statistics", "অ্যাপের সারসংক্ষেপ"}
         };
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
             for (int j=i; j<Math.min(i+2, actions.length); j++) {
                 final String action = actions[j][1];
                 LinearLayout tile = column();
-                tile.setGravity(Gravity.CENTER);
-                pad(tile, 7, 12, 7, 12);
-                tile.setBackground(shape(PANEL, PURPLE, 18));
-
+                pad(tile, 13, 13, 11, 13);
+                tile.setBackground(gradient(20, Color.rgb(34, 36, 51), Color.rgb(20, 25, 39)));
+                tile.setElevation(dp(3));
                 LinearLayout iconTile = column();
                 iconTile.setGravity(Gravity.CENTER);
-                iconTile.setBackground(shape(Color.rgb(250, 235, 243),
-                    Color.rgb(224, 190, 207), 14));
-                AppIconView ic = new AppIconView(actions[j][0],
-                    Color.rgb(178, 91, 132));
-                iconTile.addView(ic, lp(27, 27));
-                tile.addView(iconTile, lp(44, 44));
-
-                TextView label = text(action, 12, WHITE, true);
-                label.setGravity(Gravity.CENTER);
-                LinearLayout.LayoutParams labelParams = lp(-1, -2);
-                labelParams.topMargin = dp(7);
-                tile.addView(label, labelParams);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(104), 1);
-                p.setMargins(dp(4), dp(4), dp(4), dp(4));
-                r.addView(tile, p);
+                iconTile.setBackground(gradient(14, Color.rgb(207, 132, 171), Color.rgb(123, 83, 153)));
+                iconTile.addView(new AppIconView(actions[j][0], Color.WHITE), lp(26, 26));
+                tile.addView(iconTile, lp(43, 43));
+                TextView label = text(action, 12, Color.WHITE, true);
+                LinearLayout.LayoutParams labelP = lp(-1, -2);
+                labelP.topMargin = dp(10);
+                tile.addView(label, labelP);
+                TextView description = text(actions[j][2], 9, Color.rgb(190, 190, 205), false);
+                LinearLayout.LayoutParams descP = lp(-1, -2);
+                descP.topMargin = dp(4);
+                tile.addView(description, descP);
+                LinearLayout.LayoutParams tileP = new LinearLayout.LayoutParams(0, dp(126), 1);
+                tileP.setMargins(dp(4), dp(4), dp(4), dp(4));
+                r.addView(tile, tileP);
                 tile.setOnClickListener(v -> {
                     animatePress(tile);
                     openAdminAction(action);
@@ -4791,9 +4878,11 @@ public class MainActivity extends Activity {
             }
             body.addView(r);
         }
-        TextView footer = text("নিরাপদ Owner Management", 10, MUTED, false);
+        TextView footer = text("OVI X • SECURE OWNER CONSOLE", 9, MUTED, true);
         footer.setGravity(Gravity.CENTER);
-        body.addView(footer);
+        LinearLayout.LayoutParams footerP = lp(-1, 38);
+        footerP.topMargin = dp(8);
+        body.addView(footer, footerP);
     }
 
     private EditText adminField(String hint, boolean multiline) {
@@ -4842,7 +4931,7 @@ public class MainActivity extends Activity {
                     if (t.isEmpty() || !validCategory
                         || (!link.isEmpty() && !link.startsWith("https://"))
                         || (!image.isEmpty() && !image.startsWith("https://"))) {
-                        Toast.makeText(this, "Title, সঠিক Category (Games / Apps / Education) এবং HTTPS link ঠিক করো.",
+                        showIOSMessage( "Title, সঠিক Category (Games / Apps / Education) এবং HTTPS link ঠিক করো.",
                             Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -4857,7 +4946,7 @@ public class MainActivity extends Activity {
                     data.put("imageUrl",image);
                     data.put("createdAt",System.currentTimeMillis());
                     FirebaseFirestore.getInstance().collection("content").add(data)
-                        .addOnSuccessListener(ref -> Toast.makeText(this,"Content যোগ হয়েছে",Toast.LENGTH_SHORT).show())
+                        .addOnSuccessListener(ref -> showIOSMessage("Content যোগ হয়েছে",Toast.LENGTH_SHORT).show())
                         .addOnFailureListener(e -> adminError(e));
                 }).show();
         } else if (action.equals("Add File")) {
@@ -4873,14 +4962,14 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Save",(d,w)->{
                     String t=title.getText().toString().trim(), u=link.getText().toString().trim();
                     if(t.isEmpty() || !u.startsWith("https://")) {
-                        Toast.makeText(this,"Title এবং HTTPS link প্রয়োজন",Toast.LENGTH_LONG).show(); return;
+                        showIOSMessage("Title এবং HTTPS link প্রয়োজন",Toast.LENGTH_LONG).show(); return;
                     }
                     Map<String,Object> data=new HashMap<>();
                     data.put("title",t); data.put("type",type.getText().toString().trim());
                     data.put("description",description.getText().toString().trim());
                     data.put("downloadUrl",u); data.put("createdAt",System.currentTimeMillis());
                     FirebaseFirestore.getInstance().collection("files").add(data)
-                        .addOnSuccessListener(ref->Toast.makeText(this,"File link যোগ হয়েছে",Toast.LENGTH_SHORT).show())
+                        .addOnSuccessListener(ref->showIOSMessage("File link যোগ হয়েছে",Toast.LENGTH_SHORT).show())
                         .addOnFailureListener(e->adminError(e));
                 }).show();
         } else if (action.equals("Publish App Update")) {
@@ -4904,11 +4993,11 @@ public class MainActivity extends Activity {
                     try {
                         code = Integer.parseInt(codeText);
                     } catch (NumberFormatException ex) {
-                        Toast.makeText(this, "সঠিক versionCode দাও", Toast.LENGTH_LONG).show();
+                        showIOSMessage( "সঠিক versionCode দাও", Toast.LENGTH_LONG).show();
                         return;
                     }
                     if (code <= BuildConfig.VERSION_CODE || nameText.isEmpty()) {
-                        Toast.makeText(this, "নতুন versionCode বর্তমান অ্যাপের চেয়ে বড় হতে হবে", Toast.LENGTH_LONG).show();
+                        showIOSMessage( "নতুন versionCode বর্তমান অ্যাপের চেয়ে বড় হতে হবে", Toast.LENGTH_LONG).show();
                         return;
                     }
                     Map<String,Object> data = new HashMap<>();
@@ -4921,7 +5010,7 @@ public class MainActivity extends Activity {
                     FirebaseFirestore.getInstance().collection("app_config")
                         .document("version").set(data)
                         .addOnSuccessListener(unused ->
-                            Toast.makeText(this, "নতুন আপডেট নোটিশ প্রকাশ হয়েছে", Toast.LENGTH_LONG).show())
+                            showIOSMessage( "নতুন আপডেট নোটিশ প্রকাশ হয়েছে", Toast.LENGTH_LONG).show())
                         .addOnFailureListener(this::adminError);
                 }).show();
         } else if (action.equals("Send Notice")) {
@@ -4931,11 +5020,11 @@ public class MainActivity extends Activity {
             new android.app.AlertDialog.Builder(this).setTitle("Publish Notice").setView(form)
                 .setNegativeButton("Cancel",null).setPositiveButton("Publish",(d,w)->{
                     String t=title.getText().toString().trim(), m=message.getText().toString().trim();
-                    if(t.isEmpty() || m.isEmpty()) { Toast.makeText(this,"Title ও message দাও",Toast.LENGTH_SHORT).show(); return; }
+                    if(t.isEmpty() || m.isEmpty()) { showIOSMessage("Title ও message দাও",Toast.LENGTH_SHORT).show(); return; }
                     Map<String,Object> data=new HashMap<>();
                     data.put("title",t); data.put("message",m); data.put("createdAt",System.currentTimeMillis());
                     FirebaseFirestore.getInstance().collection("notices").add(data)
-                        .addOnSuccessListener(ref->Toast.makeText(this,"Notice publish হয়েছে",Toast.LENGTH_SHORT).show())
+                        .addOnSuccessListener(ref->showIOSMessage("Notice publish হয়েছে",Toast.LENGTH_SHORT).show())
                         .addOnFailureListener(e->adminError(e));
                 }).show();
         } else if (action.equals("View Users")) {
@@ -5058,7 +5147,7 @@ public class MainActivity extends Activity {
                 .setMessage("এই তথ্যটি মুছে ফেললে আর ফিরিয়ে আনা যাবে না।")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Delete",(dd,ww)->doc.getReference().delete()
-                    .addOnSuccessListener(x->Toast.makeText(this,"মুছে ফেলা হয়েছে",Toast.LENGTH_SHORT).show())
+                    .addOnSuccessListener(x->showIOSMessage("মুছে ফেলা হয়েছে",Toast.LENGTH_SHORT).show())
                     .addOnFailureListener(this::adminError)).show())
             .setPositiveButton("Save",(d,w)->{
                 String t=title.getText().toString().trim();
@@ -5072,7 +5161,7 @@ public class MainActivity extends Activity {
                     (!u.isEmpty() && !u.startsWith("https://")) ||
                     (!im.isEmpty() && !im.startsWith("https://")) ||
                     (collection.equals("content") && !validContentCategory)) {
-                    Toast.makeText(this,collection.equals("content")
+                    showIOSMessage(collection.equals("content")
                         ? "Title, সঠিক Category (Games / Apps / Education) এবং HTTPS link ঠিক করো"
                         : "Title এবং সঠিক HTTPS link দাও",Toast.LENGTH_LONG).show();
                     return;
@@ -5095,14 +5184,14 @@ public class MainActivity extends Activity {
                 }
                 update.put("updatedAt",System.currentTimeMillis());
                 doc.getReference().update(update)
-                    .addOnSuccessListener(x->Toast.makeText(this,"পরিবর্তন সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show())
+                    .addOnSuccessListener(x->showIOSMessage("পরিবর্তন সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show())
                     .addOnFailureListener(this::adminError);
             }).create();
         dialog.show();
     }
 
     private void adminError(Exception error) {
-        Toast.makeText(this,"কাজটি হয়নি: "+(error.getMessage()==null?"Permission বা network সমস্যা":error.getMessage()),
+        showIOSMessage("কাজটি হয়নি: "+(error.getMessage()==null?"Permission বা network সমস্যা":error.getMessage()),
             Toast.LENGTH_LONG).show();
     }
 
@@ -5168,22 +5257,22 @@ public class MainActivity extends Activity {
             String email = emailInput.getText().toString().trim();
             String password = passwordInput.getText().toString();
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                Toast.makeText(this, "সঠিক ইমেইল ঠিকানা দাও", Toast.LENGTH_LONG).show(); return;
+                showIOSMessage( "সঠিক ইমেইল ঠিকানা দাও", Toast.LENGTH_LONG).show(); return;
             }
             if (password.isEmpty() || (loginCreateMode && password.length() < 6)) {
-                Toast.makeText(this, loginCreateMode ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" : "পাসওয়ার্ড লিখো", Toast.LENGTH_LONG).show(); return;
+                showIOSMessage( loginCreateMode ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" : "পাসওয়ার্ড লিখো", Toast.LENGTH_LONG).show(); return;
             }
             if (loginCreateMode) {
                 String name = createNameInput == null ? "" : createNameInput.getText().toString().trim();
                 if (name.isEmpty() || name.length() > 30) {
-                    Toast.makeText(this, "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও", Toast.LENGTH_LONG).show(); return;
+                    showIOSMessage( "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও", Toast.LENGTH_LONG).show(); return;
                 }
                 primary.setEnabled(false);
                 FirebaseAuth.getInstance().createUserWithEmailAndPassword(email, password).addOnCompleteListener(this, task -> {
                     primary.setEnabled(true);
                     if (!task.isSuccessful()) {
                         String error = task.getException() == null ? "" : task.getException().getMessage();
-                        Toast.makeText(this, "অ্যাকাউন্ট তৈরি হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); return;
+                        showIOSMessage( "অ্যাকাউন্ট তৈরি হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); return;
                     }
                     FirebaseUser created = FirebaseAuth.getInstance().getCurrentUser();
                     if (created != null) {
@@ -5197,7 +5286,7 @@ public class MainActivity extends Activity {
                         localPrefs().edit().putString(localAccountKey("profile_display_name"), name).apply();
                     }
                     loginCreateMode = false;
-                    Toast.makeText(this, "OVI X অ্যাকাউন্ট তৈরি হয়েছে!", Toast.LENGTH_SHORT).show();
+                    showIOSMessage( "OVI X অ্যাকাউন্ট তৈরি হয়েছে!", Toast.LENGTH_SHORT).show();
                     showPage("Profile");
                 });
             } else {
@@ -5205,11 +5294,11 @@ public class MainActivity extends Activity {
                 FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password).addOnCompleteListener(this, task -> {
                     primary.setEnabled(true);
                     if (task.isSuccessful()) {
-                        Toast.makeText(this, "Login Successful!", Toast.LENGTH_SHORT).show();
+                        showIOSMessage( "Login Successful!", Toast.LENGTH_SHORT).show();
                         showPage("Profile");
                     } else {
                         String error = task.getException() == null ? "" : task.getException().getMessage();
-                        Toast.makeText(this, "Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show();
+                        showIOSMessage( "Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -5222,11 +5311,11 @@ public class MainActivity extends Activity {
             forgot.setOnClickListener(v -> {
                 String email = emailInput.getText().toString().trim();
                 if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    Toast.makeText(this, "আগে ইমেইল ঠিকানা লিখো", Toast.LENGTH_LONG).show(); return;
+                    showIOSMessage( "আগে ইমেইল ঠিকানা লিখো", Toast.LENGTH_LONG).show(); return;
                 }
                 FirebaseAuth.getInstance().sendPasswordResetEmail(email)
-                    .addOnSuccessListener(unused -> Toast.makeText(this, "পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে", Toast.LENGTH_LONG).show())
-                    .addOnFailureListener(error -> Toast.makeText(this, "রিসেট ইমেইল পাঠানো যায়নি: " + authErrorMessage(error.getMessage()), Toast.LENGTH_LONG).show());
+                    .addOnSuccessListener(unused -> showIOSMessage( "পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে", Toast.LENGTH_LONG).show())
+                    .addOnFailureListener(error -> showIOSMessage( "রিসেট ইমেইল পাঠানো যায়নি: " + authErrorMessage(error.getMessage()), Toast.LENGTH_LONG).show());
             });
         }
 
@@ -5247,8 +5336,8 @@ public class MainActivity extends Activity {
         guestButton.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams gp = lp(-1, 42); gp.topMargin = dp(7); panel.addView(guestButton, gp);
         guestButton.setOnClickListener(v -> FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener(this, task -> {
-            if (task.isSuccessful()) { loginCreateMode = false; Toast.makeText(this, "Guest Login Successful!", Toast.LENGTH_SHORT).show(); showPage("Home"); }
-            else { String error = task.getException() == null ? "" : task.getException().getMessage(); Toast.makeText(this, "Guest Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); }
+            if (task.isSuccessful()) { loginCreateMode = false; showIOSMessage( "Guest Login Successful!", Toast.LENGTH_SHORT).show(); showPage("Home"); }
+            else { String error = task.getException() == null ? "" : task.getException().getMessage(); showIOSMessage( "Guest Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); }
         }));
         body.addView(panel, lp(-1, -2));
         space(12);
@@ -5274,7 +5363,7 @@ public class MainActivity extends Activity {
             int id = getResources().getIdentifier(
                 "default_web_client_id", "string", getPackageName());
             if (id == 0) {
-                Toast.makeText(this, "Firebase Web OAuth Client ID পাওয়া যায়নি",
+                showIOSMessage( "Firebase Web OAuth Client ID পাওয়া যায়নি",
                     Toast.LENGTH_LONG).show();
                 return;
             }
@@ -5287,7 +5376,7 @@ public class MainActivity extends Activity {
             startActivityForResult(googleSignInClient.getSignInIntent(),
                 RC_GOOGLE_SIGN_IN);
         } catch (Exception e) {
-            Toast.makeText(this, "Google Login চালু হয়নি: " + e.getMessage(),
+            showIOSMessage( "Google Login চালু হয়নি: " + e.getMessage(),
                 Toast.LENGTH_LONG).show();
         }
     }
@@ -5303,9 +5392,9 @@ public class MainActivity extends Activity {
                         Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     localPrefs().edit().putString(localAccountKey("profile_photo_uri"),uri.toString()).apply();
                     if(profileAvatarView!=null) profileAvatarView.setImageURI(uri);
-                    Toast.makeText(this,"Profile photo সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show();
+                    showIOSMessage("Profile photo সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show();
                 } catch(Exception e) {
-                    Toast.makeText(this,"ছবি সংরক্ষণ করা যায়নি",Toast.LENGTH_LONG).show();
+                    showIOSMessage("ছবি সংরক্ষণ করা যায়নি",Toast.LENGTH_LONG).show();
                 }
             }
             return;
@@ -5316,7 +5405,7 @@ public class MainActivity extends Activity {
                 GoogleSignIn.getSignedInAccountFromIntent(data)
                     .getResult(ApiException.class);
             if (account == null || account.getIdToken() == null) {
-                Toast.makeText(this, "Google ID Token পাওয়া যায়নি",
+                showIOSMessage( "Google ID Token পাওয়া যায়নি",
                     Toast.LENGTH_LONG).show();
                 return;
             }
@@ -5325,13 +5414,13 @@ public class MainActivity extends Activity {
             FirebaseAuth.getInstance().signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        Toast.makeText(this, "Google Login Successful!",
+                        showIOSMessage( "Google Login Successful!",
                             Toast.LENGTH_SHORT).show();
                         showPage("Profile");
                     } else {
                         String error = task.getException() == null
                             ? "Unknown error" : task.getException().getMessage();
-                        Toast.makeText(this, "Google Login হয়নি: " + error,
+                        showIOSMessage( "Google Login হয়নি: " + error,
                             Toast.LENGTH_LONG).show();
                     }
                 });
@@ -5344,7 +5433,7 @@ public class MainActivity extends Activity {
                 case 12501: detail="Google Login বাতিল করা হয়েছে।"; break;
                 default: detail="Google Sign-In সমস্যা (code "+e.getStatusCode()+")";
             }
-            Toast.makeText(this, detail, Toast.LENGTH_LONG).show();
+            showIOSMessage( detail, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -5386,14 +5475,14 @@ public class MainActivity extends Activity {
         try {
             Uri uri = Uri.parse(url == null ? "" : url.trim());
             if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
-                Toast.makeText(this, "শুধু নিরাপদ HTTPS লিংক খোলা যাবে", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "শুধু নিরাপদ HTTPS লিংক খোলা যাবে", Toast.LENGTH_SHORT).show();
                 return;
             }
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
             startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(this, "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show();
+            showIOSMessage( "লিংক খোলা যায়নি", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -5426,7 +5515,7 @@ public class MainActivity extends Activity {
             TextView grant=text("OPEN USAGE ACCESS SETTINGS  ›",12,WHITE,true);
             grant.setGravity(Gravity.CENTER); grant.setBackground(gradient(16,Color.rgb(185,77,133),Color.rgb(110,64,145)));
             LinearLayout.LayoutParams gp=lp(-1,48); gp.topMargin=dp(15); card.addView(grant,gp);
-            grant.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){Toast.makeText(this,"Settings খোলা যায়নি",Toast.LENGTH_SHORT).show();}});
+            grant.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){showIOSMessage("Settings খোলা যায়নি",Toast.LENGTH_SHORT).show();}});
             body.addView(card,lp(-1,-2));
             usageSummaryCard("PRIVACY","শুধু এই ফোনের ব্যবহার-সময়","কল, মেসেজের বিষয়বস্তু, টাইপিং বা অন্য ব্যক্তির তথ্য পড়া হয় না।");
             return;
@@ -5614,7 +5703,7 @@ public class MainActivity extends Activity {
             body.addView(grant, gp);
             grant.setOnClickListener(v -> {
                 try { startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
-                catch (Exception e) { Toast.makeText(this, "Settings খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+                catch (Exception e) { showIOSMessage( "Settings খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
             });
             return;
         }
@@ -5768,9 +5857,9 @@ public class MainActivity extends Activity {
             try {
                 Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
                 if (launch != null) startActivity(launch);
-                else Toast.makeText(this, "এই অ্যাপটি সরাসরি খোলা যাচ্ছে না", Toast.LENGTH_SHORT).show();
+                else showIOSMessage( "এই অ্যাপটি সরাসরি খোলা যাচ্ছে না", Toast.LENGTH_SHORT).show();
             } catch (Exception error) {
-                Toast.makeText(this, "অ্যাপ খোলা যায়নি", Toast.LENGTH_SHORT).show();
+                showIOSMessage( "অ্যাপ খোলা যায়নি", Toast.LENGTH_SHORT).show();
             }
         });
     }
