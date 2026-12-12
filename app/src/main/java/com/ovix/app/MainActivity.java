@@ -1144,8 +1144,8 @@ public class MainActivity extends Activity {
                 homeTop.addView(admin, lp(58, 34));
                 admin.setOnClickListener(v -> showPage("Admin Panel"));
             } else {
-                AppIconView game = new AppIconView("game", PURPLE);
-                homeTop.addView(game, lp(36, 36));
+                ImageView game = makeGameAnimeAvatar(7, 36);
+                homeTop.addView(game, lp(40, 40));
                 game.setOnClickListener(v -> showPage("Game Mode"));
             }
             LinearLayout.LayoutParams topParams = lp(-1, 48);
