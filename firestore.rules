@@ -55,7 +55,9 @@ service cloud.firestore {
 
     // Minimal public directory: display names only, never email or private account fields.
     match /public_profiles/{userId} {
-      allow read: if signedIn();
+      // Members may read their own private setting; others only see opted-in listings.
+      allow read: if signedIn() &&
+        (request.auth.uid == userId || resource.data.discoveryEnabled == true);
       allow create, update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(['displayName', 'memberId', 'discoveryEnabled', 'updatedAt'])
