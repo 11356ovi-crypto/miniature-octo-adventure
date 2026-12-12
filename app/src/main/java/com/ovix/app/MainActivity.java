@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
     private final ArrayList<String> pageHistory = new ArrayList<>();
     private com.google.firebase.firestore.ListenerRegistration directMessagesListener;
     private com.google.firebase.firestore.ListenerRegistration communityChatListener;
+    private android.os.CountDownTimer gamingSessionTimer;
     private String activeFilter = "All";
     private EditText searchBox;
     private final ArrayList<View> searchableCards = new ArrayList<>();
@@ -963,6 +964,7 @@ public class MainActivity extends Activity {
                 case "files": case "download": accent = Color.rgb(183, 105, 113); break;
                 case "vip": case "profile": case "saved": accent = Color.rgb(190, 76, 124); break;
                 case "music": case "video": accent = Color.rgb(160, 83, 133); break;
+                case "boost": accent = Color.rgb(225, 151, 92); break;
                 case "history": case "explore": case "channel": case "info": accent = Color.rgb(143, 91, 126); break;
                 default: accent = Color.rgb(157, 77, 112); break;
             }
@@ -1059,6 +1061,10 @@ public class MainActivity extends Activity {
                     hex.lineTo(27,22); hex.lineTo(16,29); hex.lineTo(5,22);
                     hex.lineTo(5,9); hex.close(); canvas.drawPath(hex,p);
                     line(canvas,10,11,22,21); line(canvas,22,11,10,21); break;
+                case "boost":
+                    Path bolt=new Path(); bolt.moveTo(18,3); bolt.lineTo(7,17);
+                    bolt.lineTo(14,17); bolt.lineTo(11,29); bolt.lineTo(25,12);
+                    bolt.lineTo(18,12); bolt.close(); canvas.drawPath(bolt,p); break;
                 case "home":
                     Path roof=new Path(); roof.moveTo(3,15); roof.lineTo(16,4);
                     roof.lineTo(29,15); canvas.drawPath(roof,p);
@@ -1348,7 +1354,7 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
-            case "Game Mode": buildGameMode(); break;
+            case "Game Mode": case "Boost": buildGameMode(); break;
             case "Reels": buildReels(); break;
             case "Videos & Music": buildVideosMusic(); break;
             case "Game Shop": case "Games": buildCatalog("Games"); break;
@@ -2151,14 +2157,17 @@ public class MainActivity extends Activity {
             pad(choice, 5, 9, 5, 9);
             choice.setBackground(shape(item.equals(profile) ? Color.rgb(75, 52, 94) : PANEL2,
                     PURPLE2, 14));
-            ImageView profileAnime = makeGameAnimeAvatar(i + 1, 34);
-            choice.addView(profileAnime, lp(34, 34));
-            TextView label = text(item, 9, WHITE, true);
+            ImageView profileAnime = makeGameAnimeAvatar(i + 1, 30);
+            choice.addView(profileAnime, lp(30, 30));
+            TextView label = text(item, 10, WHITE, true);
             label.setGravity(Gravity.CENTER);
+            label.setIncludeFontPadding(false);
+            label.setMaxLines(2);
+            label.setMinHeight(dp(24));
             LinearLayout.LayoutParams profileLabelP = lp(-1, -2);
-            profileLabelP.topMargin = dp(6);
+            profileLabelP.topMargin = dp(5);
             choice.addView(label, profileLabelP);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(66), 1);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(82), 1);
             cp.setMargins(dp(3), 0, dp(3), 0);
             profileRow.addView(choice, cp);
             choice.setOnClickListener(v -> {
@@ -2168,6 +2177,12 @@ public class MainActivity extends Activity {
         }
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
+
+        addGameSectionHeader("GAMING TOOLKIT", "ডিভাইসের অবস্থা দেখো এবং গেমিং সেশনের সময় ঠিক করো", 1);
+        addGameToolCard("◉", "Device Health", "Battery, RAM ও Thermal Status দেখে নাও",
+                () -> showDeviceStatusDialog());
+        addGameToolCard("◷", "Gaming Session Timer", "১৫, ৩০, ৪৫ বা ৬০ মিনিটের সেশন টাইমার",
+                () -> showSessionTimerDialog());
 
         addGameSectionHeader("AIM & CONTROL", "Sensitivity প্রিসেট ও নিজের কন্ট্রোল মান", 1);
         addGameToolCard("⌖", "Aim Sensitivity", "৭০ ও ৯০ প্রিসেট অথবা নিজের পছন্দের মান বেছে নাও",
@@ -2394,6 +2409,115 @@ public class MainActivity extends Activity {
         });
         LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(8);
         body.addView(card, cp);
+    }
+
+    private void showDeviceStatusDialog() {
+        String batteryText = "তথ্য পাওয়া যায়নি";
+        try {
+            android.os.BatteryManager battery = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
+            if (battery != null) {
+                int level = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                if (level >= 0) batteryText = level + "%";
+            }
+        } catch (Exception ignored) {}
+
+        String memoryText = "তথ্য পাওয়া যায়নি";
+        try {
+            android.app.ActivityManager manager =
+                    (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (manager != null) {
+                android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+                manager.getMemoryInfo(memory);
+                long totalMb = memory.totalMem / (1024L * 1024L);
+                long availableMb = memory.availMem / (1024L * 1024L);
+                long usedMb = Math.max(0L, totalMb - availableMb);
+                memoryText = usedMb + " MB / " + totalMb + " MB ব্যবহৃত";
+            }
+        } catch (Exception ignored) {}
+
+        String thermalText = "Android Thermal API সমর্থিত নয়";
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.os.PowerManager power =
+                        (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (power != null) {
+                    int thermal = power.getCurrentThermalStatus();
+                    switch (thermal) {
+                        case 0: thermalText = "স্বাভাবিক"; break;
+                        case 1: thermalText = "হালকা উষ্ণ"; break;
+                        case 2: thermalText = "মাঝারি"; break;
+                        case 3: thermalText = "গরম"; break;
+                        case 4: thermalText = "অতিরিক্ত গরম"; break;
+                        case 5: thermalText = "জরুরি"; break;
+                        case 6: thermalText = "বন্ধ হওয়ার ঝুঁকি"; break;
+                        default: thermalText = "অজানা";
+                    }
+                }
+            } catch (Exception ignored) { thermalText = "পড়া যায়নি"; }
+        }
+
+        String message = "Battery: " + batteryText
+                + "\nRAM: " + memoryText
+                + "\nThermal: " + thermalText
+                + "\n\nএগুলো ডিভাইসের বর্তমান তথ্য। ফোন গরম হলে বিরতি নাও; এই অ্যাপ তাপমাত্রা বা সুরক্ষা সীমা বন্ধ করে না।";
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("OVI X • DEVICE HEALTH")
+                .setMessage(message)
+                .setPositiveButton("Refresh", (dialog, which) -> showDeviceStatusDialog())
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void showSessionTimerDialog() {
+        final String[] choices = {"১৫ মিনিট", "৩০ মিনিট", "৪৫ মিনিট", "৬০ মিনিট"};
+        final long[] durations = {15L, 30L, 45L, 60L};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Gaming Session Timer")
+                .setItems(choices, (dialog, which) -> {
+                    if (gamingSessionTimer != null) {
+                        gamingSessionTimer.cancel();
+                        gamingSessionTimer = null;
+                    }
+                    final TextView timerLabel = text("সময় গণনা হচ্ছে…", 22, WHITE, true);
+                    timerLabel.setGravity(Gravity.CENTER);
+                    pad(timerLabel, 20, 24, 20, 24);
+                    final long durationMs = durations[which] * 60L * 1000L;
+                    final android.app.AlertDialog timerDialog =
+                            new android.app.AlertDialog.Builder(this)
+                                    .setTitle("Gaming Session")
+                                    .setView(timerLabel)
+                                    .setPositiveButton("Stop Timer", null)
+                                    .setNegativeButton("Close", null)
+                                    .create();
+                    timerDialog.setOnShowListener(ignored -> {
+                        timerDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                                .setOnClickListener(v -> {
+                                    if (gamingSessionTimer != null) {
+                                        gamingSessionTimer.cancel();
+                                        gamingSessionTimer = null;
+                                    }
+                                    timerDialog.dismiss();
+                                    Toast.makeText(this, "Session timer বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
+                                });
+                    });
+                    gamingSessionTimer = new android.os.CountDownTimer(durationMs, 1000L) {
+                        @Override public void onTick(long millisUntilFinished) {
+                            long seconds = millisUntilFinished / 1000L;
+                            timerLabel.setText(String.format(java.util.Locale.getDefault(),
+                                    "%02d:%02d বাকি", seconds / 60L, seconds % 60L));
+                        }
+                        @Override public void onFinish() {
+                            gamingSessionTimer = null;
+                            timerLabel.setText("সময় শেষ — একটু বিরতি নাও");
+                            Toast.makeText(MainActivity.this,
+                                    "Gaming session শেষ। একটু বিরতি নাও।", Toast.LENGTH_LONG).show();
+                        }
+                    };
+                    timerDialog.show();
+                    gamingSessionTimer.start();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void buildReels() {
@@ -4893,13 +5017,13 @@ public class MainActivity extends Activity {
         bottom.setElevation(dp(12));
         bottom.setClipToOutline(true);
         pad(bottom, 6, 6, 6, 6);
-        String[] pages = {"Home", "Reels", "Messenger", "Explore", "Profile"};
-        String[] labels = {"Home", "Reels", "Chat", "Explore", "Profile"};
-        String[] iconKeys = {"home", "video", "chat", "explore", "profile"};
+        String[] pages = {"Home", "Boost", "Explore", "Profile"};
+        String[] labels = {"Home", "Boost", "Explore", "Profile"};
+        String[] iconKeys = {"home", "boost", "explore", "profile"};
         for (int i = 0; i < pages.length; i++) {
             final String page = pages[i];
             boolean selected = currentPage.equals(page)
-                || ("Messenger".equals(page) && "Chat".equals(currentPage))
+                || ("Game Mode".equals(page) && "Boost".equals(currentPage))
                 || ("Explore".equals(page) && ("Online".equals(currentPage)
                     || "Games".equals(currentPage) || "Apps".equals(currentPage)
                     || "Tools".equals(currentPage) || "Marketplace".equals(currentPage)
@@ -4944,6 +5068,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (gamingSessionTimer != null) { gamingSessionTimer.cancel(); gamingSessionTimer = null; }
         try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Throwable ignored) {}
         stopAppAnimeBackdrop();
         if (liquidBackdrop != null) liquidBackdrop.stopMotion();
