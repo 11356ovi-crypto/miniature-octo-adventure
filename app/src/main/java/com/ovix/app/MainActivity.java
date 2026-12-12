@@ -270,26 +270,40 @@ public class MainActivity extends Activity {
             Toast.LENGTH_SHORT).show();
     }
 
+    private int blendColor(int base, int overlay, float amount) {
+        float a = Math.max(0f, Math.min(1f, amount));
+        int r = Math.round(Color.red(base) * (1f - a) + Color.red(overlay) * a);
+        int g = Math.round(Color.green(base) * (1f - a) + Color.green(overlay) * a);
+        int b = Math.round(Color.blue(base) * (1f - a) + Color.blue(overlay) * a);
+        return Color.rgb(r, g, b);
+    }
+
     private GradientDrawable shape(int color, int stroke, int radius) {
         GradientDrawable d = new GradientDrawable();
-        int surface;
-        if (color == Color.TRANSPARENT || Color.alpha(color) < 30) surface = color;
-        else surface = darkMode ? Color.rgb(35,37,44) : Color.rgb(247,248,251);
-        d.setColor(surface);
+        if (color == Color.TRANSPARENT || Color.alpha(color) < 30) {
+            d.setColor(Color.TRANSPARENT);
+        } else {
+            int base = darkMode ? Color.rgb(31, 32, 39) : Color.rgb(255, 255, 255);
+            int surface = blendColor(base, color, darkMode ? 0.18f : 0.10f);
+            d.setColor(surface);
+        }
         d.setCornerRadius(dp(radius));
-        if (stroke != 0) d.setStroke(dp(1), darkMode
-            ? Color.rgb(61,64,74) : Color.rgb(225,227,232));
+        int outline = darkMode ? Color.rgb(67, 61, 72) : Color.rgb(231, 220, 227);
+        if (stroke != 0) d.setStroke(dp(1), blendColor(outline, stroke, 0.24f));
         return d;
     }
 
     private GradientDrawable gradient(int radius, int... colors) {
-        // Consistent neutral surfaces in both appearance modes.
-        int start = darkMode ? Color.rgb(37,39,47) : Color.rgb(255,255,255);
-        int end = darkMode ? Color.rgb(25,27,33) : Color.rgb(246,247,250);
+        int start = darkMode ? Color.rgb(35, 31, 40) : Color.rgb(255, 255, 255);
+        int end = darkMode ? Color.rgb(25, 25, 32) : Color.rgb(248, 245, 248);
+        if (colors != null && colors.length > 0) {
+            start = blendColor(start, colors[0], darkMode ? 0.22f : 0.11f);
+            end = blendColor(end, colors[colors.length - 1], darkMode ? 0.18f : 0.08f);
+        }
         GradientDrawable d = new GradientDrawable(
             GradientDrawable.Orientation.TL_BR, new int[]{start, end});
         d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1), darkMode ? Color.rgb(59,62,72) : Color.rgb(232,234,239));
+        d.setStroke(dp(1), darkMode ? Color.rgb(68, 59, 70) : Color.rgb(235, 222, 231));
         return d;
     }
 
@@ -765,11 +779,20 @@ public class MainActivity extends Activity {
         AppIconView(String key, int color) {
             super(MainActivity.this);
             kind = key;
-            int cr = Color.red(color), cg = Color.green(color), cb = Color.blue(color);
-            int grey = (int)(0.2126 * cr + 0.7152 * cg + 0.0722 * cb);
-            // Match the new white interface with restrained graphite line icons.
-            tint = Color.rgb(Math.max(48, grey - 24), Math.max(50, grey - 22),
-                Math.max(54, grey - 18));
+            int accent;
+            switch (key) {
+                case "game": accent = Color.rgb(190, 79, 112); break;
+                case "apps": accent = Color.rgb(133, 91, 151); break;
+                case "tools": accent = Color.rgb(171, 105, 119); break;
+                case "education": case "books": case "study": accent = Color.rgb(153, 91, 129); break;
+                case "chat": case "whatsapp": case "telegram": accent = Color.rgb(113, 91, 151); break;
+                case "files": case "download": accent = Color.rgb(183, 105, 113); break;
+                case "vip": case "profile": case "saved": accent = Color.rgb(190, 76, 124); break;
+                case "music": case "video": accent = Color.rgb(160, 83, 133); break;
+                case "history": case "explore": case "channel": case "info": accent = Color.rgb(143, 91, 126); break;
+                default: accent = Color.rgb(157, 77, 112); break;
+            }
+            tint = darkMode ? blendColor(Color.rgb(244, 220, 232), accent, 0.42f) : accent;
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
         private void line(Canvas c, float x1, float y1, float x2, float y2) {
@@ -952,14 +975,19 @@ public class MainActivity extends Activity {
         t.setText(s); // Keep every existing app name and text exactly unchanged.
         t.setTextSize(size);
         int rr = Color.red(color), gg = Color.green(color), bb = Color.blue(color);
+        int max = Math.max(rr, Math.max(gg, bb));
+        int min = Math.min(rr, Math.min(gg, bb));
         double luminance = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
         int readable;
-        if (darkMode) {
-            readable = luminance > 205 ? Color.rgb(225,228,235)
-                : (luminance > 115 ? Color.rgb(180,185,196) : Color.rgb(235,237,242));
+        if (max - min > 34) {
+            // Keep accents recognizable, but use a deeper rose for readable light-theme text.
+            readable = darkMode ? Color.rgb(239, 174, 199) : Color.rgb(158, 57, 99);
+        } else if (luminance > 205) {
+            readable = darkMode ? Color.rgb(242, 239, 245) : Color.rgb(31, 29, 34);
+        } else if (luminance > 115) {
+            readable = darkMode ? Color.rgb(178, 173, 185) : Color.rgb(105, 99, 108);
         } else {
-            readable = luminance > 155 ? Color.rgb(35,37,42)
-                : (luminance > 95 ? Color.rgb(91,96,106) : color);
+            readable = darkMode ? Color.rgb(235, 231, 239) : Color.rgb(39, 35, 42);
         }
         t.setTextColor(readable);
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -1319,6 +1347,24 @@ public class MainActivity extends Activity {
         return getResources().getIdentifier(name, "drawable", getPackageName());
     }
 
+    private String iconKeyForEntry(Entry e) {
+        String category = e == null || e.category == null ? "" : e.category.toLowerCase(Locale.ROOT);
+        String filter = e == null || e.filter == null ? "" : e.filter.toLowerCase(Locale.ROOT);
+        String name = e == null || e.name == null ? "" : e.name.toLowerCase(Locale.ROOT);
+        if (filter.contains("pdf") || filter.contains("doc") || name.contains("book")) return "books";
+        if (category.contains("game")) return "game";
+        if (category.contains("app")) return "apps";
+        if (category.contains("file") || category.contains("download")) return "files";
+        if (category.contains("education") || category.contains("study")) return "education";
+        if (category.contains("community") || category.contains("social")) return "channel";
+        if (category.contains("message") || category.contains("chat")) return "chat";
+        if (category.contains("vip")) return "vip";
+        if (category.contains("history")) return "history";
+        if (category.contains("support") || category.contains("guide")) return "info";
+        if (category.contains("market") || category.contains("online") || category.contains("website")) return "explore";
+        return "apps";
+    }
+
     private void addCard(Entry e, String button) {
         LinearLayout card = row();
         pad(card, 9, 8, 9, 8);
@@ -1341,10 +1387,12 @@ public class MainActivity extends Activity {
             iconBox.addView(icon, new FrameLayout.LayoutParams(dp(35), dp(35), Gravity.CENTER));
             card.addView(iconBox, lp(52, 52));
         } else {
-            TextView icon = text(e.action, 23, WHITE, true);
-            icon.setGravity(Gravity.CENTER);
-            icon.setBackground(shape(PANEL2, Color.rgb(74,133,122), 14));
-            card.addView(icon, lp(52, 52));
+            FrameLayout iconBox = new FrameLayout(this);
+            iconBox.setBackground(shape(PANEL2, Color.rgb(190, 110, 145), 15));
+            iconBox.setClipToOutline(true);
+            AppIconView categoryIcon = new AppIconView(iconKeyForEntry(e), PURPLE);
+            iconBox.addView(categoryIcon, new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER));
+            card.addView(iconBox, lp(52, 52));
         }
 
         LinearLayout mid = column();
