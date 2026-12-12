@@ -5401,9 +5401,125 @@ public class MainActivity extends Activity {
         c.addView(info,new LinearLayout.LayoutParams(0,-2,1));
         TextView time=text(usageTime(ms),11,PURPLE,true);time.setGravity(Gravity.CENTER);c.addView(time);
         LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);body.addView(c,cp);
-        c.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle(usageAppName(pkg))
-            .setMessage("আজকের ব্যবহার: "+usageTime(ms)+"\\nখোলা হয়েছে: "+(launchCount>0?launchCount+" বার":"Android থেকে পাওয়া যায়নি")+"\\nশেষ ব্যবহার: "+last+"\\nঅ্যাপ: "+pkg)
-            .setPositiveButton("ঠিক আছে",null).show());
+        c.setOnClickListener(v->showActivityAppDetails(pkg,ms,launchCount,lastUsedAt));
+    }
+
+    private void showActivityAppDetails(String pkg,long ms,int launchCount,long lastUsedAt) {
+        String appName=usageAppName(pkg);
+        String last=lastUsedAt>0
+                ?new java.text.SimpleDateFormat("hh:mm a",java.util.Locale.getDefault()).format(new java.util.Date(lastUsedAt))
+                :"তথ্য পাওয়া যায়নি";
+        String opened=launchCount>0?launchCount+" বার":"Android তথ্য দেয়নি";
+
+        android.app.Dialog dialog=new android.app.Dialog(this);
+        LinearLayout sheet=column();
+        pad(sheet,18,12,18,18);
+        sheet.setBackground(gradient(28,Color.rgb(39,45,59),Color.rgb(20,26,38)));
+
+        View handle=new View(this);
+        handle.setBackground(shape(Color.rgb(142,151,170),0,99));
+        LinearLayout.LayoutParams handleParams=lp(42,4);
+        handleParams.gravity=Gravity.CENTER_HORIZONTAL;
+        handleParams.bottomMargin=dp(17);
+        sheet.addView(handle,handleParams);
+
+        LinearLayout heading=row();
+        ImageView appIcon=new ImageView(this);
+        appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        appIcon.setBackground(shape(Color.rgb(51,61,78),Color.rgb(83,99,124),18));
+        pad(appIcon,9,9,9,9);
+        try{appIcon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
+        heading.addView(appIcon,lp(58,58));
+
+        LinearLayout titleBlock=column();
+        pad(titleBlock,13,0,0,0);
+        titleBlock.addView(text("APP USAGE DETAILS",9,Color.rgb(166,184,207),true));
+        TextView appTitle=text(appName,19,Color.WHITE,true);
+        LinearLayout.LayoutParams titleParams=lp(-1,-2);
+        titleParams.topMargin=dp(3);
+        titleBlock.addView(appTitle,titleParams);
+        TextView packageText=text(pkg,9,Color.rgb(166,176,194),false);
+        packageText.setSingleLine(true);
+        packageText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams packageParams=lp(-1,-2);
+        packageParams.topMargin=dp(3);
+        titleBlock.addView(packageText,packageParams);
+        heading.addView(titleBlock,new LinearLayout.LayoutParams(0,-2,1));
+        sheet.addView(heading);
+
+        LinearLayout hero=column();
+        pad(hero,17,15,17,15);
+        hero.setBackground(gradient(22,Color.rgb(75,103,143),Color.rgb(77,75,128)));
+        LinearLayout.LayoutParams heroParams=lp(-1,-2);
+        heroParams.topMargin=dp(19);
+        sheet.addView(hero,heroParams);
+        hero.addView(text("TODAY'S SCREEN TIME",9,Color.rgb(222,229,244),true));
+        TextView total=text(usageTime(ms),31,Color.WHITE,true);
+        LinearLayout.LayoutParams totalParams=lp(-1,-2);
+        totalParams.topMargin=dp(5);
+        hero.addView(total,totalParams);
+        TextView totalHint=text("আজ এই অ্যাপটি মোট যতক্ষণ ব্যবহার হয়েছে",10,Color.rgb(225,229,240),false);
+        LinearLayout.LayoutParams hintParams=lp(-1,-2);
+        hintParams.topMargin=dp(2);
+        hero.addView(totalHint,hintParams);
+
+        LinearLayout stats=row();
+        LinearLayout openedCard=activityDetailStat("OPENED",opened);
+        LinearLayout lastCard=activityDetailStat("LAST USED",last);
+        LinearLayout.LayoutParams statParams=new LinearLayout.LayoutParams(0,-2,1);
+        statParams.topMargin=dp(11);
+        statParams.rightMargin=dp(5);
+        stats.addView(openedCard,statParams);
+        LinearLayout.LayoutParams lastParams=new LinearLayout.LayoutParams(0,-2,1);
+        lastParams.topMargin=dp(11);
+        lastParams.leftMargin=dp(5);
+        stats.addView(lastCard,lastParams);
+        sheet.addView(stats);
+
+        TextView privacy=text("এই তথ্য Android-এর Usage Access থেকে নেওয়া। তোমার ব্যক্তিগত মেসেজ বা টাইপ করা লেখা পড়া হয় না।",10,Color.rgb(177,187,204),false);
+        LinearLayout.LayoutParams privacyParams=lp(-1,-2);
+        privacyParams.topMargin=dp(15);
+        sheet.addView(privacy,privacyParams);
+
+        TextView close=text("DONE",12,Color.WHITE,true);
+        close.setGravity(Gravity.CENTER);
+        close.setBackground(gradient(17,Color.rgb(176,91,139),Color.rgb(111,91,157)));
+        LinearLayout.LayoutParams closeParams=lp(-1,48);
+        closeParams.topMargin=dp(17);
+        sheet.addView(close,closeParams);
+        close.setOnClickListener(v->dialog.dismiss());
+
+        android.widget.ScrollView scroll=new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(dp(10),dp(8),dp(10),dp(8));
+        scroll.addView(sheet,new android.widget.ScrollView.LayoutParams(-1,-2));
+        dialog.setContentView(scroll);
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+        dialog.show();
+        android.view.Window window=dialog.getWindow();
+        if(window!=null){
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT,android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.BOTTOM);
+            android.view.WindowManager.LayoutParams params=window.getAttributes();
+            params.dimAmount=0.48f;
+            window.setAttributes(params);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+    }
+
+    private LinearLayout activityDetailStat(String label,String value) {
+        LinearLayout card=column();
+        pad(card,12,11,12,11);
+        card.setBackground(shape(Color.rgb(48,56,72),Color.rgb(77,89,111),17));
+        card.addView(text(label,9,Color.rgb(167,183,205),true));
+        TextView valueText=text(value,13,Color.WHITE,true);
+        LinearLayout.LayoutParams valueParams=lp(-1,-2);
+        valueParams.topMargin=dp(5);
+        card.addView(valueText,valueParams);
+        return card;
     }
 
     private void buildBottom() {
