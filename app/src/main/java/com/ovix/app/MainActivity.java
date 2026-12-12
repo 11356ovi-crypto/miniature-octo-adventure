@@ -119,6 +119,9 @@ public class MainActivity extends Activity {
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (isFinishing() || !snapshot.exists()) return;
+                    // A notice is visible only after the owner explicitly publishes it.
+                    Boolean published = snapshot.getBoolean("published");
+                    if (!Boolean.TRUE.equals(published)) return;
                     Object remoteCode = snapshot.get("latestVersionCode");
                     if (!(remoteCode instanceof Number)) return;
                     int latestVersion = ((Number) remoteCode).intValue();
@@ -3374,7 +3377,8 @@ public class MainActivity extends Activity {
             {"◇", "Review Marketplace"},
             {"📁", "Add File"}, {"▣", "Manage Files"},
             {"♙", "View Users"}, {"✉", "Send Notice"},
-            {"▧", "Manage Notices"}, {"▥", "Statistics"}
+            {"↗", "Publish App Update"}, {"▧", "Manage Notices"},
+            {"▥", "Statistics"}
         };
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
@@ -3487,6 +3491,47 @@ public class MainActivity extends Activity {
                     FirebaseFirestore.getInstance().collection("files").add(data)
                         .addOnSuccessListener(ref->Toast.makeText(this,"File link যোগ হয়েছে",Toast.LENGTH_SHORT).show())
                         .addOnFailureListener(e->adminError(e));
+                }).show();
+        } else if (action.equals("Publish App Update")) {
+            EditText versionCode = adminField("New versionCode (number greater than installed)", false);
+            EditText versionName = adminField("Version name (example: 1.3)", false);
+            EditText notes = adminField("Release notes", true);
+            LinearLayout form = column();
+            form.addView(versionCode);
+            form.addView(versionName);
+            form.addView(notes);
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Publish App Update")
+                .setMessage("Publish চাপলে সব ব্যবহারকারীর কাছে আপডেট নোটিশ যাবে।")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Publish", (d, w) -> {
+                    String codeText = versionCode.getText().toString().trim();
+                    String nameText = versionName.getText().toString().trim();
+                    String releaseNotes = notes.getText().toString().trim();
+                    int code;
+                    try {
+                        code = Integer.parseInt(codeText);
+                    } catch (NumberFormatException ex) {
+                        Toast.makeText(this, "সঠিক versionCode দাও", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (code <= BuildConfig.VERSION_CODE || nameText.isEmpty()) {
+                        Toast.makeText(this, "নতুন versionCode বর্তমান অ্যাপের চেয়ে বড় হতে হবে", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Map<String,Object> data = new HashMap<>();
+                    data.put("latestVersionCode", code);
+                    data.put("versionName", nameText);
+                    data.put("releaseNotes", releaseNotes);
+                    data.put("telegramUrl", "https://t.imem.me/panelapkmods");
+                    data.put("published", true);
+                    data.put("publishedAt", System.currentTimeMillis());
+                    FirebaseFirestore.getInstance().collection("app_config")
+                        .document("version").set(data)
+                        .addOnSuccessListener(unused ->
+                            Toast.makeText(this, "নতুন আপডেট নোটিশ প্রকাশ হয়েছে", Toast.LENGTH_LONG).show())
+                        .addOnFailureListener(this::adminError);
                 }).show();
         } else if (action.equals("Send Notice")) {
             EditText title=adminField("Notice title",false);
