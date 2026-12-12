@@ -3995,10 +3995,14 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams memberParams=lp(-1,-2); memberParams.bottomMargin=dp(12); body.addView(memberCard,memberParams);
         }
 
-        if (isOwnerAccount()) {
-            addSettingsAction("Admin Panel", "অ্যাপের কনটেন্ট, নোটিশ ও আপডেট পরিচালনা করো",
-                "shield", () -> showPage("Admin Panel"), false);
-        }
+        addSettingsAction("Admin Panel",
+            isOwnerAccount() ? "Owner Management • কনটেন্ট, নোটিশ ও আপডেট"
+                : "Owner access only • অনুমোদিত Owner অ্যাকাউন্ট প্রয়োজন",
+            "shield", () -> {
+                if (isOwnerAccount()) showPage("Admin Panel");
+                else Toast.makeText(this, "এই অ্যাকাউন্টে Owner Access যাচাই হয়নি।",
+                    Toast.LENGTH_LONG).show();
+            }, false);
 
         LinearLayout settingsCard=row();
         settingsCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -4371,41 +4375,100 @@ public class MainActivity extends Activity {
         com.google.firebase.firestore.DocumentReference ref =
             FirebaseFirestore.getInstance().collection("public_profiles").document(user.getUid());
         ref.get().addOnSuccessListener(doc -> {
-            boolean enabled = doc.exists() && !Boolean.FALSE.equals(doc.getBoolean("discoveryEnabled"));
-            if (enabled) {
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle("Member Discovery চালু আছে")
-                    .setMessage("তোমার নাম ও Member ID সদস্য খোঁজার তালিকায় দেখা যাচ্ছে। বন্ধ করলে অন্যরা আর খুঁজে পাবে না।")
-                    .setNegativeButton("ফিরে যাও", null)
-                    .setPositiveButton("বন্ধ করো", (d, w) -> ref.update(
-                        "discoveryEnabled", false, "updatedAt", System.currentTimeMillis())
-                        .addOnSuccessListener(done -> Toast.makeText(this,
-                            "Member Discovery বন্ধ হয়েছে", Toast.LENGTH_SHORT).show())
-                        .addOnFailureListener(error -> Toast.makeText(this,
-                            "পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show()))
-                    .show();
-            } else {
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle("Member Discovery চালু করবে?")
-                    .setMessage("চালু করলে তোমার নাম ও ৯ সংখ্যার Member ID অন্য সাইন-ইন করা সদস্যরা খুঁজতে পারবে। ইমেইল বা ছবি প্রকাশ হবে না।")
-                    .setNegativeButton("এখন নয়", null)
-                    .setPositiveButton("চালু করো", (d, w) -> {
-                        String name = localPrefs().getString(localAccountKey("profile_display_name"), "");
-                        if (name.trim().isEmpty()) name = user.getDisplayName() == null ? "OVI X User" : user.getDisplayName();
-                        Map<String, Object> publicData = new HashMap<>();
-                        publicData.put("displayName", name);
-                        publicData.put("memberId", getOviMemberId(user));
-                        publicData.put("discoveryEnabled", true);
-                        publicData.put("updatedAt", System.currentTimeMillis());
-                        ref.set(publicData, com.google.firebase.firestore.SetOptions.merge())
-                            .addOnSuccessListener(done -> Toast.makeText(this,
-                                "Member Discovery চালু হয়েছে", Toast.LENGTH_SHORT).show())
-                            .addOnFailureListener(error -> Toast.makeText(this,
-                                "চালু করা যায়নি। Rules পরীক্ষা করো।", Toast.LENGTH_LONG).show());
-                    }).show();
+            boolean enabled = doc.exists() && Boolean.TRUE.equals(doc.getBoolean("discoveryEnabled"));
+            LinearLayout card = column();
+            pad(card, 20, 20, 20, 18);
+            card.setBackground(gradient(26, Color.rgb(250,250,253), Color.rgb(237,240,247)));
+
+            TextView eyebrow = text("OVI X  •  PRIVACY CONTROL", 9,
+                Color.rgb(112,91,145), true);
+            eyebrow.setGravity(Gravity.CENTER);
+            eyebrow.setLetterSpacing(0.12f);
+            card.addView(eyebrow, lp(-1,-2));
+
+            TextView heading = text("Member Discovery", 21, Color.rgb(32,35,48), true);
+            heading.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams headingParams = lp(-1,-2);
+            headingParams.topMargin = dp(10);
+            card.addView(heading, headingParams);
+
+            TextView description = text(
+                "চালু করলে অন্য সাইন-ইন করা সদস্যরা তোমার নাম ও ৯ সংখ্যার Member ID দিয়ে তোমাকে খুঁজতে পারবে। ইমেইল ও প্রোফাইল ছবি প্রকাশ হবে না।",
+                12, Color.rgb(91,96,111), false);
+            description.setGravity(Gravity.CENTER);
+            description.setLineSpacing(dp(4),1f);
+            LinearLayout.LayoutParams descriptionParams = lp(-1,-2);
+            descriptionParams.topMargin = dp(9);
+            card.addView(description, descriptionParams);
+
+            LinearLayout statusCard = row();
+            statusCard.setGravity(Gravity.CENTER_VERTICAL);
+            pad(statusCard,13,12,13,12);
+            statusCard.setBackground(shape(Color.WHITE,Color.rgb(222,225,234),17));
+            LinearLayout statusText = column();
+            statusText.addView(text("Discovery status",12,Color.rgb(42,45,58),true));
+            TextView state = text(enabled ? "চালু আছে" : "বন্ধ আছে",10,
+                enabled ? Color.rgb(30,145,99) : Color.rgb(125,128,140),true);
+            LinearLayout.LayoutParams stateParams = lp(-1,-2);
+            stateParams.topMargin = dp(3);
+            statusText.addView(state,stateParams);
+            statusCard.addView(statusText,new LinearLayout.LayoutParams(0,-2,1));
+
+            Switch toggle = new Switch(this);
+            toggle.setText("চালু");
+            toggle.setTextColor(Color.rgb(42,45,58));
+            toggle.setTextSize(12);
+            toggle.setChecked(enabled);
+            statusCard.addView(toggle,lp(-2,-2));
+            LinearLayout.LayoutParams statusParams = lp(-1,-2);
+            statusParams.topMargin = dp(16);
+            card.addView(statusCard,statusParams);
+
+            TextView save = text("পরিবর্তন সংরক্ষণ করো",13,Color.WHITE,true);
+            save.setGravity(Gravity.CENTER);
+            save.setBackground(gradient(16,Color.rgb(139,105,190),Color.rgb(103,91,161)));
+            LinearLayout.LayoutParams saveParams = lp(-1,48);
+            saveParams.topMargin = dp(14);
+            card.addView(save,saveParams);
+
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setView(card).create();
+            save.setOnClickListener(v -> {
+                boolean next = toggle.isChecked();
+                save.setEnabled(false);
+                save.setText("সংরক্ষণ হচ্ছে…");
+                Map<String,Object> publicData = new HashMap<>();
+                publicData.put("discoveryEnabled",next);
+                publicData.put("updatedAt",System.currentTimeMillis());
+                if (next) {
+                    String name = localPrefs().getString(localAccountKey("profile_display_name"),"");
+                    if (name.trim().isEmpty()) name = user.getDisplayName() == null
+                        ? "OVI X User" : user.getDisplayName();
+                    publicData.put("displayName",name);
+                    publicData.put("memberId",getOviMemberId(user));
+                }
+                ref.set(publicData,com.google.firebase.firestore.SetOptions.merge())
+                    .addOnSuccessListener(done -> {
+                        dialog.dismiss();
+                        Toast.makeText(this,next ? "Member Discovery চালু হয়েছে"
+                            : "Member Discovery বন্ধ হয়েছে",Toast.LENGTH_SHORT).show();
+                    })
+                    .addOnFailureListener(error -> {
+                        save.setEnabled(true);
+                        save.setText("আবার চেষ্টা করো");
+                        Toast.makeText(this,"পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করো।",
+                            Toast.LENGTH_LONG).show();
+                    });
+            });
+            dialog.setCancelable(true);
+            dialog.show();
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+                dialog.getWindow().setLayout(
+                    Math.min(getResources().getDisplayMetrics().widthPixels - dp(36),dp(420)),-2);
             }
-        }).addOnFailureListener(error -> Toast.makeText(this,
-            "Member Discovery status পাওয়া যায়নি", Toast.LENGTH_SHORT).show());
+        }).addOnFailureListener(error ->
+            Toast.makeText(this,"Member Discovery status পাওয়া যায়নি",Toast.LENGTH_SHORT).show());
     }
 
     private void attachClickSounds(View view) {
