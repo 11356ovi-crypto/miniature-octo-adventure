@@ -3553,12 +3553,12 @@ public class MainActivity extends Activity {
         banner("OWNER ACCESS VERIFIED", "OVI X Management • Secure Firestore", "REFRESH",
                 () -> showPage("Admin Panel"));
         String[][] actions = {
-            {"＋", "Add Content"}, {"▤", "Manage Content"},
-            {"◇", "Review Marketplace"},
-            {"📁", "Add File"}, {"▣", "Manage Files"},
-            {"♙", "View Users"}, {"✉", "Send Notice"},
-            {"↗", "Publish App Update"}, {"▧", "Manage Notices"},
-            {"▥", "Statistics"}
+            {"apps", "Add Content"}, {"books", "Manage Content"},
+            {"explore", "Review Marketplace"},
+            {"download", "Add File"}, {"files", "Manage Files"},
+            {"profile", "View Users"}, {"channel", "Send Notice"},
+            {"info", "Publish App Update"}, {"history", "Manage Notices"},
+            {"tools", "Statistics"}
         };
         for (int i=0; i<actions.length; i+=2) {
             LinearLayout r = row();
@@ -3566,17 +3566,30 @@ public class MainActivity extends Activity {
                 final String action = actions[j][1];
                 LinearLayout tile = column();
                 tile.setGravity(Gravity.CENTER);
-                pad(tile, 6, 14, 6, 14);
-                tile.setBackground(shape(PANEL, PURPLE, 16));
-                TextView ic = text(actions[j][0], 24, WHITE, true);
-                tile.addView(ic);
+                pad(tile, 7, 12, 7, 12);
+                tile.setBackground(shape(PANEL, PURPLE, 18));
+
+                LinearLayout iconTile = column();
+                iconTile.setGravity(Gravity.CENTER);
+                iconTile.setBackground(shape(Color.rgb(250, 235, 243),
+                    Color.rgb(224, 190, 207), 14));
+                AppIconView ic = new AppIconView(actions[j][0],
+                    Color.rgb(178, 91, 132));
+                iconTile.addView(ic, lp(27, 27));
+                tile.addView(iconTile, lp(44, 44));
+
                 TextView label = text(action, 12, WHITE, true);
                 label.setGravity(Gravity.CENTER);
-                tile.addView(label);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(88), 1);
+                LinearLayout.LayoutParams labelParams = lp(-1, -2);
+                labelParams.topMargin = dp(7);
+                tile.addView(label, labelParams);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(104), 1);
                 p.setMargins(dp(4), dp(4), dp(4), dp(4));
                 r.addView(tile, p);
-                tile.setOnClickListener(v -> openAdminAction(action));
+                tile.setOnClickListener(v -> {
+                    animatePress(tile);
+                    openAdminAction(action);
+                });
             }
             body.addView(r);
         }
