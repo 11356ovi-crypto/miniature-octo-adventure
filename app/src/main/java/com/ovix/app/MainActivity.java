@@ -1180,7 +1180,6 @@ public class MainActivity extends Activity {
             
             case "Community": buildCommunity(); break;
             case "Messenger": buildMessenger(); break;
-            case "Games": buildCatalog("Games"); break;
             case "Apps": buildCatalog("Apps"); break;
             case "Files": case "Digital Files": buildFiles(); break;
             case "Profile": buildProfile(); break;
