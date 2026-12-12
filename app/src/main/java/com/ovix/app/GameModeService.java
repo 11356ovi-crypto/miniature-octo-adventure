@@ -23,6 +23,7 @@ public class GameModeService extends Service {
     private Thread worker;
     private String lastState = "";
     private boolean gameWasSeen = false;
+    private RootPerformanceController rootPerformance;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private android.view.WindowManager overlayWindow;
     private android.view.View gameOverlay;
@@ -37,6 +38,9 @@ public class GameModeService extends Service {
         super.onCreate();
         createChannel();
         createEventChannel();
+        rootPerformance = new RootPerformanceController(this);
+        // Recover any saved CPU governor values left behind by an interrupted session.
+        rootPerformance.restoreOriginal();
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -54,11 +58,15 @@ public class GameModeService extends Service {
             String foreground = readForegroundPackage();
             boolean inGame = isInstalledGame(foreground);
             if (inGame) {
+                if (!gameWasSeen && rootPerformance != null) {
+                    rootPerformance.enablePerformance();
+                }
                 gameWasSeen = true;
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                     .putBoolean("game_mode_enabled", true).apply();
                 publishState("GAME MODE ON • " + friendlyName(foreground));
             } else if (gameWasSeen) {
+                if (rootPerformance != null) rootPerformance.restoreOriginal();
                 gameWasSeen = false;
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                     .putBoolean("game_mode_enabled", false).apply();
@@ -238,6 +246,7 @@ public class GameModeService extends Service {
     @Override public void onDestroy() {
         running = false;
         if (worker != null) worker.interrupt();
+        if (rootPerformance != null) rootPerformance.restoreOriginal();
         handler.removeCallbacks(removeOverlay);
         handler.post(removeOverlay);
         super.onDestroy();
