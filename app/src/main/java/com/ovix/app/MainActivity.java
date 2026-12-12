@@ -2007,9 +2007,9 @@ public class MainActivity extends Activity {
         card.setGravity(Gravity.CENTER_VERTICAL);
         pad(card, 13, 11, 13, 11);
         card.setBackground(shape(PANEL, PURPLE2, 15));
-        TextView icon = text(iconText, 20, Color.rgb(206, 128, 170), true);
-        icon.setGravity(Gravity.CENTER);
-        card.addView(icon, lp(38, 42));
+        int animeIndex = title.contains("Display") ? 5 : title.contains("Network") ? 6
+                : title.contains("Battery") ? 7 : title.contains("Alert") ? 4 : 1;
+        card.addView(makeGameAnimeAvatar(animeIndex, 42), lp(42, 42));
         LinearLayout labels = column();
         labels.addView(text(title, 12, WHITE, true));
         TextView sub = text(subtitle, 10, MUTED, false);
@@ -2080,6 +2080,7 @@ public class MainActivity extends Activity {
         card.setBackground(shape(PANEL, PURPLE2, 14));
         LinearLayout heading = row(); heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(text(title, 11, WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        heading.addView(makeGameAnimeAvatar(suffix.equals("fps") ? 2 : 3, 38), lp(38, 38));
         TextView value = text(initial + (suffix.equals("fps") ? " FPS" : ""), 15,
             Color.rgb(206, 128, 170), true);
         heading.addView(value);
