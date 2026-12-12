@@ -2122,6 +2122,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams dndToggleP = lp(-1, 42);
         dndToggleP.topMargin = dp(12);
         dndCard.addView(dndToggle, dndToggleP);
+        dndToggle.setTag("ovix_special_sound");
         dndToggle.setOnClickListener(v -> {
             boolean next = !localPrefs().getBoolean("dnd_during_game", false);
             if (next && !hasDndAccess()) {
@@ -4311,7 +4312,7 @@ public class MainActivity extends Activity {
 
     private void attachClickSounds(View view) {
         if (view == null) return;
-        if (view.isClickable()) {
+        if (view.isClickable() && !"ovix_special_sound".equals(view.getTag())) {
             view.setOnTouchListener((v, event) -> {
                 if (event.getAction() == MotionEvent.ACTION_UP) playUiSound(0);
                 return false;
