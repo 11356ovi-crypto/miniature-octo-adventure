@@ -1331,12 +1331,6 @@ public class MainActivity extends Activity {
                         return true;
                     });
                 }
-                if (isOwnerAccount()) {
-                    navMenu.getMenu().add("Admin Panel").setOnMenuItemClickListener(item -> {
-                        showPage("Admin Panel");
-                        return true;
-                    });
-                }
                 navMenu.show();
             });
             LinearLayout titleBox = column();
@@ -1368,17 +1362,9 @@ public class MainActivity extends Activity {
             brandTitle.addView(text("OVI X OFFICIAL 〘VIP〙", 16, WHITE, true));
             brandTitle.addView(text("YOUR DIGITAL WORLD", 8, MUTED, true));
             homeTop.addView(brandTitle, new LinearLayout.LayoutParams(0, -2, 1));
-            if (isOwnerAccount()) {
-                TextView admin = text("ADMIN", 10, WHITE, true);
-                admin.setGravity(Gravity.CENTER);
-                admin.setBackground(shape(PANEL2, PURPLE2, 14));
-                homeTop.addView(admin, lp(58, 34));
-                admin.setOnClickListener(v -> showPage("Admin Panel"));
-            } else {
-                ImageView game = makeGameAnimeAvatar(7, 36);
-                homeTop.addView(game, lp(40, 40));
-                game.setOnClickListener(v -> showPage("Game Mode"));
-            }
+            ImageView game = makeGameAnimeAvatar(7, 36);
+            homeTop.addView(game, lp(40, 40));
+            game.setOnClickListener(v -> showPage("Game Mode"));
             LinearLayout.LayoutParams topParams = lp(-1, 48);
             topParams.setMargins(dp(8), dp(1), dp(8), dp(2));
             root.addView(homeTop, topParams);
@@ -4007,6 +3993,11 @@ public class MainActivity extends Activity {
             View.OnClickListener copyMember=v->{android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE); cm.setPrimaryClip(android.content.ClipData.newPlainText("OVI X Member ID",memberId)); Toast.makeText(this,"Member ID কপি হয়েছে",Toast.LENGTH_SHORT).show();};
             copy.setOnClickListener(copyMember); number.setOnClickListener(copyMember); memberCard.setOnClickListener(copyMember);
             LinearLayout.LayoutParams memberParams=lp(-1,-2); memberParams.bottomMargin=dp(12); body.addView(memberCard,memberParams);
+        }
+
+        if (isOwnerAccount()) {
+            addSettingsAction("Admin Panel", "অ্যাপের কনটেন্ট, নোটিশ ও আপডেট পরিচালনা করো",
+                "shield", () -> showPage("Admin Panel"), false);
         }
 
         LinearLayout settingsCard=row();
