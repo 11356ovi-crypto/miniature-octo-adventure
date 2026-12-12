@@ -31,12 +31,9 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Configure Owner UID
-        env:
-          OWNER_UID: ${{ secrets.OWNER_UID }}
+      - name: Configure Owner Member ID
         run: |
-          test -n "$OWNER_UID"
-          printf '%s' "$OWNER_UID" > .owner_uid
+          printf '%s' '660418806' > .owner_uid
 
       - name: Diagnose Google Sign-In configuration
         run: |
