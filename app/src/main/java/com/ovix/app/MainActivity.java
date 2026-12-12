@@ -1965,8 +1965,8 @@ public class MainActivity extends Activity {
                     Toast.makeText(this, "Sensitivity 90 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
                     showPage("Game Mode", false);
                 });
-        addGamePreferenceSlider("FPS Preference", "তোমার পছন্দের FPS মান সংরক্ষণ করো",
-                60, 120, localPrefs().getInt("game_fps_target", 120),
+        addGamePreferenceSlider("FPS Preference", "৬০–২৬৫ FPS পছন্দ হিসেবে সংরক্ষণ করো",
+                60, 265, localPrefs().getInt("game_fps_target", 120),
                 value -> localPrefs().edit().putInt("game_fps_target", value).apply(), "fps");
         addGamePreferenceSlider("Aim Sensitivity", "এটি প্রিসেট হিসেবে থাকে—গেমে নিজে প্রয়োগ করো",
                 0, 100, localPrefs().getInt("game_sensitivity", 90),
