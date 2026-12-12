@@ -1861,7 +1861,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildGameMode() {
-        banner("OVI X GAME MODE", "গেমিংয়ের দরকারি কন্ট্রোল এক জায়গায়", "HOME", () -> showPage("Home"));
+        banner("OVI X GAME MODE", "স্মার্ট গেমিং • পারফরম্যান্স • কন্ট্রোল", "HOME", () -> showPage("Home"));
 
         boolean enabled = localPrefs().getBoolean("game_mode_enabled", false);
         LinearLayout hero = column();
@@ -1875,13 +1875,13 @@ public class MainActivity extends Activity {
         LinearLayout statusCol = column();
         LinearLayout.LayoutParams statusP = new LinearLayout.LayoutParams(0, -2, 1);
         statusP.leftMargin = dp(14);
-        TextView eyebrow = text("OVI X  •  GAME MODE", 10, Color.rgb(225, 157, 194), true);
+        TextView eyebrow = text("OVI X  •  GAMING EXPERIENCE", 10, Color.rgb(225, 157, 194), true);
         statusCol.addView(eyebrow);
         TextView state = text(enabled ? "ACTIVE" : "READY", 25,
                 enabled ? Color.rgb(105, 225, 168) : WHITE, true);
         LinearLayout.LayoutParams stateP = lp(-1, -2); stateP.topMargin = dp(4);
         statusCol.addView(state, stateP);
-        TextView statusHint = text(enabled ? "গেমিং প্রোফাইল চালু" : "গেম চালুর জন্য প্রস্তুত", 11,
+        TextView statusHint = text(enabled ? "গেমিং প্রোফাইল চালু" : "তোমার গেম শনাক্ত হলে অটো চালু হবে", 11,
                 Color.rgb(205, 205, 220), false);
         statusCol.addView(statusHint);
         heroTop.addView(statusCol, statusP);
@@ -1936,7 +1936,7 @@ public class MainActivity extends Activity {
             body.addView(empty, lp(-1, -2));
         }
 
-        addGameSectionHeader("PERFORMANCE", "হালকা ও ব্যালান্সড গেমিং প্রোফাইল", 0);
+        addGameSectionHeader("PERFORMANCE MODE", "Power Saving, Balanced ও Performance প্রোফাইল", 0);
         String profile = localPrefs().getString("game_performance_profile", "Balanced");
         String[] profiles = {"Power Saving", "Balanced", "Performance"};
         String[] profileIcons = {"☾", "◉", "ϟ"};
@@ -1971,13 +1971,13 @@ public class MainActivity extends Activity {
             pad(choice, 5, 9, 5, 9);
             choice.setBackground(shape(item.equals(profile) ? Color.rgb(75, 52, 94) : PANEL2,
                     PURPLE2, 14));
-            TextView symbol = text(profileIcons[i], 21,
-                    item.equals(profile) ? Color.rgb(231, 157, 197) : WHITE, true);
-            symbol.setGravity(Gravity.CENTER);
-            choice.addView(symbol, lp(-1, 27));
+            ImageView profileAnime = makeGameAnimeAvatar(i + 1, 34);
+            choice.addView(profileAnime, lp(34, 34));
             TextView label = text(item, 9, WHITE, true);
             label.setGravity(Gravity.CENTER);
-            choice.addView(label, lp(-1, -2));
+            LinearLayout.LayoutParams profileLabelP = lp(-1, -2);
+            profileLabelP.topMargin = dp(6);
+            choice.addView(label, profileLabelP);
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(66), 1);
             cp.setMargins(dp(3), 0, dp(3), 0);
             profileRow.addView(choice, cp);
@@ -1989,7 +1989,7 @@ public class MainActivity extends Activity {
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
 
-        addGameSectionHeader("AIM & CONTROL", "নিজের কন্ট্রোল পছন্দমতো সাজাও", 1);
+        addGameSectionHeader("AIM & CONTROL", "Sensitivity প্রিসেট ও নিজের কন্ট্রোল মান", 1);
         addGameToolCard("⌖", "Aim Sensitivity", "৭০ ও ৯০ প্রিসেট অথবা নিজের পছন্দের মান বেছে নাও",
                 () -> showPage("Game Mode", false));
         addGameToolCard("70", "Sensitivity 70", "হালকা কন্ট্রোল সেটিংস হিসেবে সংরক্ষণ",
@@ -2020,6 +2020,29 @@ public class MainActivity extends Activity {
                 () -> openSystemSettings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
         addGameToolCard("⌃", "Game Status Alert", "গেম চালু বা বন্ধ হলে ছোট নোটিফিকেশন",
                 () -> requestFloatingAlertPermission());
+
+        addGameSectionHeader("QUICK ACCESS", "গেম খেলার সময় দরকারি ফোন সেটিংস", 5);
+        addGameToolCard("♫", "Sound Settings", "গেমের সাউন্ড ও ভলিউম নিয়ন্ত্রণ",
+                () -> openSystemSettings(android.provider.Settings.ACTION_SOUND_SETTINGS));
+        addGameToolCard("◐", "Do Not Disturb", "নোটিফিকেশন কমাতে DND সেটিংস খোলো",
+                () -> openSystemSettings(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+        addGameToolCard("▦", "Storage Settings", "ফোনের স্টোরেজ অবস্থা দেখো",
+                () -> openSystemSettings(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+
+        LinearLayout footer = row();
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        pad(footer, 12, 10, 12, 10);
+        footer.setBackground(gradient(16, Color.rgb(43, 32, 58), Color.rgb(24, 31, 48)));
+        footer.addView(makeGameAnimeAvatar(6, 42), lp(42, 42));
+        LinearLayout footerText = column();
+        pad(footerText, 10, 0, 0, 0);
+        footerText.addView(text("OVI X  •  PLAY SMART", 10, WHITE, true));
+        footerText.addView(text("তোমার গেমিং সেটআপ, এক জায়গায়", 10, MUTED, false));
+        footer.addView(footerText, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams footerP = lp(-1, -2);
+        footerP.topMargin = dp(5);
+        footerP.bottomMargin = dp(18);
+        body.addView(footer, footerP);
     }
 
     private void addGameSectionHeader(String title, String subtitle, int animeIndex) {
