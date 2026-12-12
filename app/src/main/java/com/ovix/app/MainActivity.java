@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        darkMode = localPrefs().getBoolean("dark_mode", false);
+        darkMode = localPrefs().getBoolean("dark_mode", true);
         applyThemePalette();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -1173,6 +1173,8 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Reels": buildReels(); break;
+            case "Videos & Music": buildVideosMusic(); break;
             case "Game Shop": buildGameShop(); break;
             case "Support": buildSupport(); break;
             
@@ -1585,95 +1587,151 @@ public class MainActivity extends Activity {
     private void buildHome() {
         FirebaseUser activeUser = FirebaseAuth.getInstance().getCurrentUser();
         String greetingName = activeUser != null && activeUser.getDisplayName() != null
-            ? activeUser.getDisplayName() : "OVI X Player";
+            ? activeUser.getDisplayName() : "OVI X Member";
 
-        // The original Anime hero stays in its existing position and remains unchanged.
+        // Keep the existing Anime hero/video in its original Home position.
         addAnimeHero();
 
         LinearLayout welcome = column();
-        pad(welcome, 15, 13, 15, 13);
-        welcome.setBackground(shape(Color.rgb(255,255,255), Color.rgb(226,220,240), 18));
-        welcome.addView(text("Welcome to OVI X", 18, WHITE, true));
-        welcome.addView(text("Game top-up • Digital vouchers • Player services", 11, MUTED, false));
-        LinearLayout.LayoutParams welcomeParams=lp(-1,-2);
-        welcomeParams.topMargin=dp(8);
-        body.addView(welcome,welcomeParams);
+        pad(welcome, 15, 12, 15, 12);
+        welcome.setBackground(shape(PANEL, PURPLE2, 18));
+        welcome.addView(text("Welcome back", 17, WHITE, true));
+        welcome.addView(text(greetingName, 12, MUTED, false));
+        LinearLayout.LayoutParams welcomeParams = lp(-1, -2);
+        welcomeParams.topMargin = dp(9);
+        body.addView(welcome, welcomeParams);
 
-        LinearLayout quick = row();
-        quick.setGravity(Gravity.CENTER_VERTICAL);
-        String[] quickLabels={"TOP UP","MY ACCOUNT","SUPPORT"};
-        String[] quickPages={"Game Shop","Profile","Support"};
-        String[] quickIcons={"game","profile","chat"};
-        for(int i=0;i<quickLabels.length;i++){
-            final String destination=quickPages[i];
-            LinearLayout tile=column();
-            tile.setGravity(Gravity.CENTER);
-            pad(tile,7,9,7,8);
-            tile.setBackground(shape(Color.rgb(255,255,255),Color.rgb(230,224,242),15));
-            AppIconView icon=new AppIconView(quickIcons[i],Color.rgb(100,72,160));
-            tile.addView(icon,lp(28,28));
-            TextView label=text(quickLabels[i],8,WHITE,true);
+        section("STORIES", "HISTORY", () -> showPage("Recent Activity"));
+        LinearLayout stories = row();
+        stories.setGravity(Gravity.CENTER_VERTICAL);
+        String[] storyNames = {"Your Story", "OVI X", "Friends", "Anime"};
+        String[] storyPages = {"Profile", "Community", "Community", "Music & Audio"};
+        for (int i = 0; i < storyNames.length; i++) {
+            final String destination = storyPages[i];
+            LinearLayout item = column();
+            item.setGravity(Gravity.CENTER);
+            TextView circle = text(i == 0 ? "+" : (i == 3 ? "▶" : "OX"), 20,
+                WHITE, true);
+            circle.setGravity(Gravity.CENTER);
+            circle.setBackground(shape(PANEL2, PURPLE2, 40));
+            item.addView(circle, lp(52, 52));
+            TextView label = text(storyNames[i], 9, WHITE, false);
             label.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams labelParams=lp(-1,17);
-            labelParams.topMargin=dp(4);
-            tile.addView(label,labelParams);
-            LinearLayout.LayoutParams tileParams=new LinearLayout.LayoutParams(0,dp(65),1);
-            tileParams.setMargins(dp(3),dp(10),dp(3),0);
-            quick.addView(tile,tileParams);
-            tile.setOnClickListener(v->{animatePress(tile);showPage(destination);});
+            LinearLayout.LayoutParams labelParams = lp(66, 22);
+            labelParams.topMargin = dp(3);
+            item.addView(label, labelParams);
+            stories.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
+            item.setOnClickListener(v -> showPage(destination));
         }
-        body.addView(quick);
+        body.addView(stories);
 
-        LinearLayout walletCard=column();
-        pad(walletCard,15,14,15,14);
-        walletCard.setBackground(gradient(20,Color.rgb(71,48,132),Color.rgb(42,29,91)));
-        walletCard.addView(text("OVI X WALLET",10,Color.rgb(229,220,255),true));
-        walletCard.addView(text("Manage your balance",19,Color.WHITE,true));
-        walletCard.addView(text("Add money and view payment information when the verified payment service is available.",10,Color.rgb(231,226,244),false));
-        TextView walletButton=text("OPEN WALLET  ›",11,Color.WHITE,true);
-        walletButton.setGravity(Gravity.CENTER);
-        walletButton.setBackground(shape(Color.rgb(105,80,174),Color.rgb(155,135,210),14));
-        LinearLayout.LayoutParams walletButtonParams=lp(-1,42);
-        walletButtonParams.topMargin=dp(10);
-        walletCard.addView(walletButton,walletButtonParams);
-        walletButton.setOnClickListener(v->showPage("Wallet"));
-        LinearLayout.LayoutParams walletParams=lp(-1,-2);
-        walletParams.topMargin=dp(12);
-        body.addView(walletCard,walletParams);
-
-        section("POPULAR TOP-UP","SEE ALL",()->showPage("Game Shop"));
-        String[][] games={
-            {"Free Fire","Diamonds • Weekly • Monthly","game"},
-            {"PUBG Mobile","UC packages","apps"},
-            {"eFootball","Coins and event offers","apps"},
-            {"TikTok Coins","Digital coin packages","wallet"}
-        };
-        for(int i=0;i<games.length;i+=2){
-            LinearLayout line=row();
-            for(int j=i;j<Math.min(i+2,games.length);j++){
-                final String title=games[j][0];
-                LinearLayout card=column();
-                pad(card,12,11,12,11);
-                card.setBackground(shape(Color.WHITE,Color.rgb(229,224,240),17));
-                AppIconView gameIcon=new AppIconView(games[j][2],Color.rgb(105,76,166));
-                card.addView(gameIcon,lp(38,38));
-                TextView name=text(title,13,WHITE,true);
-                LinearLayout.LayoutParams nameParams=lp(-1,-2);
-                nameParams.topMargin=dp(7);
-                card.addView(name,nameParams);
-                card.addView(text(games[j][1],9,MUTED,false));
-                LinearLayout.LayoutParams cardParams=new LinearLayout.LayoutParams(0,-2,1);
-                cardParams.setMargins(dp(3),dp(4),dp(3),dp(4));
-                line.addView(card,cardParams);
-                card.setOnClickListener(v->showPage("Game Shop"));
-            }
-            body.addView(line);
+        section("WATCH & LISTEN", "SEE ALL", () -> showPage("Videos & Music"));
+        LinearLayout mediaRow = row();
+        String[] mediaNames = {"Music", "Videos"};
+        String[] mediaIcons = {"♫", "▶"};
+        String[] mediaUrls = {"https://music.youtube.com", "https://www.youtube.com"};
+        for (int i = 0; i < mediaNames.length; i++) {
+            final String url = mediaUrls[i];
+            LinearLayout card = column();
+            pad(card, 14, 15, 14, 15);
+            card.setGravity(Gravity.CENTER);
+            card.setBackground(gradient(18, Color.rgb(54, 29, 91), Color.rgb(24, 22, 39)));
+            TextView icon = text(mediaIcons[i], 30, WHITE, true);
+            icon.setGravity(Gravity.CENTER);
+            card.addView(icon, lp(-1, 42));
+            TextView label = text(mediaNames[i], 13, WHITE, true);
+            label.setGravity(Gravity.CENTER);
+            card.addView(label);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(92), 1);
+            cp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            mediaRow.addView(card, cp);
+            card.setOnClickListener(v -> openUrl(url));
         }
+        body.addView(mediaRow);
 
-        section("MORE SERVICES","",null);
-        addGuideItem("My Orders","অর্ডারের অবস্থা ও ডেলিভারি তথ্য দেখো।","Game Shop","OPEN");
-        addGuideItem("My Account","প্রোফাইল ও অ্যাকাউন্ট সেটিংস পরিচালনা করো।","Profile","OPEN");
-        addGuideItem("Customer Support","সাহায্য বা যোগাযোগের তথ্য দেখো।","Support","CONTACT");
+        section("REELS", "SEE ALL", () -> showPage("Reels"));
+        TextView reelsPreview = text("Short videos • Swipe and discover", 12, WHITE, true);
+        reelsPreview.setGravity(Gravity.CENTER_VERTICAL);
+        pad(reelsPreview, 14, 12, 14, 12);
+        reelsPreview.setBackground(shape(PANEL, PURPLE2, 16));
+        body.addView(reelsPreview, lp(-1, 54));
+        reelsPreview.setOnClickListener(v -> showPage("Reels"));
+
+        section("YOUR OVI X", "", null);
+        addGuideItem("Game Shop", "গেম ও অ্যাপ সম্পর্কিত আগের বিভাগ", "Game Shop", "OPEN");
+        addGuideItem("Marketplace", "কমিউনিটির তালিকা দেখো", "Marketplace", "OPEN");
+        addGuideItem("Community", "সদস্যদের সঙ্গে যুক্ত হও", "Community", "OPEN");
+        addGuideItem("Messenger", "ব্যক্তিগত মেসেজ", "Messenger", "OPEN");
+        addGuideItem("Files & Downloads", "ফাইল ও ডাউনলোড", "Files", "OPEN");
+        addGuideItem("Support", "সাহায্য ও যোগাযোগ", "Support", "OPEN");
+        addGuideItem("Settings & Profile", "অ্যাকাউন্ট, থিম ও সেটিংস", "Profile", "OPEN");
+    }
+
+    private void buildReels() {
+        banner("OVI X REELS", "Short videos and creator posts", "REFRESH",
+            () -> showPage("Reels"));
+        TextView note = text("OVI X-এ প্রকাশিত Reels এখানে দেখা যাবে। ভিডিও প্রকাশ করতে হলে অনুমোদিত content link যোগ করতে হবে।", 11, MUTED, false);
+        pad(note, 12, 10, 12, 10);
+        note.setBackground(shape(PANEL, PURPLE2, 14));
+        body.addView(note, lp(-1, -2));
+
+        section("LATEST REELS", "", null);
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            body.addView(text("Reels দেখতে Login করো।", 12, MUTED, false));
+            return;
+        }
+        FirebaseFirestore.getInstance().collection("content")
+            .whereEqualTo("category", "Reels").limit(30).get()
+            .addOnSuccessListener(snapshot -> {
+                if (!"Reels".equals(currentPage) || isFinishing()) return;
+                if (snapshot.isEmpty()) {
+                    body.addView(text("এখনো কোনো Reels প্রকাশ করা হয়নি।", 12, MUTED, false));
+                    return;
+                }
+                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                    String title = doc.getString("title");
+                    String description = doc.getString("description");
+                    String url = doc.getString("url");
+                    String imageUrl = doc.getString("imageUrl");
+                    if (title == null) title = "OVI X Reel";
+                    if (description == null) description = "";
+                    if (url == null || !url.startsWith("https://")) continue;
+                    LinearLayout card = column();
+                    pad(card, 12, 10, 12, 10);
+                    card.setBackground(shape(PANEL, PURPLE2, 16));
+                    if (imageUrl != null && imageUrl.startsWith("https://")) {
+                        ImageView thumbnail = new ImageView(this);
+                        thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        card.addView(thumbnail, lp(-1, 170));
+                        loadCardImage(thumbnail, imageUrl);
+                    }
+                    card.addView(text(title, 14, WHITE, true));
+                    if (!description.isEmpty()) card.addView(text(description, 10, MUTED, false));
+                    TextView play = text("WATCH REEL  ▶", 11, WHITE, true);
+                    play.setGravity(Gravity.CENTER);
+                    play.setBackground(shape(PURPLE2, PURPLE, 13));
+                    LinearLayout.LayoutParams pp = lp(-1, 40);
+                    pp.topMargin = dp(8);
+                    card.addView(play, pp);
+                    card.setOnClickListener(v -> openUrl(url));
+                    LinearLayout.LayoutParams cardParams = lp(-1, -2);
+                    cardParams.topMargin = dp(9);
+                    body.addView(card, cardParams);
+                }
+            })
+            .addOnFailureListener(error -> {
+                if ("Reels".equals(currentPage)) body.addView(text("Reels লোড হয়নি। Internet ও Firestore Rules পরীক্ষা করো।", 11, MUTED, false));
+            });
+    }
+
+    private void buildVideosMusic() {
+        banner("OVI X MEDIA", "Watch videos and listen to music", "REFRESH",
+            () -> showPage("Videos & Music"));
+        addWebEntry("YouTube", "ভিডিও ও Shorts দেখো", "https://www.youtube.com", "Online", "Video");
+        addWebEntry("YouTube Music", "গান ও প্লেলিস্ট", "https://music.youtube.com", "Online", "Music");
+        addWebEntry("Spotify", "গান ও পডকাস্ট", "https://open.spotify.com", "Online", "Music");
+        addWebEntry("SoundCloud", "নতুন অডিও খুঁজে নাও", "https://soundcloud.com", "Online", "Music");
     }
 
     // Dedicated support page keeps external contact links away from the Home feed.
@@ -4102,101 +4160,42 @@ public class MainActivity extends Activity {
 
     private void buildBottom() {
         bottom = row();
-        bottom.setBackground(shape(Color.rgb(255,255,255),
-            Color.rgb(229,231,236), 25));
-        bottom.setElevation(dp(18));
+        bottom.setBackground(shape(PANEL, PURPLE2, 24));
+        bottom.setElevation(dp(12));
         bottom.setClipToOutline(true);
-        pad(bottom, 7, 7, 7, 7);
-        String[] pages = {"Home", "Explore", "Marketplace", "Downloads", "Saved", "Profile"};
-        String[] labels = {"Home", "Explore", "Market", "Files", "Saved", "Profile"};
-        String[] iconKeys = {"home", "explore", "apps", "download", "saved", "profile"};
-        for (int i=0; i<pages.length; i++) {
+        pad(bottom, 6, 6, 6, 6);
+        String[] pages = {"Home", "Reels", "Messenger", "Explore", "Profile"};
+        String[] labels = {"Home", "Reels", "Chat", "Explore", "Profile"};
+        String[] iconKeys = {"home", "video", "chat", "explore", "profile"};
+        for (int i = 0; i < pages.length; i++) {
             final String page = pages[i];
-            boolean selected;
-            if (page.equals("Home")) {
-                selected = currentPage.equals("Home");
-            } else if (page.equals("Explore")) {
-                selected = currentPage.equals("Explore") || currentPage.equals("Online")
-                    || currentPage.equals("Games") || currentPage.equals("Apps")
-                    || currentPage.equals("Tools") || currentPage.equals("Education")
-                    || currentPage.equals("Books & PDF") || currentPage.equals("Admission & Study")
-                    || currentPage.equals("Video & Editing") || currentPage.equals("Photo & Design")
-                    || currentPage.equals("Music & Audio") || currentPage.equals("Social & Communication")
-                    || currentPage.equals("Productivity") || currentPage.equals("Wallpapers & Themes")
-                    || currentPage.equals("Community") || currentPage.equals("Messenger")
-                    || currentPage.equals("VIP Zone") || currentPage.equals("Marketplace")
-                    || currentPage.equals("How to Use");
-            } else if (page.equals("Downloads")) {
-                selected = currentPage.equals("Downloads") || currentPage.equals("Files");
-            } else if (page.equals("Saved")) {
-                selected = currentPage.equals("Saved") || currentPage.equals("Saved Items")
-                    || currentPage.equals("Recent Activity");
-            } else {
-                selected = currentPage.equals("Profile") || currentPage.equals("My Account");
-            }
+            boolean selected = currentPage.equals(page)
+                || ("Messenger".equals(page) && "Chat".equals(currentPage))
+                || ("Explore".equals(page) && ("Online".equals(currentPage)
+                    || "Games".equals(currentPage) || "Apps".equals(currentPage)
+                    || "Tools".equals(currentPage) || "Marketplace".equals(currentPage)
+                    || "Community".equals(currentPage) || "Files".equals(currentPage)
+                    || "Support".equals(currentPage) || "Game Shop".equals(currentPage)
+                    || "Videos & Music".equals(currentPage)));
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER);
-            item.setBackground(selected
-                ? shape(Color.rgb(238,240,244), Color.rgb(220,222,228), 18)
-                : shape(Color.TRANSPARENT, 0, 18));
-            item.setAlpha(selected ? 1f : 0.76f);
-            int color = selected ? Color.rgb(35,37,42) : Color.rgb(125,130,139);
-            if (page.equals("Profile")) {
-                ImageView avatar = new ImageView(this);
-                avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                GradientDrawable avatarFrame = new GradientDrawable();
-                avatarFrame.setShape(GradientDrawable.OVAL);
-                avatarFrame.setColor(Color.TRANSPARENT);
-                avatarFrame.setStroke(dp(1.5f), selected
-                    ? Color.rgb(80, 84, 92) : Color.rgb(205, 208, 215));
-                avatar.setBackground(avatarFrame);
-                avatar.setClipToOutline(true);
-                avatar.setImageBitmap(getNavProfileBitmap());
-                item.addView(avatar, lp(27,27));
-            } else {
-                LinearLayout iconHolder = column();
-                iconHolder.setGravity(Gravity.CENTER);
-                if (selected) {
-                    iconHolder.setBackground(shape(Color.rgb(232,234,239),
-                        Color.rgb(220,222,228), 10));
-                    iconHolder.setElevation(dp(2));
-                }
-                AppIconView ic = new AppIconView(iconKeys[i], color);
-                iconHolder.addView(ic, lp(22,22));
-                LinearLayout.LayoutParams iconParams = lp(30,30);
-                item.addView(iconHolder, iconParams);
-            }
-            TextView label = text(labels[i], 9, color, selected);
+            item.setBackground(selected ? shape(PANEL2, PURPLE2, 14)
+                : shape(Color.TRANSPARENT, 0, 14));
+            int color = selected ? PURPLE : MUTED;
+            AppIconView icon = new AppIconView(iconKeys[i], color);
+            item.addView(icon, lp(25, 25));
+            TextView label = text(labels[i], 9, selected ? WHITE : MUTED, selected);
             label.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams labelLp = lp(-1, 14);
-            labelLp.topMargin = dp(1);
-            item.addView(label, labelLp);
+            item.addView(label, lp(-1, 17));
             bottom.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
             item.setOnClickListener(v -> {
                 animatePress(item);
                 showPage(page);
             });
         }
-        LinearLayout.LayoutParams p = lp(-1, 64);
+        LinearLayout.LayoutParams p = lp(-1, 60);
         p.setMargins(dp(12), dp(5), dp(12), dp(9));
         root.addView(bottom, p);
-        // A tiny selected-tab lift gives the dock a smooth, lively iPhone-like feel
-        // without adding a video, extra row, or consuming screen space.
-        for (int i = 0; i < bottom.getChildCount(); i++) {
-            View tab = bottom.getChildAt(i);
-            if (tab.getBackground() != null && i < pages.length) {
-                String tabPage = pages[i];
-                boolean active = tabPage.equals(currentPage)
-                    || (tabPage.equals("Explore") && ("Games".equals(currentPage)
-                    || "Apps".equals(currentPage) || "Online".equals(currentPage)));
-                if (active) {
-                    tab.setScaleX(0.94f); tab.setScaleY(0.94f);
-                    tab.animate().scaleX(1f).scaleY(1f).setDuration(260)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(0.8f))
-                        .start();
-                }
-            }
-        }
     }
     @Override protected void onStart() {
         super.onStart();
