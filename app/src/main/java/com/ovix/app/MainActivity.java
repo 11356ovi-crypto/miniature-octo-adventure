@@ -968,7 +968,7 @@ public class MainActivity extends Activity {
                 case "music": case "video": accent = Color.rgb(160, 83, 133); break;
                 case "boost": accent = Color.rgb(225, 151, 92); break;
                 case "activity": accent = Color.rgb(68, 164, 151); break;
-                case "history": case "explore": case "channel": case "info": accent = Color.rgb(143, 91, 126); break;
+                case "history": case "explore": case "channel": case "info": case "settings": accent = Color.rgb(143, 91, 126); break;
                 default: accent = Color.rgb(157, 77, 112); break;
             }
             tint = darkMode ? blendColor(Color.rgb(244, 220, 232), accent, 0.42f) : accent;
@@ -1136,6 +1136,13 @@ public class MainActivity extends Activity {
                     p.setStyle(Paint.Style.FILL);
                     break;
                 }
+                case "settings":
+                    circle(canvas,16,16,5);
+                    circle(canvas,16,16,11);
+                    line(canvas,16,2,16,6); line(canvas,16,26,16,30);
+                    line(canvas,2,16,6,16); line(canvas,26,16,30,16);
+                    line(canvas,6,6,9,9); line(canvas,23,23,26,26);
+                    line(canvas,26,6,23,9); line(canvas,9,23,6,26); break;
                 case "info":
                     circle(canvas,16,16,12); circle(canvas,16,10,1);
                     line(canvas,16,14,16,22); break;
@@ -2159,29 +2166,7 @@ public class MainActivity extends Activity {
         });
         body.addView(dndCard, lp(-1, -2));
 
-        boolean soundsEnabled = localPrefs().getBoolean("ui_sounds_enabled", true);
-        LinearLayout soundCard = row();
-        soundCard.setGravity(Gravity.CENTER_VERTICAL);
-        pad(soundCard, 14, 12, 14, 12);
-        soundCard.setBackground(shape(PANEL, PURPLE2, 16));
-        LinearLayout soundWords = column();
-        soundWords.addView(text("App Sound Effects", 13, WHITE, true));
-        soundWords.addView(text("বাটন ক্লিক ও Game Mode চালু/বন্ধের শব্দ", 10, MUTED, false));
-        soundCard.addView(soundWords, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView soundToggle = text(soundsEnabled ? "SOUND ON" : "SOUND OFF", 10,
-                soundsEnabled ? Color.rgb(105, 190, 145) : MUTED, true);
-        soundToggle.setGravity(Gravity.CENTER);
-        soundToggle.setBackground(shape(PANEL2, PURPLE2, 12));
-        soundCard.addView(soundToggle, lp(92, 36));
-        soundToggle.setOnClickListener(v -> {
-            boolean next = !localPrefs().getBoolean("ui_sounds_enabled", true);
-            localPrefs().edit().putBoolean("ui_sounds_enabled", next).apply();
-            if (next) playUiSound(0);
-            showPage("Game Mode", false);
-        });
-        LinearLayout.LayoutParams soundCardP = lp(-1, -2);
-        soundCardP.topMargin = dp(9);
-        body.addView(soundCard, soundCardP);
+
 
         section("YOUR GAMES", "ইনস্টল করা গেম এক জায়গায়", () -> showPage("Game Mode", false));
         ArrayList<ApplicationInfo> installedGames = getInstalledGameApps();
@@ -2268,6 +2253,10 @@ public class MainActivity extends Activity {
         }
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
+        TextView profileNote=text("নোট: এই প্রোফাইলটি OVI X-এ পছন্দ হিসেবে সংরক্ষণ হয়। এটি CPU/GPU clock বা গেমের নিজস্ব সেটিংস জোর করে বদলায় না; ফোনের thermal protection চালু থাকে।",10,MUTED,false);
+        LinearLayout.LayoutParams profileNoteParams=lp(-1,-2);
+        profileNoteParams.topMargin=dp(7);
+        body.addView(profileNote,profileNoteParams);
 
         addGameSectionHeader("GAMING TOOLKIT", "ডিভাইসের অবস্থা দেখো এবং গেমিং সেশনের সময় ঠিক করো", 1);
         addGameToolCard("◉", "Device Health", "Battery, RAM ও Thermal Status দেখে নাও",
@@ -2482,7 +2471,7 @@ public class MainActivity extends Activity {
             Color.rgb(206, 128, 170), true);
         heading.addView(value);
         card.addView(heading);
-        TextView hint = text(subtitle, 10, MUTED, false);
+        TextView hint = text(subtitle + "\nএটি শুধু OVI X-এ পছন্দ হিসেবে সংরক্ষিত থাকে; গেমের ভেতরের সেটিংস বদলায় না।", 10, MUTED, false);
         LinearLayout.LayoutParams hp = lp(-1, -2); hp.topMargin = dp(4); card.addView(hint, hp);
         SeekBar seek = new SeekBar(this);
         seek.setMax(max - min);
@@ -3841,73 +3830,25 @@ public class MainActivity extends Activity {
     }
 
     private void addCoinWallet() {
-        LinearLayout wallet=column();
-        pad(wallet,14,13,14,13);
-        wallet.setBackground(gradient(20,Color.rgb(42,25,43),Color.rgb(12,24,29)));
-        LinearLayout head=row();
-        head.addView(text("OVI X COIN WALLET",13,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
-        head.addView(text("◉",22,Color.rgb(255,190,65),true));
-        wallet.addView(head);
-        wallet.addView(text("bKash দিয়ে কয়েন যোগ করার জন্য Wallet খুলুন",10,MUTED,false));
-        TextView add=text("+  ADD COINS",12,WHITE,true);
-        add.setGravity(Gravity.CENTER);
-        add.setBackground(gradient(22,Color.rgb(211,125,160),Color.rgb(125,72,103)));
-        LinearLayout.LayoutParams ap=lp(-1,44); ap.topMargin=dp(12); wallet.addView(add,ap);
-        add.setOnClickListener(v->{ animatePress(add); showPage("bKash Payment"); });
-        LinearLayout.LayoutParams wp=lp(-1,-2); wp.bottomMargin=dp(14); body.addView(wallet,wp);
+        addSettingsAction("Coin Wallet","Payment verification is not connected yet. No payment or coin credit is active.","info",
+            ()->showPage("bKash Payment"),false);
     }
 
     private void buildBkashPayment() {
-        banner("bKash PAYMENT", "শুধু bKash • কয়েন যোগ করার পেমেন্ট", "WALLET", () -> showPage("Profile"));
+        banner("COIN WALLET","Wallet এখনো চালু হয়নি","SETTINGS",()->showPage("Settings"));
         LinearLayout panel=column();
-        pad(panel,15,15,15,15);
-        panel.setBackground(gradient(20,Color.rgb(53,20,39),Color.rgb(20,15,24)));
-        panel.addView(text("PAYMENT METHOD",10,Color.rgb(255,170,205),true));
-        panel.addView(text("bKash",23,WHITE,true));
-        panel.addView(text("প্যাকেজ নির্বাচন করুন",12,MUTED,false));
-        final String[] packages={"৳50  •  500 Coins","৳100  •  1,000 Coins","৳200  •  2,000 Coins","৳500  •  5,000 Coins"};
-        final int[] selectedAmount={100};
-        final TextView chosen=text("নির্বাচিত: ৳100",13,Color.rgb(220,240,228),true);
-        chosen.setPadding(0,dp(10),0,dp(10));
-        panel.addView(chosen);
-        TextView choose=text("প্যাকেজ বেছে নিন  ›",12,WHITE,true);
-        choose.setGravity(Gravity.CENTER);
-        choose.setBackground(shape(Color.rgb(45,28,42),PURPLE,12));
-        LinearLayout.LayoutParams cp=lp(-1,42); cp.topMargin=dp(6); panel.addView(choose,cp);
-        choose.setOnClickListener(v->new android.app.AlertDialog.Builder(this)
-            .setTitle("Coin Package").setSingleChoiceItems(packages,1,(d,w)->{
-                selectedAmount[0]=new int[]{50,100,200,500}[w];
-                chosen.setText("নির্বাচিত: ৳"+selectedAmount[0]+" • "+(selectedAmount[0]*10)+" Coins");
-                d.dismiss();
-            }).setNegativeButton("বন্ধ",null).show());
-        TextView receiver=text("bKash Payment Number\n01752826428",16,WHITE,true);
-        receiver.setPadding(0,dp(14),0,dp(8)); panel.addView(receiver);
-        TextView copy=text("নম্বর কপি করুন",11,Color.rgb(220,240,228),true);
-        panel.addView(copy);
-        copy.setOnClickListener(v->{
-            android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-            cb.setPrimaryClip(android.content.ClipData.newPlainText("bKash number","01752826428"));
-            Toast.makeText(this,"bKash নম্বর কপি হয়েছে",Toast.LENGTH_SHORT).show();
-        });
-        panel.addView(text("bKash-এ পেমেন্ট করার পর Transaction ID লিখুন",11,MUTED,false));
-        EditText trx=new EditText(this);
-        trx.setSingleLine(true); trx.setHint("Transaction ID"); trx.setTextColor(WHITE); trx.setHintTextColor(MUTED);
-        trx.setPadding(dp(12),dp(8),dp(12),dp(8)); trx.setBackground(shape(Color.rgb(31,24,33),Color.rgb(61,105,100),10));
-        LinearLayout.LayoutParams ep=lp(-1,48); ep.topMargin=dp(8); panel.addView(trx,ep);
-        TextView verify=text("VERIFY TRANSACTION",12,WHITE,true);
-        verify.setGravity(Gravity.CENTER); verify.setBackground(gradient(20,Color.rgb(211,125,160),Color.rgb(125,72,103)));
-        LinearLayout.LayoutParams vp=lp(-1,46); vp.topMargin=dp(12); panel.addView(verify,vp);
-        verify.setOnClickListener(v->{
-            if(trx.getText().toString().trim().isEmpty()){
-                trx.setError("Transaction ID লিখুন"); return;
-            }
-            new android.app.AlertDialog.Builder(this).setTitle("Payment verification প্রয়োজন")
-                .setMessage("Transaction ID জমা দেওয়ার আগে bKash-এর অনুমোদিত পেমেন্ট যাচাই ব্যবস্থা সংযুক্ত করতে হবে। এখনো কোনো টাকা বা কয়েন যোগ করা হয়নি।")
-                .setPositiveButton("ঠিক আছে",null).show();
-        });
-        TextView info=text("নিরাপত্তা: PIN বা OTP এখানে লিখবেন না। সার্ভার-ভিত্তিক bKash যাচাই চালু না হওয়া পর্যন্ত কয়েন স্বয়ংক্রিয়ভাবে যোগ হবে না।",10,MUTED,false);
-        LinearLayout.LayoutParams ip=lp(-1,-2); ip.topMargin=dp(12); panel.addView(info,ip);
-        LinearLayout.LayoutParams pp=lp(-1,-2); pp.bottomMargin=dp(16); body.addView(panel,pp);
+        pad(panel,17,17,17,17);
+        panel.setBackground(shape(PANEL,PURPLE2,18));
+        AppIconView icon=new AppIconView("info",PURPLE);
+        panel.addView(icon,lp(42,42));
+        panel.addView(text("PAYMENT NOT ACTIVE",14,WHITE,true));
+        TextView note=text("এই অ্যাপে এখনো অনুমোদিত bKash payment verification বা server-side coin credit যুক্ত হয়নি। তাই এখানে টাকা পাঠানো, Transaction ID জমা দেওয়া বা PIN/OTP দেওয়ার কোনো ব্যবস্থা নেই।",11,MUTED,false);
+        LinearLayout.LayoutParams noteParams=lp(-1,-2);
+        noteParams.topMargin=dp(9);
+        panel.addView(note,noteParams);
+        LinearLayout.LayoutParams panelParams=lp(-1,-2);
+        panelParams.bottomMargin=dp(14);
+        body.addView(panel,panelParams);
     }
 
     private String getOviMemberId(FirebaseUser user) {
@@ -4004,7 +3945,7 @@ public class MainActivity extends Activity {
         settingsCard.setGravity(Gravity.CENTER_VERTICAL);
         pad(settingsCard,16,14,16,14);
         settingsCard.setBackground(shape(PANEL,PURPLE2,18));
-        AppIconView settingsIcon=new AppIconView("info",PURPLE);
+        AppIconView settingsIcon=new AppIconView("settings",PURPLE);
         settingsCard.addView(settingsIcon,lp(38,38));
         LinearLayout settingsText=column();
         settingsText.addView(text("Settings",15,WHITE,true));
@@ -4021,35 +3962,35 @@ public class MainActivity extends Activity {
     }
 
     private void buildSettings() {
-        banner("SETTINGS","সব সেটিংস এক জায়গায়","PROFILE",()->showPage("Profile"));
+        banner("SETTINGS","অ্যাকাউন্ট, অ্যাপ ও গেমিং সেটিংস","PROFILE",()->showPage("Profile"));
         FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
         boolean signedIn=user!=null&&!user.isAnonymous();
 
-        section("MEMBERSHIP & WALLET","সদস্যতা ও কয়েন ওয়ালেট",null);
+        section("MEMBERSHIP","সদস্যতা",null);
         addVipMembershipCard();
         addCoinWallet();
 
-        section("ACCOUNT","অ্যাকাউন্ট ও প্রোফাইল পরিচালনা",null);
+        section("ACCOUNT","অ্যাকাউন্ট ও প্রোফাইল",null);
         if(signedIn) {
             String email=user.getEmail()==null?"Google account connected":user.getEmail();
-            banner("Google Account",email,"VIEW",()->new android.app.AlertDialog.Builder(this)
+            addSettingsAction("Google Account",email,"profile",()->new android.app.AlertDialog.Builder(this)
                 .setTitle("Google Account")
                 .setMessage("Name: "+(user.getDisplayName()==null?"OVI X User":user.getDisplayName())+
                     "\nOVI X Member ID: "+getOviMemberId(user)+
                     "\nEmail: "+(user.getEmail()==null?"Not available":user.getEmail()))
-                .setPositiveButton("OK",null).show());
-            banner("Edit Profile Name","প্রোফাইলে দেখানো নাম পরিবর্তন করো","EDIT",()->editProfileName());
-            banner("Profile Photo","Google ছবি ব্যবহার করো অথবা ডিভাইস থেকে ছবি বেছে নাও","CHANGE",()->chooseProfilePhoto());
-            banner("Member Discovery","অন্য OVI X সদস্যরা তোমার নাম ও Member ID দিয়ে খুঁজতে পারবে","MANAGE",()->managePublicProfile(user));
+                .setPositiveButton("OK",null).show(),false);
+            addSettingsAction("Edit Profile Name","প্রোফাইলে দেখানো নাম পরিবর্তন করো","profile",()->editProfileName(),false);
+            addSettingsAction("Profile Photo","Google ছবি অথবা ডিভাইসের ছবি বেছে নাও","image",()->chooseProfilePhoto(),false);
+            addSettingsAction("Member Discovery","নাম ও Member ID দিয়ে খুঁজে পাওয়ার সেটিংস","explore",()->managePublicProfile(user),false);
             loadSavedProfile(user);
         } else {
-            banner("Google Login","অ্যাকাউন্ট যুক্ত করে প্রোফাইল কাস্টমাইজ করো","LOGIN",()->showPage("Login"));
+            addSettingsAction("Google Login","অ্যাকাউন্ট যুক্ত করে প্রোফাইল কাস্টমাইজ করো","profile",()->showPage("Login"),false);
         }
 
-        section("APPEARANCE","অ্যাপের রং ও থিম",null);
+        section("APPEARANCE","অ্যাপের চেহারা",null);
         LinearLayout themeRow=row();
         themeRow.setGravity(Gravity.CENTER_VERTICAL);
-        String[] themeNames={"☀  Light Mode","☾  Dark Mode"};
+        String[] themeNames={"☀  Light","☾  Dark"};
         for(int themeIndex=0;themeIndex<2;themeIndex++) {
             final boolean chooseDark=themeIndex==1;
             LinearLayout option=column();
@@ -4074,11 +4015,25 @@ public class MainActivity extends Activity {
         themeParams.bottomMargin=dp(14);
         body.addView(themeRow,themeParams);
 
+        boolean soundsEnabled=localPrefs().getBoolean("ui_sounds_enabled",true);
+        addSettingsAction("App Sound Effects",soundsEnabled?"Button and Game Mode sounds are ON":"Button and Game Mode sounds are OFF",
+            "info",()->{
+                boolean next=!localPrefs().getBoolean("ui_sounds_enabled",true);
+                localPrefs().edit().putBoolean("ui_sounds_enabled",next).apply();
+                if(next) playUiSound(0);
+                showPage("Settings",false);
+            },false);
+
+        section("GAMING & ACTIVITY","গেমিং ও ব্যবহার রিপোর্ট",null);
+        addSettingsAction("Game Mode","Game detection, DND ও gaming preferences","boost",()->showPage("Game Mode"),false);
+        addSettingsAction("Activity Report","Screen time, app usage ও gaming time","activity",()->showPage("Activity"),false);
+
         section("YOUR CONTENT","সংরক্ষিত ও সাম্প্রতিক কনটেন্ট",null);
         addSettingsAction("Saved Items","তোমার সংরক্ষণ করা কনটেন্ট","saved",()->showPage("Saved Items"),false);
         addSettingsAction("Recent Activity","সম্প্রতি খোলা বা ডাউনলোড করা ফাইল","history",()->showPage("Recent Activity"),false);
 
-        section("APP INFORMATION","অ্যাপের তথ্য ও অ্যাকাউন্ট নিরাপত্তা",null);
+        section("HELP & APP INFORMATION","সহায়তা ও অ্যাপের তথ্য",null);
+        addSettingsAction("Help & Support","সহায়তা ও যোগাযোগ","chat",()->showPage("Support"),false);
         addSettingsAction("App Version","OVI X • Version "+BuildConfig.VERSION_NAME,"info",
             ()->Toast.makeText(this,"OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
         addSettingsAction(signedIn?"Sign Out":"Login","অ্যাকাউন্ট সেশন পরিচালনা করো","logout",
@@ -4350,12 +4305,15 @@ public class MainActivity extends Activity {
         if (!prefs.getBoolean("game_dnd_applied", false)) return;
         android.app.NotificationManager manager =
                 (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (manager != null && manager.isNotificationPolicyAccessGranted()) {
-            int previous = prefs.getInt("game_dnd_previous_filter",
-                    android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
-            try { manager.setInterruptionFilter(previous); } catch (SecurityException ignored) {}
+        if (manager == null || !manager.isNotificationPolicyAccessGranted()) return;
+        int previous = prefs.getInt("game_dnd_previous_filter",
+                android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
+        try {
+            manager.setInterruptionFilter(previous);
+            prefs.edit().putBoolean("game_dnd_applied", false).apply();
+        } catch (SecurityException error) {
+            android.util.Log.w("OVIX_DND", "Could not restore previous DND filter", error);
         }
-        prefs.edit().putBoolean("game_dnd_applied", false).apply();
     }
 
     private SharedPreferences localPrefs() {
