@@ -94,6 +94,14 @@ public class MainActivity extends Activity {
     private EditText searchBox;
     private final ArrayList<View> searchableCards = new ArrayList<>();
     private final ArrayList<String> searchableText = new ArrayList<>();
+    private static final int SHIZUKU_REQUEST_CODE = 8201;
+    private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener shizukuPermissionListener =
+            (requestCode, grantResult) -> {
+                if (requestCode == SHIZUKU_REQUEST_CODE && grantResult == PackageManager.PERMISSION_GRANTED) {
+                    startGameModeMonitor();
+                    Toast.makeText(this, "Shizuku অনুমতি যুক্ত হয়েছে", Toast.LENGTH_SHORT).show();
+                }
+            };
 
     private static class Entry {
         String name, desc, icon, category, filter, action, targetUrl, imageUrl;
@@ -112,6 +120,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try { rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuPermissionListener); } catch (Throwable ignored) {}
         darkMode = localPrefs().getBoolean("dark_mode", true);
         applyThemePalette();
         startGameModeMonitor();
@@ -2011,6 +2020,10 @@ public class MainActivity extends Activity {
                 0, 100, localPrefs().getInt("game_sensitivity", 90),
                 value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
 
+        addGameSectionHeader("ACCESS & COMPATIBILITY", "Root, Shizuku ও সাধারণ Android", 3);
+        addGameToolCard("S", "Shizuku Support", "Non-root ফোনে Shizuku দিয়ে Game Detection চালু করো",
+                () -> setupShizukuSupport());
+
         addGameSectionHeader("PHONE SETTINGS", "ফোনের দরকারি সেটিংস", 4);
         addGameToolCard("▣", "Display & Refresh Rate", "ডিসপ্লের সমর্থিত অপশন দেখো",
                 () -> openSystemSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
@@ -2087,6 +2100,37 @@ public class MainActivity extends Activity {
         card.setOnClickListener(v -> action.run());
     }
 
+
+
+    private void setupShizukuSupport() {
+        try {
+            if (!rikka.shizuku.Shizuku.pingBinder()) {
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Shizuku চালু করো")
+                        .setMessage("Non-root ফোনে Shizuku ইনস্টল করে Start চাপো। Android 11+ ফোনে Wireless Debugging দিয়ে চালু করা যায়।")
+                        .setNegativeButton("পরে", null)
+                        .setPositiveButton("Shizuku খুলুন", (d, w) -> {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW,
+                                        Uri.parse("https://shizuku.rikka.app/download/")));
+                            } catch (Exception ignored) {}
+                        }).show();
+                return;
+            }
+            if (rikka.shizuku.Shizuku.isPreV11()) {
+                Toast.makeText(this, "এই Shizuku সংস্করণটি সমর্থিত নয়। আপডেট করো।", Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                startGameModeMonitor();
+                Toast.makeText(this, "Shizuku প্রস্তুত • Game Mode চালু", Toast.LENGTH_SHORT).show();
+            } else {
+                rikka.shizuku.Shizuku.requestPermission(SHIZUKU_REQUEST_CODE);
+            }
+        } catch (Throwable error) {
+            Toast.makeText(this, "Shizuku সংযোগ পাওয়া যায়নি", Toast.LENGTH_LONG).show();
+        }
+    }
 
     private void requestFloatingAlertPermission() {
         if (android.os.Build.VERSION.SDK_INT >= 23
@@ -4551,6 +4595,12 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Google Login চালু হয়নি: " + e.getMessage(),
                 Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Throwable ignored) {}
+        super.onDestroy();
     }
 
     @Override
