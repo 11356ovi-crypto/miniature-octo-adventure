@@ -235,11 +235,6 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() { navigateBack(); }
 
-    @Override protected void onDestroy() {
-        stopAppAnimeBackdrop();
-        super.onDestroy();
-    }
-
     private int dp(float v) {
         return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
     }
@@ -4403,6 +4398,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopAppAnimeBackdrop();
         if (liquidBackdrop != null) liquidBackdrop.stopMotion();
         if (directMessagesListener != null) {
             directMessagesListener.remove();
