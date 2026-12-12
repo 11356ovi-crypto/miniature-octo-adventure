@@ -1916,7 +1916,7 @@ public class MainActivity extends Activity {
             body.addView(empty, lp(-1, -2));
         }
 
-        section("PERFORMANCE", "হালকা ও ব্যালান্সড গেমিং প্রোফাইল", null);
+        addGameSectionHeader("PERFORMANCE", "হালকা ও ব্যালান্সড গেমিং প্রোফাইল", 0);
         String profile = localPrefs().getString("game_performance_profile", "Balanced");
         String[] profiles = {"Power Saving", "Balanced", "Performance"};
         String[] profileIcons = {"☾", "◉", "ϟ"};
@@ -1950,7 +1950,7 @@ public class MainActivity extends Activity {
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
 
-        section("AIM & CONTROL", "নিজের কন্ট্রোল পছন্দমতো সাজাও", null);
+        addGameSectionHeader("AIM & CONTROL", "নিজের কন্ট্রোল পছন্দমতো সাজাও", 1);
         addGameToolCard("⌖", "Aim Sensitivity", "৭০ ও ৯০ প্রিসেট অথবা নিজের পছন্দের মান বেছে নাও",
                 () -> showPage("Game Mode", false));
         addGameToolCard("70", "Sensitivity 70", "হালকা কন্ট্রোল সেটিংস হিসেবে সংরক্ষণ",
@@ -1972,7 +1972,7 @@ public class MainActivity extends Activity {
                 0, 100, localPrefs().getInt("game_sensitivity", 90),
                 value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
 
-        section("PHONE SETTINGS", "ফোনের উপলভ্য সেটিংস", null);
+        addGameSectionHeader("PHONE SETTINGS", "ফোনের দরকারি সেটিংস", 4);
         addGameToolCard("▣", "Display & Refresh Rate", "ডিসপ্লের সমর্থিত অপশন দেখো",
                 () -> openSystemSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
         addGameToolCard("⌁", "Network Settings", "Wi-Fi ও মোবাইল নেটওয়ার্ক সেটিংস",
@@ -1981,6 +1981,25 @@ public class MainActivity extends Activity {
                 () -> openSystemSettings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
         addGameToolCard("⌃", "Game Status Alert", "গেম চালু বা বন্ধ হলে ছোট নোটিফিকেশন",
                 () -> requestFloatingAlertPermission());
+    }
+
+    private void addGameSectionHeader(String title, String subtitle, int animeIndex) {
+        LinearLayout header = row();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(makeGameAnimeAvatar(animeIndex, 42), lp(42, 42));
+        LinearLayout labels = column();
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1);
+        labelParams.leftMargin = dp(11);
+        labels.addView(text(title, 15, WHITE, true));
+        TextView sub = text(subtitle, 10, MUTED, false);
+        LinearLayout.LayoutParams subParams = lp(-1, -2);
+        subParams.topMargin = dp(2);
+        labels.addView(sub, subParams);
+        header.addView(labels, labelParams);
+        LinearLayout.LayoutParams params = lp(-1, -2);
+        params.topMargin = dp(8);
+        params.bottomMargin = dp(7);
+        body.addView(header, params);
     }
 
     private void addGameToolCard(String iconText, String title, String subtitle, Runnable action) {
