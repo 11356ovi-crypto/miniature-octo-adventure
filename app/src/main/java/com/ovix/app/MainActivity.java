@@ -5056,10 +5056,6 @@ public class MainActivity extends Activity {
             HashMap<String,Long> totals=new HashMap<>();
             if(raw!=null) for(android.app.usage.UsageStats u:raw) if(u!=null&&!u.getPackageName().equals(getPackageName()))
                 totals.put(u.getPackageName(),totals.getOrDefault(u.getPackageName(),0L)+u.getTotalTimeInForeground());
-            for(Map.Entry<String,Long> e:totals.entrySet()) {
-                android.app.usage.UsageStats u=new android.app.usage.UsageStats();
-                // UsageStats instances are created by Android; use the raw list for display below.
-            }
             if(raw!=null) stats.addAll(raw);
         }catch(Exception ignored){}
         HashMap<String,Long> totals=new HashMap<>();
