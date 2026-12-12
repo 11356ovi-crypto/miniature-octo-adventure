@@ -4149,44 +4149,126 @@ public class MainActivity extends Activity {
             return;
         }
 
+        LinearLayout card = column();
+        pad(card, 22, 22, 22, 20);
+        card.setBackground(gradient(24, Color.rgb(31, 25, 36),
+            Color.rgb(16, 22, 29)));
+
+        TextView eyebrow = text("OVI X  •  PERSONAL PROFILE", 9,
+            Color.rgb(236, 164, 193), true);
+        eyebrow.setGravity(Gravity.CENTER);
+        eyebrow.setLetterSpacing(0.13f);
+        card.addView(eyebrow, lp(-1, -2));
+
+        TextView heading = text("নাম পরিবর্তন করো", 21, WHITE, true);
+        heading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams headingParams = lp(-1, -2);
+        headingParams.topMargin = dp(12);
+        card.addView(heading, headingParams);
+
+        TextView hint = text("তোমার OVI X প্রোফাইলে যে নাম দেখা যাবে সেটি লিখো।",
+            12, MUTED, false);
+        hint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hintParams = lp(-1, -2);
+        hintParams.topMargin = dp(7);
+        hintParams.bottomMargin = dp(16);
+        card.addView(hint, hintParams);
+
         EditText input = new EditText(this);
         input.setSingleLine(true);
-        input.setText(profileNameView.getText().toString());
+        input.setTextSize(15);
+        input.setTextColor(WHITE);
+        input.setHintTextColor(MUTED);
+        input.setHint("তোমার নাম লিখো");
+        input.setPadding(dp(15), dp(13), dp(15), dp(13));
+        input.setBackground(shape(Color.rgb(25, 28, 38),
+            Color.rgb(104, 73, 103), 14));
+        input.setText(profileNameView == null ? "" :
+            profileNameView.getText().toString());
+        input.setSelection(input.getText().length());
+        input.setFilters(new android.text.InputFilter[] {
+            new android.text.InputFilter.LengthFilter(30)
+        });
+        card.addView(input, lp(-1, 52));
 
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("তোমার Profile Name")
-            .setView(input)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save", (dialog, which) -> {
-                String name = input.getText().toString().trim();
-                if (name.isEmpty() || name.length() > 30) {
-                    Toast.makeText(this, "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও",
-                        Toast.LENGTH_LONG).show();
-                    return;
-                }
+        LinearLayout buttons = row();
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams buttonsParams = lp(-1, 48);
+        buttonsParams.topMargin = dp(17);
 
-                localPrefs().edit().putString(localAccountKey("profile_display_name"), name).apply();
-                profileNameView.setText(name);
-                Map<String, Object> data = new HashMap<>();
-                data.put("displayName", name);
-                data.put("updatedAt", System.currentTimeMillis());
+        TextView cancel = text("বাতিল", 12, WHITE, true);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setBackground(shape(Color.rgb(43, 47, 58), 0, 14));
+        LinearLayout.LayoutParams cancelParams =
+            new LinearLayout.LayoutParams(0, -1, 1);
+        cancelParams.rightMargin = dp(6);
+        buttons.addView(cancel, cancelParams);
 
-                FirebaseFirestore.getInstance().collection("users")
-                    .document(user.getUid()).set(data,
-                        com.google.firebase.firestore.SetOptions.merge())
-                    .addOnSuccessListener(v -> {
-                        syncPublicProfile(user, name);
-                        com.google.firebase.auth.UserProfileChangeRequest request =
-                            new com.google.firebase.auth.UserProfileChangeRequest.Builder()
-                                .setDisplayName(name).build();
-                        user.updateProfile(request);
-                        Toast.makeText(this, "Profile Name Saved",
-                            Toast.LENGTH_SHORT).show();
-                    })
-                    .addOnFailureListener(e -> Toast.makeText(this,
+        TextView save = text("সংরক্ষণ করো", 12,
+            Color.rgb(255, 239, 246), true);
+        save.setGravity(Gravity.CENTER);
+        save.setBackground(shape(Color.rgb(116, 43, 72),
+            Color.rgb(205, 91, 128), 14));
+        LinearLayout.LayoutParams saveParams =
+            new LinearLayout.LayoutParams(0, -1, 1);
+        saveParams.leftMargin = dp(6);
+        buttons.addView(save, saveParams);
+        card.addView(buttons, buttonsParams);
+
+        android.app.AlertDialog dialog =
+            new android.app.AlertDialog.Builder(this).setView(card).create();
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        save.setOnClickListener(v -> {
+            String name = input.getText().toString().trim();
+            if (name.isEmpty() || name.length() > 30) {
+                Toast.makeText(this, "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            save.setEnabled(false);
+            save.setAlpha(0.65f);
+            localPrefs().edit().putString(
+                localAccountKey("profile_display_name"), name).apply();
+            if (profileNameView != null) profileNameView.setText(name);
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("displayName", name);
+            data.put("updatedAt", System.currentTimeMillis());
+
+            FirebaseFirestore.getInstance().collection("users")
+                .document(user.getUid()).set(data,
+                    com.google.firebase.firestore.SetOptions.merge())
+                .addOnSuccessListener(v2 -> {
+                    syncPublicProfile(user, name);
+                    com.google.firebase.auth.UserProfileChangeRequest request =
+                        new com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                            .setDisplayName(name).build();
+                    user.updateProfile(request);
+                    dialog.dismiss();
+                    Toast.makeText(this, "প্রোফাইলের নাম সংরক্ষণ হয়েছে",
+                        Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> {
+                    save.setEnabled(true);
+                    save.setAlpha(1f);
+                    Toast.makeText(this,
                         "সংরক্ষণ করা যায়নি। আবার চেষ্টা করো",
-                        Toast.LENGTH_LONG).show());
-            }).show();
+                        Toast.LENGTH_LONG).show();
+                });
+        });
+
+        dialog.setCancelable(true);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(
+                android.R.color.transparent);
+            dialog.getWindow().setLayout(
+                Math.min(getResources().getDisplayMetrics().widthPixels - dp(36),
+                    dp(420)), -2);
+            dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
     }
 
     private void loadSavedProfile(FirebaseUser user) {
