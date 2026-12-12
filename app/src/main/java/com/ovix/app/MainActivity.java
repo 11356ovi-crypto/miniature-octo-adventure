@@ -1585,46 +1585,8 @@ public class MainActivity extends Activity {
     }
 
     private void buildHome() {
-        FirebaseUser activeUser = FirebaseAuth.getInstance().getCurrentUser();
-        String greetingName = activeUser != null && activeUser.getDisplayName() != null
-            ? activeUser.getDisplayName() : "OVI X Member";
-
-        // Keep the existing Anime hero/video in its original Home position.
+        // Keep the existing Anime hero and Watch & Listen cards unchanged.
         addAnimeHero();
-        addGuideItem("OVI X GAME MODE", "গেম চালু হলে অটোমেটিক শনাক্ত ও নোটিফিকেশন", "Game Mode", "OPEN");
-
-        LinearLayout welcome = column();
-        pad(welcome, 15, 12, 15, 12);
-        welcome.setBackground(shape(PANEL, PURPLE2, 18));
-        welcome.addView(text("Welcome back", 17, WHITE, true));
-        welcome.addView(text(greetingName, 12, MUTED, false));
-        LinearLayout.LayoutParams welcomeParams = lp(-1, -2);
-        welcomeParams.topMargin = dp(9);
-        body.addView(welcome, welcomeParams);
-
-        section("STORIES", "HISTORY", () -> showPage("Recent Activity"));
-        LinearLayout stories = row();
-        stories.setGravity(Gravity.CENTER_VERTICAL);
-        String[] storyNames = {"Your Story", "OVI X", "Friends", "Anime"};
-        String[] storyPages = {"Profile", "Community", "Community", "Music & Audio"};
-        for (int i = 0; i < storyNames.length; i++) {
-            final String destination = storyPages[i];
-            LinearLayout item = column();
-            item.setGravity(Gravity.CENTER);
-            TextView circle = text(i == 0 ? "+" : (i == 3 ? "▶" : "OX"), 20,
-                WHITE, true);
-            circle.setGravity(Gravity.CENTER);
-            circle.setBackground(shape(PANEL2, PURPLE2, 40));
-            item.addView(circle, lp(52, 52));
-            TextView label = text(storyNames[i], 9, WHITE, false);
-            label.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams labelParams = lp(66, 22);
-            labelParams.topMargin = dp(3);
-            item.addView(label, labelParams);
-            stories.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
-            item.setOnClickListener(v -> showPage(destination));
-        }
-        body.addView(stories);
 
         section("WATCH & LISTEN", "SEE ALL", () -> showPage("Videos & Music"));
         LinearLayout mediaRow = row();
@@ -1650,70 +1612,150 @@ public class MainActivity extends Activity {
         }
         body.addView(mediaRow);
 
-        section("REELS", "SEE ALL", () -> showPage("Reels"));
-        TextView reelsPreview = text("Short videos • Swipe and discover", 12, WHITE, true);
-        reelsPreview.setGravity(Gravity.CENTER_VERTICAL);
-        pad(reelsPreview, 14, 12, 14, 12);
-        reelsPreview.setBackground(shape(PANEL, PURPLE2, 16));
-        body.addView(reelsPreview, lp(-1, 54));
-        reelsPreview.setOnClickListener(v -> showPage("Reels"));
+        section("OVI X GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        TextView gamePanel = text("🎮  GAME MODE\nগেম চালু করো • অটোমেটিক ON • গেম থেকে বের হলে OFF", 14, WHITE, true);
+        gamePanel.setGravity(Gravity.CENTER_VERTICAL);
+        pad(gamePanel, 16, 16, 16, 16);
+        gamePanel.setBackground(gradient(20, Color.rgb(65, 34, 100), Color.rgb(24, 30, 48)));
+        body.addView(gamePanel, lp(-1, 86));
+        gamePanel.setOnClickListener(v -> showPage("Game Mode"));
 
-        section("YOUR OVI X", "", null);
-        addGuideItem("Games", "গেমের তথ্য ও Play Store লিংক", "Games", "OPEN");
-        addGuideItem("Marketplace", "কমিউনিটির তালিকা দেখো", "Marketplace", "OPEN");
-        addGuideItem("Community", "সদস্যদের সঙ্গে যুক্ত হও", "Community", "OPEN");
-        addGuideItem("Messenger", "ব্যক্তিগত মেসেজ", "Messenger", "OPEN");
-        addGuideItem("Files & Downloads", "ফাইল ও ডাউনলোড", "Files", "OPEN");
-        addGuideItem("Support", "সাহায্য ও যোগাযোগ", "Support", "OPEN");
-        addGuideItem("Settings & Profile", "অ্যাকাউন্ট, থিম ও সেটিংস", "Profile", "OPEN");
+        TextView freeFire = text("FREE FIRE     ▶  PLAY", 15, WHITE, true);
+        freeFire.setGravity(Gravity.CENTER);
+        freeFire.setBackground(gradient(18, Color.rgb(187, 74, 112), Color.rgb(93, 49, 110)));
+        LinearLayout.LayoutParams ffParams = lp(-1, 58);
+        ffParams.topMargin = dp(10);
+        body.addView(freeFire, ffParams);
+        freeFire.setOnClickListener(v -> launchGameWithMode("Free Fire", "com.dts.freefireth"));
+
+        TextView freeFireMax = text("FREE FIRE MAX     ▶  PLAY", 13, WHITE, true);
+        freeFireMax.setGravity(Gravity.CENTER);
+        freeFireMax.setBackground(shape(PANEL, PURPLE2, 16));
+        LinearLayout.LayoutParams ffmParams = lp(-1, 52);
+        ffmParams.topMargin = dp(7);
+        body.addView(freeFireMax, ffmParams);
+        freeFireMax.setOnClickListener(v -> launchGameWithMode("Free Fire MAX", "com.dts.freefiremax"));
+
+        TextView more = text("More OVI X features  ›", 11, MUTED, false);
+        more.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams moreParams = lp(-1, 42);
+        moreParams.topMargin = dp(16);
+        body.addView(more, moreParams);
+        more.setOnClickListener(v -> showPage("Explore"));
+    }
+
+    private void launchGameWithMode(String gameName, String packageName) {
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+            if (launch == null) {
+                Toast.makeText(this, gameName + " ইনস্টল করা নেই। Play Store খুলছি।", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)));
+                return;
+            }
+            localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
+            Intent service = new Intent(this, GameModeService.class);
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+            else startService(service);
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+        } catch (Exception error) {
+            Toast.makeText(this, "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void buildGameMode() {
-        banner("OVI X GAME MODE", "Automatic game detection and gaming status", "HOME",
+        banner("OVI X GAME MODE", "Launch a game • automatic ON/OFF", "HOME",
             () -> showPage("Home"));
+
         boolean enabled = localPrefs().getBoolean("game_mode_enabled", false);
-        LinearLayout panel = column();
-        pad(panel, 18, 18, 18, 18);
-        panel.setBackground(gradient(22, Color.rgb(38, 28, 54), Color.rgb(18, 25, 38)));
-        panel.addView(text("GAME MODE CONTROL", 15, WHITE, true));
-        TextView desc = text("গেম চালু হলে OVI X স্বয়ংক্রিয়ভাবে শনাক্ত করবে এবং নোটিফিকেশন দেখাবে।", 12, MUTED, false);
-        LinearLayout.LayoutParams dp0 = lp(-1, -2); dp0.topMargin = dp(8); panel.addView(desc, dp0);
-        TextView state = text(enabled ? "● GAME MODE ON" : "○ GAME MODE OFF", 18,
-            enabled ? Color.rgb(92, 210, 157) : MUTED, true);
-        LinearLayout.LayoutParams sp = lp(-1, 48); sp.topMargin = dp(14); panel.addView(state, sp);
-        TextView toggle = text(enabled ? "TURN GAME MODE OFF" : "TURN GAME MODE ON", 13, WHITE, true);
-        toggle.setGravity(Gravity.CENTER);
-        toggle.setBackground(gradient(16, Color.rgb(183, 83, 135), Color.rgb(80, 55, 120)));
-        LinearLayout.LayoutParams tp = lp(-1, 50); tp.topMargin = dp(8); panel.addView(toggle, tp);
-        toggle.setOnClickListener(v -> {
-            boolean next = !localPrefs().getBoolean("game_mode_enabled", false);
-            localPrefs().edit().putBoolean("game_mode_enabled", next).apply();
-            try {
-                Intent service = new Intent(this, GameModeService.class);
-                if (next) {
-                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
-                    else startService(service);
-                } else stopService(service);
-            } catch (Exception error) {
-                Toast.makeText(this, "Game Mode চালু হয়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
-            }
+        LinearLayout statusCard = column();
+        pad(statusCard, 16, 16, 16, 16);
+        statusCard.setBackground(gradient(22, Color.rgb(38, 28, 54), Color.rgb(18, 25, 38)));
+        statusCard.addView(text(enabled ? "● GAME MODE MONITORING" : "○ GAME MODE READY", 16,
+            enabled ? Color.rgb(92, 210, 157) : WHITE, true));
+        TextView description = text("নিচের গেমের PLAY বাটনে চাপলে Game Mode চালু হবে। গেম থেকে বের হলে এটি নিজে বন্ধ হবে।", 12, MUTED, false);
+        LinearLayout.LayoutParams descParams = lp(-1, -2); descParams.topMargin = dp(8);
+        statusCard.addView(description, descParams);
+        TextView stop = text("STOP GAME MODE", 12, WHITE, true);
+        stop.setGravity(Gravity.CENTER);
+        stop.setBackground(shape(Color.rgb(91, 47, 65), PURPLE2, 14));
+        LinearLayout.LayoutParams stopParams = lp(-1, 44); stopParams.topMargin = dp(12);
+        statusCard.addView(stop, stopParams);
+        stop.setOnClickListener(v -> {
+            stopService(new Intent(this, GameModeService.class));
+            localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
+            Toast.makeText(this, "Game Mode বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
             showPage("Game Mode", false);
         });
-        body.addView(panel, lp(-1, -2));
-        section("SUPPORTED GAMES", "", null);
-        String[] names = {"Free Fire", "Free Fire MAX", "Mobile Legends", "Roblox", "PUBG Mobile", "Call of Duty Mobile"};
-        String[] packages = {"com.dts.freefireth", "com.dts.freefiremax", "com.mobile.legends",
-            "com.roblox.client", "com.tencent.ig", "com.activision.callofduty.shooter"};
-        for (int i = 0; i < names.length; i++) {
-            LinearLayout item = row(); item.setGravity(Gravity.CENTER_VERTICAL);
-            pad(item, 12, 9, 12, 9); item.setBackground(shape(PANEL, PURPLE2, 14));
-            TextView nm = text(names[i], 13, WHITE, true); item.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
-            item.addView(text(packages[i], 9, MUTED, false));
-            LinearLayout.LayoutParams ip = lp(-1, 48); ip.bottomMargin = dp(6); body.addView(item, ip);
-        }
-        TextView note = text("এই সংস্করণে গেম শনাক্তকরণ ও নোটিফিকেশন থাকবে। CPU/GPU-তে জোর করে পরিবর্তন করা হবে না; FPS বাড়ার নিশ্চয়তা নেই। Root অনুমতি চাইলে Android-এর Superuser prompt-এ অনুমতি দিতে হবে।", 10, MUTED, false);
-        pad(note, 12, 10, 12, 10); note.setBackground(shape(PANEL, PURPLE2, 14));
-        LinearLayout.LayoutParams np = lp(-1, -2); np.topMargin = dp(10); body.addView(note, np);
+        body.addView(statusCard, lp(-1, -2));
+
+        section("YOUR GAMES", "", null);
+        addGameModeLaunchCard("FREE FIRE", "com.dts.freefireth", "PLAY FREE FIRE");
+        addGameModeLaunchCard("FREE FIRE MAX", "com.dts.freefiremax", "PLAY FREE FIRE MAX");
+        addGameModeLaunchCard("MOBILE LEGENDS", "com.mobile.legends", "PLAY MOBILE LEGENDS");
+        addGameModeLaunchCard("ROBLOX", "com.roblox.client", "PLAY ROBLOX");
+
+        section("PERFORMANCE PREFERENCES", "", null);
+        int fps = localPrefs().getInt("game_fps_target", 120);
+        int sensitivity = localPrefs().getInt("game_sensitivity", 90);
+        addGamePreferenceSlider("FPS TARGET", "60–120 FPS লক্ষ্য (গেম/ডিভাইস সমর্থন করলে)", 60, 120, fps,
+            value -> localPrefs().edit().putInt("game_fps_target", value).apply(), "fps");
+        addGamePreferenceSlider("AIM SENSITIVITY PRESET", "90 ডিফল্ট • 0–100 নিজের পছন্দমতো", 0, 100, sensitivity,
+            value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
+
+        TextView limitation = text("গুরুত্বপূর্ণ: FPS Target ও Sensitivity এখানে সংরক্ষিত পছন্দের মান। Android অ্যাপ অন্য গেমের ভেতরের FPS cap বা Free Fire-এর sensitivity নিজে থেকে বদলাতে পারে না। 120 FPS কেবল গেম ও ফোন সমর্থন করলে পাওয়া যাবে।", 10, MUTED, false);
+        pad(limitation, 12, 10, 12, 10);
+        limitation.setBackground(shape(PANEL, PURPLE2, 14));
+        LinearLayout.LayoutParams lpNote = lp(-1, -2); lpNote.topMargin = dp(12);
+        body.addView(limitation, lpNote);
+    }
+
+    private void addGameModeLaunchCard(String title, String packageName, String action) {
+        LinearLayout card = row();
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        pad(card, 13, 10, 13, 10);
+        card.setBackground(shape(PANEL, PURPLE2, 15));
+        TextView name = text(title, 13, WHITE, true);
+        card.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView play = text(action, 10, WHITE, true);
+        play.setGravity(Gravity.CENTER);
+        play.setBackground(gradient(14, Color.rgb(177, 75, 126), Color.rgb(91, 56, 125)));
+        card.addView(play, lp(142, 42));
+        LinearLayout.LayoutParams cp = lp(-1, 60); cp.bottomMargin = dp(7);
+        body.addView(card, cp);
+        card.setOnClickListener(v -> launchGameWithMode(title, packageName));
+    }
+
+    private void addGamePreferenceSlider(String title, String subtitle, int min, int max,
+            int initial, java.util.function.IntConsumer onChanged, String suffix) {
+        LinearLayout card = column();
+        pad(card, 13, 12, 13, 12);
+        card.setBackground(shape(PANEL, PURPLE2, 14));
+        LinearLayout heading = row(); heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(text(title, 11, WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView value = text(initial + (suffix.equals("fps") ? " FPS" : ""), 15,
+            Color.rgb(206, 128, 170), true);
+        heading.addView(value);
+        card.addView(heading);
+        TextView hint = text(subtitle, 10, MUTED, false);
+        LinearLayout.LayoutParams hp = lp(-1, -2); hp.topMargin = dp(4); card.addView(hint, hp);
+        SeekBar seek = new SeekBar(this);
+        seek.setMax(max - min);
+        seek.setProgress(Math.max(0, Math.min(max - min, initial - min)));
+        LinearLayout.LayoutParams seekParams = lp(-1, 42); seekParams.topMargin = dp(5);
+        card.addView(seek, seekParams);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                int selected = min + progress;
+                value.setText(selected + (suffix.equals("fps") ? " FPS" : ""));
+                if (fromUser) onChanged.accept(selected);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(8);
+        body.addView(card, cp);
     }
 
     private void buildReels() {
