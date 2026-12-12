@@ -10,6 +10,9 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
+import android.content.ComponentName;
+import android.content.ServiceConnection;
+import rikka.shizuku.Shizuku;
 import android.os.Looper;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -26,6 +29,17 @@ public class GameModeService extends Service {
     private long pendingExitSince = 0L;
     private static final long EXIT_GRACE_MS = 2200L;
     private RootPerformanceController rootPerformance;
+    private IOviXShizukuService shizukuService;
+    private boolean shizukuBinding = false;
+    private final ServiceConnection shizukuConnection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            shizukuService = IOviXShizukuService.Stub.asInterface(binder);
+        }
+        @Override public void onServiceDisconnected(ComponentName name) {
+            shizukuService = null;
+            shizukuBinding = false;
+        }
+    };
     private final Handler handler = new Handler(Looper.getMainLooper());
     private android.view.WindowManager overlayWindow;
     private android.view.View gameOverlay;
@@ -43,9 +57,11 @@ public class GameModeService extends Service {
         rootPerformance = new RootPerformanceController(this);
         // Recover any saved CPU governor values left behind by an interrupted session.
         rootPerformance.restoreOriginal();
+        connectShizukuIfAllowed();
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        connectShizukuIfAllowed();
         startForeground(NOTIFICATION_ID, makeNotification("সব গেম খুঁজছে • Universal Game Mode প্রস্তুত"));
         if (!running) {
             running = true;
@@ -176,11 +192,38 @@ public class GameModeService extends Service {
                 }
             }
             process.waitFor();
-            return fallback;
+            if (!fallback.isEmpty()) return fallback;
+            return readForegroundPackageWithShizuku();
         } catch (Exception error) {
-            return "";
+            return readForegroundPackageWithShizuku();
         } finally {
             if (process != null) process.destroy();
+        }
+    }
+
+
+    private void connectShizukuIfAllowed() {
+        try {
+            if (!Shizuku.pingBinder() || Shizuku.isPreV11()
+                    || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
+                    || shizukuBinding || shizukuService != null) return;
+            Shizuku.UserServiceArgs args = new Shizuku.UserServiceArgs(
+                    new ComponentName(getPackageName(), ShizukuGameService.class.getName()))
+                    .daemon(false).tag("ovix-game-monitor").version(1);
+            shizukuBinding = true;
+            Shizuku.bindUserService(args, shizukuConnection);
+        } catch (Throwable ignored) {
+            shizukuBinding = false;
+        }
+    }
+
+    private String readForegroundPackageWithShizuku() {
+        try {
+            if (shizukuService == null) return "";
+            String result = shizukuService.getForegroundPackage();
+            return result == null ? "" : result.trim();
+        } catch (Throwable ignored) {
+            return "";
         }
     }
 
@@ -338,6 +381,13 @@ public class GameModeService extends Service {
         running = false;
         if (worker != null) worker.interrupt();
         if (rootPerformance != null) rootPerformance.restoreOriginal();
+        try {
+            if (shizukuBinding || shizukuService != null) {
+                Shizuku.unbindUserService(new Shizuku.UserServiceArgs(
+                        new ComponentName(getPackageName(), ShizukuGameService.class.getName()))
+                        .daemon(false).tag("ovix-game-monitor").version(1), shizukuConnection, true);
+            }
+        } catch (Throwable ignored) {}
         handler.removeCallbacks(removeOverlay);
         handler.post(removeOverlay);
         super.onDestroy();
