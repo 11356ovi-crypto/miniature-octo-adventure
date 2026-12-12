@@ -1488,7 +1488,7 @@ public class MainActivity extends Activity {
         quickAccess.setGravity(Gravity.CENTER_VERTICAL);
         String[] quickNames = {"MESSAGES", "COMMUNITY", "STUDY", "MARKET", "GUIDE"};
         String[] quickPages = {"Messenger", "Community", "Education", "Marketplace", "How to Use"};
-        String[] quickIcons = {"chat", "chat", "education", "apps", "info"};
+        String[] quickIcons = {"chat", "channel", "education", "apps", "info"};
         for (int qi = 0; qi < quickNames.length; qi++) {
             final String destination = quickPages[qi];
             LinearLayout quickItem = column();
@@ -1534,7 +1534,7 @@ public class MainActivity extends Activity {
 
         String[] names = {"Games","Apps","Files","Education","Community","Messenger"};
         String[] destinations = {"Games","Apps","Digital Files","Education","Social & Communication","Messenger"};
-        String[] keys = {"game","apps","files","education","chat","chat"};
+        String[] keys = {"game","apps","files","education","channel","chat"};
         String[] descriptions = {"Discover games","Explore apps","Your downloads","Study resources","Connect with people","Open messages"};
         for (int i=0; i<names.length; i+=2) {
             LinearLayout line=row();
