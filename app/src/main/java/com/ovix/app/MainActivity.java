@@ -1306,7 +1306,7 @@ public class MainActivity extends Activity {
                             ? ((com.google.firebase.firestore.FirebaseFirestoreException) error).getCode().name()
                             : "UNKNOWN") + "). " + String.valueOf(error.getMessage());
                     if (detail.length() > 220) detail = detail.substring(0, 220);
-                    new AlertDialog.Builder(this)
+                    new android.app.AlertDialog.Builder(this)
                             .setTitle("Owner Access Error")
                             .setMessage(detail)
                             .setPositiveButton("OK", null)
