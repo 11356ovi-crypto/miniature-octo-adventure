@@ -3883,7 +3883,7 @@ public class MainActivity extends Activity {
         }
         profileAvatarView.setElevation(dp(5));
         hero.addView(profileAvatarView,lp(106,106));
-        TextView accountState = text(signedIn ? "●  GOOGLE ACCOUNT CONNECTED" : "●  GUEST MODE",9,
+        TextView accountState = text(signedIn ? "●  ACCOUNT CONNECTED" : "●  GUEST MODE",9,
             signedIn ? Color.rgb(113,220,164) : MUTED,true);
         accountState.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams stateParams=lp(-1,-2); stateParams.topMargin=dp(8);
@@ -5108,7 +5108,7 @@ public class MainActivity extends Activity {
                     if (task.isSuccessful()) {
                         Toast.makeText(this, "Google Login Successful!",
                             Toast.LENGTH_SHORT).show();
-                        showPage("Home");
+                        showPage("Profile");
                     } else {
                         String error = task.getException() == null
                             ? "Unknown error" : task.getException().getMessage();
