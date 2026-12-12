@@ -3,14 +3,14 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
-def ownerUid = System.getenv("OWNER_UID")
-if (ownerUid == null || ownerUid.trim().isEmpty()) {
+def ownerMemberId = System.getenv("OWNER_MEMBER_ID")
+if (ownerMemberId == null || ownerMemberId.trim().isEmpty()) {
     def ownerFile = rootProject.file(".owner_uid")
-    if (ownerFile.exists()) ownerUid = ownerFile.text.trim()
+    if (ownerFile.exists()) ownerMemberId = ownerFile.text.trim()
 }
-if (ownerUid == null) ownerUid = ""
-if (ownerUid && !(ownerUid ==~ /[A-Za-z0-9_-]{10,128}/)) {
-    throw new GradleException("Invalid OWNER_UID configuration")
+if (ownerMemberId == null) ownerMemberId = ""
+if (ownerMemberId && !(ownerMemberId ==~ /[0-9]{9}/)) {
+    throw new GradleException("Invalid OWNER_MEMBER_ID configuration; expected exactly 9 digits")
 }
 
 android {
@@ -38,7 +38,7 @@ android {
     }
 
     defaultConfig {
-        buildConfigField "String", "OWNER_UID", "\"${ownerUid}\""
+        buildConfigField "String", "OWNER_MEMBER_ID", "\"${ownerMemberId}\""
         applicationId 'com.ovix.app'
         minSdk 24
         targetSdk 35
