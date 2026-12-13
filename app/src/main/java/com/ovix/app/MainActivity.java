@@ -2000,6 +2000,28 @@ public class MainActivity extends Activity {
             card.setOnClickListener(v -> openUrl(url));
         }
         body.addView(mediaRow);
+        // Home-screen shortcut for automatic device capability detection.
+        LinearLayout smartCard = row();
+        smartCard.setGravity(Gravity.CENTER_VERTICAL);
+        pad(smartCard, 14, 12, 14, 12);
+        smartCard.setBackground(gradient(22, Color.rgb(49, 37, 76), Color.rgb(18, 62, 66)));
+        smartCard.addView(makeGameAnimeAvatar(5, 62), lp(62, 62));
+        LinearLayout smartText = column();
+        LinearLayout.LayoutParams smartTextParams = new LinearLayout.LayoutParams(0, -2, 1);
+        smartTextParams.leftMargin = dp(12);
+        smartText.addView(text("SMART AUTO OPTIMIZER", 12, Color.WHITE, true));
+        TextView smartSub = text("Device scan • CPU • GPU • Kernel support", 9,
+                Color.rgb(218, 224, 233), false);
+        LinearLayout.LayoutParams smartSubParams = lp(-1, -2);
+        smartSubParams.topMargin = dp(4);
+        smartText.addView(smartSub, smartSubParams);
+        smartCard.addView(smartText, smartTextParams);
+        smartCard.addView(text("›", 28, Color.WHITE, true), lp(22, 42));
+        LinearLayout.LayoutParams smartCardParams = lp(-1, 86);
+        smartCardParams.topMargin = dp(10);
+        body.addView(smartCard, smartCardParams);
+        smartCard.setOnClickListener(v -> showPage("Smart Auto Optimizer"));
+
         section("OVI X GAME MODE", "OPEN", () -> showPage("Game Mode"));
         LinearLayout gamePanel = row();
         gamePanel.setGravity(Gravity.CENTER_VERTICAL);
