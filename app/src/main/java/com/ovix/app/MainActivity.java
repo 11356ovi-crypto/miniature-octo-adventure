@@ -5258,8 +5258,8 @@ public class MainActivity extends Activity {
     private EditText adminField(String hint, boolean multiline) {
         EditText field = new EditText(this);
         field.setHint(hint);
-        field.setTextColor(WHITE);
-        field.setHintTextColor(MUTED);
+        field.setTextColor(Color.rgb(245, 247, 252));
+        field.setHintTextColor(Color.rgb(164, 174, 190));
         field.setTextSize(14);
         field.setPadding(dp(15), dp(12), dp(15), dp(12));
         field.setBackgroundResource(com.ovix.app.R.drawable.ovix_input_background);
