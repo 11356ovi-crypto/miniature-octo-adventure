@@ -794,7 +794,7 @@ public class GameModeService extends Service {
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int selected = values[Math.max(0, Math.min(3, progress))];
-                label.setText("FPS: " + selected);
+                label.setText("FPS Preference (saved only): " + selected);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_fps_target", selected).apply();
             }
