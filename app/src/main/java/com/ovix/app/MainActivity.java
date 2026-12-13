@@ -2017,6 +2017,32 @@ public class MainActivity extends Activity {
         gamePanel.addView(gameArrow, lp(24, 42));
         body.addView(gamePanel, lp(-1, 96));
         gamePanel.setOnClickListener(v -> showPage("Game Mode"));
+
+        // Home shortcut for the existing draggable Floating Game Panel.
+        LinearLayout floatingPanelCard = row();
+        floatingPanelCard.setGravity(Gravity.CENTER_VERTICAL);
+        pad(floatingPanelCard, 14, 12, 14, 12);
+        floatingPanelCard.setBackground(gradient(20, Color.rgb(24, 75, 86), Color.rgb(25, 38, 58)));
+        TextView floatingIcon = text("◉", 34, Color.WHITE, true);
+        floatingIcon.setGravity(Gravity.CENTER);
+        floatingPanelCard.addView(floatingIcon, lp(68, 68));
+        LinearLayout floatingText = column();
+        LinearLayout.LayoutParams floatingTextParams = new LinearLayout.LayoutParams(0, -2, 1);
+        floatingTextParams.leftMargin = dp(13);
+        floatingText.addView(text("FLOATING GAME PANEL", 12, Color.WHITE, true));
+        TextView floatingSub = text("স্ক্রিনের ওপর গেম প্যানেল চালু করো", 10, Color.rgb(205, 229, 235), false);
+        LinearLayout.LayoutParams floatingSubParams = lp(-1, -2);
+        floatingSubParams.topMargin = dp(5);
+        floatingText.addView(floatingSub, floatingSubParams);
+        floatingPanelCard.addView(floatingText, floatingTextParams);
+        floatingPanelCard.addView(text("›", 30, Color.WHITE, true), lp(24, 42));
+        LinearLayout.LayoutParams floatingCardParams = lp(-1, 92);
+        floatingCardParams.topMargin = dp(10);
+        body.addView(floatingPanelCard, floatingCardParams);
+        floatingPanelCard.setOnClickListener(v -> {
+            animatePress(floatingPanelCard);
+            requestFloatingAlertPermission();
+        });
     }
 
     private Intent getGameLaunchIntent(String gameName, String packageName) {
