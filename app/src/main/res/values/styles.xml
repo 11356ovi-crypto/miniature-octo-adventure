@@ -8,6 +8,7 @@
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:alertDialogTheme">@style/OVIXAlertDialog</item>
+        <item name="android:editTextBackground">@drawable/ovix_input_background</item>
     </style>
 
     <style name="OVIXAlertDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
@@ -16,9 +17,20 @@
         <item name="android:windowBackground">@drawable/ovix_dialog_background</item>
         <item name="android:windowMinWidthMajor">87%</item>
         <item name="android:windowMinWidthMinor">87%</item>
+        <item name="android:backgroundDimAmount">0.58</item>
+        <item name="android:textColorPrimary">#171923</item>
+        <item name="android:textColorSecondary">#737987</item>
         <item name="android:buttonBarPositiveButtonStyle">@style/OVIXDialogButton</item>
         <item name="android:buttonBarNegativeButtonStyle">@style/OVIXDialogButton</item>
         <item name="android:buttonBarNeutralButtonStyle">@style/OVIXDialogButton</item>
+        <item name="android:windowTitleStyle">@style/OVIXDialogTitle</item>
+    </style>
+
+    <style name="OVIXDialogTitle" parent="@android:style/TextAppearance.Material.Title">
+        <item name="android:textColor">#171923</item>
+        <item name="android:textSize">21sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans</item>
     </style>
 
     <style name="OVIXDialogButton" parent="@android:style/Widget.Material.Button.Borderless">
