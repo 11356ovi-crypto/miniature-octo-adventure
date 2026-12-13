@@ -3132,31 +3132,30 @@ public class MainActivity extends Activity {
 
 
     private void buildSmartAutoOptimizer() {
-        banner("OVI X • SMART AUTO OPTIMIZER",
-                "ফোনের বাস্তব ক্ষমতা যাচাই করে সমর্থিত সেটিংস ব্যবহার", "RESCAN",
+        banner("SMART AUTO", "DEVICE PERFORMANCE", "RESCAN",
                 () -> showPage("Smart Auto Optimizer"));
 
         LinearLayout device = column();
-        pad(device, 14, 12, 14, 12);
-        device.setBackground(shape(PANEL, Color.rgb(110, 91, 143), 16));
-        device.addView(text("DEVICE HARDWARE SCAN", 10, Color.rgb(177, 204, 197), true));
+        pad(device, 16, 14, 16, 14);
+        device.setBackground(gradient(22, Color.rgb(75, 45, 92), Color.rgb(30, 35, 55)));
+        device.addView(text("DEVICE", 10, Color.rgb(220, 190, 215), true));
         device.addView(text(android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
-                15, WHITE, true));
-        TextView hardware = text("ডিভাইস পরীক্ষা হচ্ছে…", 10, MUTED, false);
+                17, WHITE, true));
+        TextView hardware = text("SCANNING…", 10, MUTED, false);
         LinearLayout.LayoutParams hp = lp(-1, -2);
-        hp.topMargin = dp(7);
+        hp.topMargin = dp(8);
         device.addView(hardware, hp);
         body.addView(device, lp(-1, -2));
 
-        section("LIVE CAPABILITY STATUS", "SCAN", () -> showPage("Smart Auto Optimizer"));
+        section("SYSTEM STATUS", "↻", () -> showPage("Smart Auto Optimizer"));
         LinearLayout capability = column();
-        pad(capability, 13, 11, 13, 11);
-        capability.setBackground(shape(PANEL, Color.rgb(70, 48, 67), 14));
-        TextView rootStatus = text("Root: পরীক্ষা হচ্ছে…", 11, MUTED, true);
-        TextView shizukuStatus = text("Shizuku: পরীক্ষা হচ্ছে…", 11, MUTED, true);
-        TextView cpuGpuStatus = text("CPU/GPU Governor: পরীক্ষা হচ্ছে…", 11, MUTED, true);
-        TextView ramStatus = text("RAM: পরীক্ষা হচ্ছে…", 11, MUTED, true);
-        TextView thermalStatus = text("Thermal: পরীক্ষা হচ্ছে…", 11, MUTED, true);
+        pad(capability, 14, 12, 14, 12);
+        capability.setBackground(shape(PANEL, Color.rgb(90, 70, 105), 16));
+        TextView rootStatus = text("ROOT  •  SCANNING", 11, MUTED, true);
+        TextView shizukuStatus = text("SHIZUKU  •  SCANNING", 11, MUTED, true);
+        TextView cpuGpuStatus = text("CPU / GPU  •  SCANNING", 11, MUTED, true);
+        TextView ramStatus = text("MEMORY  •  SCANNING", 11, MUTED, true);
+        TextView thermalStatus = text("THERMAL  •  SCANNING", 11, MUTED, true);
         capability.addView(rootStatus);
         capability.addView(shizukuStatus);
         capability.addView(cpuGpuStatus);
@@ -3165,36 +3164,28 @@ public class MainActivity extends Activity {
         body.addView(capability, lp(-1, -2));
 
         LinearLayout autoCard = column();
-        pad(autoCard, 14, 12, 14, 12);
-        autoCard.setBackground(gradient(20, Color.rgb(65, 34, 100), Color.rgb(24, 30, 48)));
-        TextView autoTitle = text("AUTOMATIC GAME OPTIMIZATION", 12, Color.WHITE, true);
-        autoCard.addView(autoTitle);
-        TextView autoHint = text(
-                "গেম চালু হলে তাপমাত্রা ও RAM দেখে সমর্থিত CPU/GPU governor বেছে নেবে। গেম বন্ধ হলে আগের governor ফিরিয়ে দেবে।",
-                10, Color.rgb(224, 218, 235), false);
-        LinearLayout.LayoutParams ah = lp(-1, -2);
-        ah.topMargin = dp(5);
-        autoCard.addView(autoHint, ah);
+        pad(autoCard, 15, 14, 15, 14);
+        autoCard.setBackground(gradient(22, Color.rgb(90, 48, 112), Color.rgb(34, 36, 58)));
+        autoCard.addView(text("SMART AUTO", 14, Color.WHITE, true));
         Switch autoSwitch = new Switch(this);
-        autoSwitch.setText("Smart Auto চালু");
+        autoSwitch.setText("Enable");
         autoSwitch.setTextColor(Color.WHITE);
-        autoSwitch.setTextSize(12);
+        autoSwitch.setTextSize(13);
         autoSwitch.setChecked(localPrefs().getBoolean("smart_auto_optimizer_enabled", false));
-        LinearLayout.LayoutParams swp = lp(-1, 48);
+        LinearLayout.LayoutParams swp = lp(-1, 50);
         swp.topMargin = dp(8);
         autoCard.addView(autoSwitch, swp);
-        TextView lastResult = text(localPrefs().getString("smart_auto_last_result",
-                "এখনো কোনো গেমে Auto profile প্রয়োগ হয়নি।"), 10, Color.rgb(220, 220, 230), false);
+        TextView lastResult = text(localPrefs().getString("smart_auto_last_result", "READY"),
+                10, Color.rgb(220, 220, 230), false);
         LinearLayout.LayoutParams lrp = lp(-1, -2);
-        lrp.topMargin = dp(4);
+        lrp.topMargin = dp(5);
         autoCard.addView(lastResult, lrp);
         body.addView(autoCard, lp(-1, -2));
 
         autoSwitch.setOnCheckedChangeListener((button, enabled) -> {
             if (enabled && !hasGameModeAccess()) {
                 autoSwitch.setChecked(false);
-                showIOSMessage("Auto Game Detection-এর জন্য Root অথবা Shizuku অনুমতি প্রয়োজন।",
-                        Toast.LENGTH_LONG).show();
+                showIOSMessage("Root or Shizuku access required", Toast.LENGTH_LONG).show();
                 requestGameModeAccess();
                 return;
             }
@@ -3202,30 +3193,20 @@ public class MainActivity extends Activity {
             if (enabled) {
                 localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
                 startGameModeMonitor();
-                showIOSMessage("Smart Auto চালু হয়েছে", Toast.LENGTH_SHORT).show();
+                showIOSMessage("Smart Auto enabled", Toast.LENGTH_SHORT).show();
             } else {
                 new Thread(() -> new RootPerformanceController(this).restoreOriginal(),
                         "OVIX-AutoRestore").start();
-                showIOSMessage("Smart Auto বন্ধ • আগের CPU/GPU policy ফিরছে", Toast.LENGTH_SHORT).show();
+                showIOSMessage("Smart Auto disabled", Toast.LENGTH_SHORT).show();
             }
         });
-
-        TextView limitations = text(
-                "সীমাবদ্ধতা: Shizuku দিয়ে গেম শনাক্ত করা যায়, কিন্তু এটি Root নয়—তাই Root-only CPU/GPU sysfs পরিবর্তন করতে পারে না। GPU-এর সঠিক নাম অনেক ফোনে Android প্রকাশ করে না। FPS/Aim slider গেমের নিজস্ব সেটিংস বদলায় না।",
-                10, MUTED, false);
-        pad(limitations, 12, 10, 12, 10);
-        limitations.setBackground(shape(PANEL, Color.rgb(90, 90, 105), 14));
-        LinearLayout.LayoutParams lim = lp(-1, -2);
-        lim.topMargin = dp(10);
-        body.addView(limitations, lim);
 
         new Thread(() -> {
             DeviceCapabilityScanner.Report report = DeviceCapabilityScanner.scan(this);
             RootPerformanceController controller = new RootPerformanceController(this);
             report.root = controller.hasRootAccess();
             report.governorSummary = report.root
-                    ? controller.getGovernorSupportSummary()
-                    : "Root ছাড়া governor node পরীক্ষা করা যায়নি";
+                    ? controller.getGovernorSupportSummary() : "Unavailable";
             String thermal;
             switch (report.thermalStatus) {
                 case 0: thermal = "Normal"; break;
@@ -3235,47 +3216,35 @@ public class MainActivity extends Activity {
                 case 4: thermal = "Critical"; break;
                 case 5: thermal = "Emergency"; break;
                 case 6: thermal = "Shutdown"; break;
-                default: thermal = "Android API থেকে পাওয়া যায়নি";
+                default: thermal = "N/A";
             }
-            final String hardwareText = "SoC: " + report.soc
-                    + "\nCPU: " + report.cpu + " • " + report.cores + " cores"
-                    + "\nHardware: " + report.hardware + " • ABI: " + report.abi
-                    + "\nGPU: " + report.gpuHint
-                    + "\nAndroid " + android.os.Build.VERSION.RELEASE + " / API " + report.androidApi
-                    + "\nKernel: " + report.kernel;
+            final String hardwareText = "SoC  " + report.soc
+                    + "\nCPU  " + report.cpu + "  •  " + report.cores + " cores"
+                    + "\nGPU  " + report.gpuHint
+                    + "\nAndroid  " + android.os.Build.VERSION.RELEASE
+                    + "\nKernel  " + report.kernel;
             final String governorText = report.governorSummary;
-            final String ramText = "RAM: " + (report.totalRamMb / 1024L) + " GB total • "
-                    + (report.availableRamMb / 1024L) + " GB available"
-                    + (report.lowMemory ? " • Memory pressure" : " • OK");
-            final String thermalText = "Thermal: " + thermal
+            final String ramText = "RAM  " + (report.totalRamMb / 1024L) + " GB  •  "
+                    + (report.availableRamMb / 1024L) + " GB free";
+            final String thermalText = "THERMAL  •  " + thermal
                     + (report.batteryTempTenths >= 0
-                        ? " • Battery " + String.format(Locale.US, "%.1f°C",
+                        ? "  •  " + String.format(Locale.US, "%.1f°C",
                             report.batteryTempTenths / 10f) : "");
             runOnUiThread(() -> {
                 if (!"Smart Auto Optimizer".equals(currentPage)) return;
                 hardware.setText(hardwareText);
-                rootStatus.setText("Root: " + (report.root ? "Granted" : "Not available"));
+                rootStatus.setText("ROOT  •  " + (report.root ? "AVAILABLE" : "UNAVAILABLE"));
                 rootStatus.setTextColor(report.root ? Color.rgb(90, 190, 130) : MUTED);
-                shizukuStatus.setText("Shizuku: " + (report.shizuku ? "Granted • detection only" : "Not available"));
+                shizukuStatus.setText("SHIZUKU  •  " + (report.shizuku ? "CONNECTED" : "OFFLINE"));
                 shizukuStatus.setTextColor(report.shizuku ? Color.rgb(90, 190, 130) : MUTED);
-                cpuGpuStatus.setText("Governor support: " + governorText);
+                cpuGpuStatus.setText("CPU / GPU  •  " + governorText);
                 ramStatus.setText(ramText);
                 thermalStatus.setText(thermalText);
-                lastResult.setText(localPrefs().getString("smart_auto_last_result",
-                        report.root ? "Root পাওয়া গেছে; গেম চালু হলে adaptive check হবে।"
-                                : "শুধু device scan সম্ভব; global CPU/GPU control-এর Root নেই।"));
+                lastResult.setText(localPrefs().getString("smart_auto_last_result", "READY"));
             });
         }, "OVIX-FullDeviceScan").start();
 
-        section("GAME MODE SETTINGS", "OPEN", () -> showPage("Game Mode"));
-        TextView safety = text(
-                "নিরাপত্তা: CPU/GPU frequency জোর করে বাড়ানো, thermal protection বন্ধ করা বা unsupported setting লেখা হয় না। ফোনের Kernel যে governor দেখায় শুধু সেটিই ব্যবহার করা হবে।",
-                10, MUTED, false);
-        pad(safety, 12, 10, 12, 10);
-        safety.setBackground(shape(PANEL, Color.rgb(61, 105, 100), 14));
-        LinearLayout.LayoutParams safetyParams = lp(-1, -2);
-        safetyParams.topMargin = dp(9);
-        body.addView(safety, safetyParams);
+        section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
     }
 
     private void buildConnectionCheck() {
