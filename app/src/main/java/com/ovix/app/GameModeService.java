@@ -31,6 +31,7 @@ public class GameModeService extends Service {
     private String lastState = "";
     private boolean gameWasSeen = false;
     private long pendingExitSince = 0L;
+    private long lastSmartAutoCheck = 0L;
     private static final long EXIT_GRACE_MS = 2200L;
     private RootPerformanceController rootPerformance;
     private IOviXShizukuService shizukuService;
@@ -116,26 +117,7 @@ public class GameModeService extends Service {
                 if (!gameWasSeen) {
                     gameWasSeen = true;
                     applyGameDnd();
-                    // Smart Auto: scan live thermal/memory state, then use only kernel-advertised
-                    // CPU/GPU governors. Shizuku alone is not treated as root for sysfs writes.
-                    android.content.SharedPreferences autoPrefs =
-                            getSharedPreferences("ovix_local_data", MODE_PRIVATE);
-                    if (autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
-                            && rootPerformance != null) {
-                        DeviceCapabilityScanner.Report device = DeviceCapabilityScanner.scan(this);
-                        if (rootPerformance.hasRootAccess()) {
-                            int changed = rootPerformance.applySmartAdaptiveProfile(
-                                    device.lowMemory, device.thermalStatus, device.batteryTempTenths);
-                            autoPrefs.edit().putString("smart_auto_last_result",
-                                    changed > 0 ? "Adaptive profile applied (" + changed + " nodes)"
-                                            : "No compatible governor change; current policy preserved")
-                                    .apply();
-                        } else {
-                            autoPrefs.edit().putString("smart_auto_last_result",
-                                    "Scan active; CPU/GPU governor control needs Root + kernel support")
-                                    .apply();
-                        }
-                    }
+                    // Smart Auto is applied below and refreshed periodically while the game runs.
                     // Existing manual Game Mode setting remains available when Smart Auto is off.
                     if (!autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
                             && autoPrefs.getBoolean("ovix_manual_game_mode", false)
@@ -147,6 +129,13 @@ public class GameModeService extends Service {
                                 perfPrefs.getString("game_gpu_profile", "Balanced"));
                     }
                     playGameModeSound(true);
+                }
+                android.content.SharedPreferences autoPrefs =
+                        getSharedPreferences("ovix_local_data", MODE_PRIVATE);
+                if (autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
+                        && now - lastSmartAutoCheck >= 15000L) {
+                    lastSmartAutoCheck = now;
+                    applySmartAutoProfile();
                 }
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                     .putBoolean("game_mode_enabled", true).apply();
@@ -173,6 +162,25 @@ public class GameModeService extends Service {
             }
             try { Thread.sleep(700L); }
             catch (InterruptedException stop) { Thread.currentThread().interrupt(); break; }
+        }
+    }
+
+    private void applySmartAutoProfile() {
+        android.content.SharedPreferences prefs =
+                getSharedPreferences("ovix_local_data", MODE_PRIVATE);
+        if (rootPerformance == null) return;
+        DeviceCapabilityScanner.Report device = DeviceCapabilityScanner.scan(this);
+        if (rootPerformance.hasRootAccess()) {
+            int changed = rootPerformance.applySmartAdaptiveProfile(
+                    device.lowMemory, device.thermalStatus, device.batteryTempTenths);
+            prefs.edit().putString("smart_auto_last_result",
+                    changed > 0 ? "Adaptive profile applied (" + changed + " nodes)"
+                            : "No compatible governor change; original policy preserved")
+                    .apply();
+        } else {
+            prefs.edit().putString("smart_auto_last_result",
+                    "Device scan active; CPU/GPU governor control requires Root + kernel support")
+                    .apply();
         }
     }
 
