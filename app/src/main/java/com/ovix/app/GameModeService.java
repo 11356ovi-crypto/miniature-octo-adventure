@@ -588,6 +588,11 @@ public class GameModeService extends Service {
                     .putBoolean(key, checked).apply();
             if ("dnd_during_game".equals(key) && gameWasSeen) {
                 if (checked) applyGameDnd(); else restoreGameDnd();
+            } else if ("ovix_manual_game_mode".equals(key)) {
+                if (rootPerformance != null) {
+                    if (checked) rootPerformance.enablePerformance();
+                    else rootPerformance.restoreOriginal();
+                }
             }
         });
     }
