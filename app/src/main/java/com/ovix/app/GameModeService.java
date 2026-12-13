@@ -50,6 +50,14 @@ public class GameModeService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private android.view.WindowManager overlayWindow;
     private android.view.View gameOverlay;
+    private android.view.View gameTransitionOverlay;
+    private String lastGameName = "GAME ACTIVE";
+    private final Runnable removeTransitionOverlay = () -> {
+        if (overlayWindow != null && gameTransitionOverlay != null) {
+            try { overlayWindow.removeView(gameTransitionOverlay); } catch (Exception ignored) {}
+            gameTransitionOverlay = null;
+        }
+    };
     private final Runnable removeOverlay = () -> {
         if (overlayWindow != null && gameOverlay != null) {
             try { overlayWindow.removeView(gameOverlay); } catch (Exception ignored) {}
@@ -120,6 +128,7 @@ public class GameModeService extends Service {
                         getSharedPreferences("ovix_local_data", MODE_PRIVATE);
                 if (!gameWasSeen) {
                     gameWasSeen = true;
+                    lastGameName = friendlyName(foreground);
                     smartRootAvailable = null;
                     applyGameDnd();
                     // Smart Auto is applied below and refreshed periodically while the game runs.
@@ -132,6 +141,7 @@ public class GameModeService extends Service {
                                 autoPrefs.getString("game_gpu_profile", "Balanced"));
                     }
                     playGameModeSound(true);
+                    showGameTransitionAlert(true, lastGameName);
                 }
                 if (autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
                         && now - lastSmartAutoCheck >= 15000L) {
@@ -152,6 +162,7 @@ public class GameModeService extends Service {
                         restoreGameDnd();
                         gameWasSeen = false;
                         playGameModeSound(false);
+                        showGameTransitionAlert(false, lastGameName);
                         pendingExitSince = 0L;
                         getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
                             .putBoolean("game_mode_enabled", false).apply();
@@ -361,6 +372,90 @@ public class GameModeService extends Service {
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    // Brief anime-style on-screen banner for automatic Game Mode transitions.
+    // This is separate from the user's optional, persistent floating quick panel.
+    private void showGameTransitionAlert(boolean enabled, String gameName) {
+        handler.post(() -> {
+            if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) {
+                // The high-priority system notification remains the fallback when overlay access is off.
+                return;
+            }
+            try {
+                if (overlayWindow == null) {
+                    overlayWindow = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+                }
+                if (overlayWindow == null) return;
+                handler.removeCallbacks(removeTransitionOverlay);
+                removeTransitionOverlay.run();
+
+                float density = getResources().getDisplayMetrics().density;
+                android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+                card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                card.setPadding(dp(14), dp(11), dp(16), dp(11));
+                card.setBackground(overlayBackground(0xF51B2030, enabled ? 0xFF9B7BE8 : 0xFF78CFA8, 22));
+                card.setElevation(dp(20));
+
+                android.widget.ImageView avatar = new android.widget.ImageView(this);
+                android.graphics.Bitmap anime = loadAnimeAvatar();
+                if (anime != null) avatar.setImageBitmap(anime);
+                else avatar.setImageResource(android.R.drawable.ic_media_play);
+                android.graphics.drawable.GradientDrawable avatarBg =
+                        new android.graphics.drawable.GradientDrawable();
+                avatarBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                avatarBg.setColor(0xFF8064B8);
+                avatar.setBackground(avatarBg);
+                avatar.setClipToOutline(true);
+                avatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                card.addView(avatar, new android.widget.LinearLayout.LayoutParams(dp(46), dp(46)));
+
+                android.widget.LinearLayout labels = new android.widget.LinearLayout(this);
+                labels.setOrientation(android.widget.LinearLayout.VERTICAL);
+                labels.setPadding(dp(11), 0, 0, 0);
+                android.widget.TextView brand = overlayText("OVI X  •  GAME MODE", 11, 0xFFD9C9F5);
+                brand.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                labels.addView(brand);
+                android.widget.TextView state = overlayText(enabled ? "GAME MODE ACTIVATED" : "GAME MODE DEACTIVATED",
+                        13, 0xFFFFFFFF);
+                state.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                labels.addView(state);
+                android.widget.TextView detail = overlayText(
+                        (enabled ? "Now playing  •  " : "Session ended  •  ")
+                                + (gameName == null || gameName.isEmpty() ? "YOUR GAME" : gameName),
+                        10, 0xFFE2E0EA);
+                labels.addView(detail);
+                card.addView(labels, new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
+
+                android.view.WindowManager.LayoutParams params = new android.view.WindowManager.LayoutParams(
+                        Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(340)),
+                        android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                        Build.VERSION.SDK_INT >= 26
+                                ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                                : android.view.WindowManager.LayoutParams.TYPE_PHONE,
+                        android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        android.graphics.PixelFormat.TRANSLUCENT);
+                params.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+                params.y = dp(54);
+                gameTransitionOverlay = card;
+                card.setAlpha(0f);
+                card.setTranslationY(-dp(18));
+                overlayWindow.addView(card, params);
+                card.animate().alpha(1f).translationY(0f).setDuration(220L).start();
+                handler.postDelayed(() -> {
+                    if (gameTransitionOverlay == card) {
+                        card.animate().alpha(0f).translationY(-dp(12)).setDuration(180L)
+                                .withEndAction(removeTransitionOverlay).start();
+                    }
+                }, 3200L);
+            } catch (Exception error) {
+                android.util.Log.w("OVIX_GAME_ALERT", "Could not show transition banner", error);
+                removeTransitionOverlay.run();
+            }
+        });
     }
 
     private void showOffNotice() {
@@ -799,6 +894,8 @@ public class GameModeService extends Service {
         } catch (Throwable ignored) {}
         handler.removeCallbacks(removeOverlay);
         handler.post(removeOverlay);
+        handler.removeCallbacks(removeTransitionOverlay);
+        handler.post(removeTransitionOverlay);
         if (transitionTone != null) {
             try { transitionTone.release(); } catch (Exception ignored) {}
             transitionTone = null;
