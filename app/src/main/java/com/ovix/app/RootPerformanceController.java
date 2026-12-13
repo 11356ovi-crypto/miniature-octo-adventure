@@ -27,7 +27,7 @@ final class RootPerformanceController {
         this.context = context.getApplicationContext();
     }
 
-    int enablePerformance() { return applyProfiles("High", "High"); }
+    boolean hasRootAccess() {\n        String identity = rootCommand("id");\n        return identity != null && identity.contains("uid=0");\n    }\n\n    int enablePerformance() { return applyProfiles("High", "High"); }
 
     /** Applies independent CPU/GPU governor profiles, only where the kernel advertises support. */
     int applyProfiles(String cpuProfile, String gpuProfile) {
