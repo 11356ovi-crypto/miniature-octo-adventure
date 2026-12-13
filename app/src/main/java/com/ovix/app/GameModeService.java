@@ -533,6 +533,7 @@ public class GameModeService extends Service {
                 android.widget.LinearLayout controls = new android.widget.LinearLayout(this);
                 controls.setOrientation(android.widget.LinearLayout.VERTICAL);
                 controls.setPadding(0, dp(3), 0, 0);
+                addAimTrainerButton(controls);
                 addOverlaySwitch(controls, "Game Mode", "ovix_manual_game_mode", false);
                 addOverlaySwitch(controls, "গেমে DND", "dnd_during_game", false);
                 addOverlayFpsControl(controls);
@@ -722,6 +723,26 @@ public class GameModeService extends Service {
         });
     }
 
+    private void addAimTrainerButton(android.widget.LinearLayout parent) {
+        android.widget.TextView item = overlayText("AIM TRAINER  •  PRACTICE  ›", 12, 0xFFFFFFFF);
+        item.setGravity(android.view.Gravity.CENTER);
+        item.setPadding(dp(8), 0, dp(8), 0);
+        item.setBackground(overlayBackground(0xFF51458F, 0xFFB78AE8, 13));
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, dp(42));
+        lp.bottomMargin = dp(5);
+        parent.addView(item, lp);
+        item.setOnClickListener(v -> {
+            try {
+                Intent intent = new Intent(GameModeService.this, AimTrainerActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (Exception error) {
+                android.util.Log.w("OVIX_OVERLAY", "Could not open Aim Trainer", error);
+            }
+        });
+    }
+
     private void addOverlaySwitch(android.widget.LinearLayout parent, String label,
             String key, boolean defaultValue) {
         android.widget.Switch toggle = new android.widget.Switch(this);
@@ -773,7 +794,7 @@ public class GameModeService extends Service {
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int selected = values[Math.max(0, Math.min(3, progress))];
-                label.setText("FPS: " + selected);
+                label.setText("FPS Preference (saved only): " + selected);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_fps_target", selected).apply();
             }
