@@ -4021,15 +4021,17 @@ public class MainActivity extends Activity {
         TextView loading = text("ফাইল লোড হচ্ছে...", 12, MUTED, false);
         loading.setGravity(Gravity.CENTER);
         body.addView(loading, lp(-1, 64));
-        FirebaseFirestore.getInstance().collection("files")
-            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-            .limit(100).get()
+        FirebaseFirestore.getInstance().collection("files").get()
             .addOnSuccessListener(snapshot -> {
                 if (!(currentPage.equals("Files") || currentPage.equals("Downloads"))
                         || loading.getParent() == null) return;
                 body.removeView(loading);
+                java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> fileDocs =
+                    new java.util.ArrayList<>(snapshot.getDocuments());
+                java.util.Collections.sort(fileDocs, (a, b) ->
+                    Long.compare(readCreatedAtMillis(b), readCreatedAtMillis(a)));
                 int shown = 0;
-                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                for (com.google.firebase.firestore.DocumentSnapshot doc : fileDocs) {
                     String title = doc.getString("title");
                     String desc = doc.getString("description");
                     String type = doc.getString("type");
@@ -5505,7 +5507,7 @@ public class MainActivity extends Activity {
     }
 
     private void manageCollection(String collection, String heading) {
-        FirebaseFirestore.getInstance().collection(collection).limit(100).get()
+        FirebaseFirestore.getInstance().collection(collection).get()
             .addOnSuccessListener(snapshot -> {
                 java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs =
                     new java.util.ArrayList<>(snapshot.getDocuments());
