@@ -1396,7 +1396,7 @@ public class MainActivity extends Activity {
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
                 String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "Smart Auto Optimizer", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -1488,6 +1488,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "Home": buildHome(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
+            case "Smart Auto Optimizer": buildSmartAutoOptimizer(); break;
             case "Activity": buildActivityDashboard(); break;
             case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
@@ -1999,6 +2000,28 @@ public class MainActivity extends Activity {
             card.setOnClickListener(v -> openUrl(url));
         }
         body.addView(mediaRow);
+        // Home-screen shortcut for automatic device capability detection.
+        LinearLayout smartCard = row();
+        smartCard.setGravity(Gravity.CENTER_VERTICAL);
+        pad(smartCard, 14, 12, 14, 12);
+        smartCard.setBackground(gradient(22, Color.rgb(49, 37, 76), Color.rgb(18, 62, 66)));
+        smartCard.addView(makeGameAnimeAvatar(5, 62), lp(62, 62));
+        LinearLayout smartText = column();
+        LinearLayout.LayoutParams smartTextParams = new LinearLayout.LayoutParams(0, -2, 1);
+        smartTextParams.leftMargin = dp(12);
+        smartText.addView(text("SMART AUTO OPTIMIZER", 12, Color.WHITE, true));
+        TextView smartSub = text("Device scan • CPU • GPU • Kernel support", 9,
+                Color.rgb(218, 224, 233), false);
+        LinearLayout.LayoutParams smartSubParams = lp(-1, -2);
+        smartSubParams.topMargin = dp(4);
+        smartText.addView(smartSub, smartSubParams);
+        smartCard.addView(smartText, smartTextParams);
+        smartCard.addView(text("›", 28, Color.WHITE, true), lp(22, 42));
+        LinearLayout.LayoutParams smartCardParams = lp(-1, 86);
+        smartCardParams.topMargin = dp(10);
+        body.addView(smartCard, smartCardParams);
+        smartCard.setOnClickListener(v -> showPage("Smart Auto Optimizer"));
+
         section("OVI X GAME MODE", "OPEN", () -> showPage("Game Mode"));
         LinearLayout gamePanel = row();
         gamePanel.setGravity(Gravity.CENTER_VERTICAL);
@@ -2017,6 +2040,48 @@ public class MainActivity extends Activity {
         gamePanel.addView(gameArrow, lp(24, 42));
         body.addView(gamePanel, lp(-1, 96));
         gamePanel.setOnClickListener(v -> showPage("Game Mode"));
+
+        // Premium Anime-style home shortcut for the existing Floating Game Panel.
+        LinearLayout floatingPanelCard = row();
+        floatingPanelCard.setGravity(Gravity.CENTER_VERTICAL);
+        pad(floatingPanelCard, 14, 13, 14, 13);
+        floatingPanelCard.setBackground(gradient(24, Color.rgb(32, 25, 54), Color.rgb(20, 55, 69)));
+        floatingPanelCard.setElevation(dp(3));
+
+        FrameLayout animeFrame = new FrameLayout(this);
+        animeFrame.setBackground(shape(Color.rgb(42, 34, 62), Color.rgb(190, 145, 218), 22));
+        animeFrame.setClipToOutline(true);
+        ImageView animeAvatar = makeGameAnimeAvatar(6, 72);
+        FrameLayout.LayoutParams animeImageParams = new FrameLayout.LayoutParams(dp(66), dp(66), Gravity.CENTER);
+        animeFrame.addView(animeAvatar, animeImageParams);
+        floatingPanelCard.addView(animeFrame, lp(72, 72));
+
+        LinearLayout floatingText = column();
+        LinearLayout.LayoutParams floatingTextParams = new LinearLayout.LayoutParams(0, -2, 1);
+        floatingTextParams.leftMargin = dp(13);
+        TextView eyebrow = text("ANIME EDITION  •  QUICK ACCESS", 8, Color.rgb(203, 190, 226), true);
+        floatingText.addView(eyebrow);
+        TextView floatingTitle = text("FLOATING GAME PANEL", 12, Color.WHITE, true);
+        LinearLayout.LayoutParams floatingTitleParams = lp(-1, -2);
+        floatingTitleParams.topMargin = dp(5);
+        floatingText.addView(floatingTitle, floatingTitleParams);
+        TextView floatingSub = text("Your game controls, always within reach.", 9, Color.rgb(211, 224, 233), false);
+        floatingSub.setMaxLines(2);
+        LinearLayout.LayoutParams floatingSubParams = lp(-1, -2);
+        floatingSubParams.topMargin = dp(4);
+        floatingText.addView(floatingSub, floatingSubParams);
+        floatingPanelCard.addView(floatingText, floatingTextParams);
+
+        TextView floatingArrow = text("›", 30, Color.WHITE, true);
+        floatingArrow.setGravity(Gravity.CENTER);
+        floatingPanelCard.addView(floatingArrow, lp(22, 48));
+        LinearLayout.LayoutParams floatingCardParams = lp(-1, 104);
+        floatingCardParams.topMargin = dp(10);
+        body.addView(floatingPanelCard, floatingCardParams);
+        floatingPanelCard.setOnClickListener(v -> {
+            animatePress(floatingPanelCard);
+            requestFloatingAlertPermission();
+        });
     }
 
     private Intent getGameLaunchIntent(String gameName, String packageName) {
@@ -2369,6 +2434,17 @@ public class MainActivity extends Activity {
         }
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
+        addGameSectionHeader("CPU • GPU • DPI", "আলাদা প্রোফাইল • Root সমর্থন থাকলে কাজ করবে", 1);
+        addGameToolCard("CPU", "CPU Profile • " + localPrefs().getString("game_cpu_profile", "Balanced"),
+                "Low / Balanced / High — সমর্থিত governor থাকলেই পরিবর্তন হবে",
+                () -> showRootProfileDialog(true));
+        addGameToolCard("GPU", "GPU Profile • " + localPrefs().getString("game_gpu_profile", "Balanced"),
+                "Low / Balanced / High — কোনো clock বা thermal limit বদলাবে না",
+                () -> showRootProfileDialog(false));
+        addGameToolCard("DPI", "Display Density (DPI)",
+                "ফোনের পুরো UI-তে প্রভাব পড়ে; ৮০%–১২০% সীমার মধ্যে নিজে Apply করো",
+                () -> showDpiControlDialog());
+
         addGameSectionHeader("GAMING TOOLKIT", "ডিভাইসের অবস্থা ও গেমিং সেশন", 1);
         addGameToolCard("◉", "Device Health", "Battery, RAM ও Thermal Status দেখে নাও",
                 () -> showDeviceStatusDialog());
@@ -2390,10 +2466,7 @@ public class MainActivity extends Activity {
                     showIOSMessage( "Sensitivity 90 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
                     showPage("Game Mode", false);
                 });
-        addGamePreferenceSlider("FPS", "120 FPS  •  140 FPS  •  165 FPS",
-                0, 2, fpsPresetIndex(localPrefs().getInt("game_fps_target", 120)),
-                value -> localPrefs().edit().putInt("game_fps_target",
-                        new int[]{120, 140, 165}[Math.max(0, Math.min(2, value))]).apply(), "fps");
+        addGameFpsSlider(localPrefs().getInt("game_fps_target", 120));
         addGamePreferenceSlider("Aim Sensitivity", "Sensitivity মান",
                 0, 100, localPrefs().getInt("game_sensitivity", 90),
                 value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
@@ -2409,7 +2482,7 @@ public class MainActivity extends Activity {
                 () -> openSystemSettings(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
         addGameToolCard("▤", "Battery Settings", "ব্যাটারি ও পাওয়ার অপশন",
                 () -> openSystemSettings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
-        addGameToolCard("⌃", "Game Status Alert", "গেম চালু বা বন্ধ হলে ছোট নোটিফিকেশন",
+        addGameToolCard("⌃", "Floating Game Panel", "গেমের পাশে টেনে সরানো যায় এমন দ্রুত সেটিংস প্যানেল",
                 () -> requestFloatingAlertPermission());
 
         addGameSectionHeader("QUICK ACCESS", "গেম খেলার সময় দরকারি ফোন সেটিংস", 5);
@@ -2519,12 +2592,30 @@ public class MainActivity extends Activity {
                 Intent permission = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName()));
                 startActivity(permission);
-                showIOSMessage( "OVI X-এর Floating Alert অনুমতি চালু করে ফিরে আসো", Toast.LENGTH_LONG).show();
+                showIOSMessage("OVI X-এর Floating Panel অনুমতি চালু করে ফিরে আসো", Toast.LENGTH_LONG).show();
             } catch (Exception error) {
-                showIOSMessage( "Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
+                showIOSMessage("Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
             }
-        } else {
-            showIOSMessage( "Floating Alert permission চালু আছে", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            SharedPreferences prefs = localPrefs();
+            boolean enabled = prefs.getBoolean("floating_panel_enabled", false);
+            Intent panel = new Intent(this, GameModeService.class);
+            if (enabled) {
+                prefs.edit().putBoolean("floating_panel_enabled", false).apply();
+                panel.setAction("com.ovix.app.HIDE_PANEL");
+                showIOSMessage("Floating Game Panel বন্ধ করা হয়েছে", Toast.LENGTH_SHORT).show();
+            } else {
+                prefs.edit().putBoolean("floating_panel_enabled", true).apply();
+                panel.setAction("com.ovix.app.SHOW_PANEL");
+                showIOSMessage("Floating Game Panel চালু করা হয়েছে", Toast.LENGTH_SHORT).show();
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(panel);
+            else startService(panel);
+            if ("Game Mode".equals(currentPage)) showPage("Game Mode", false);
+        } catch (Exception error) {
+            showIOSMessage("Floating Game Panel চালু/বন্ধ করা যায়নি", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2571,10 +2662,54 @@ public class MainActivity extends Activity {
         body.addView(card, cp);
     }
 
+    private static final int[] OVI_X_FPS_OPTIONS = {120, 144, 185, 285};
+
     private int fpsPresetIndex(int fps) {
-        if (fps >= 153) return 2;
-        if (fps >= 130) return 1;
-        return 0;
+        int best = 0;
+        int distance = Integer.MAX_VALUE;
+        for (int i = 0; i < OVI_X_FPS_OPTIONS.length; i++) {
+            int nextDistance = Math.abs(OVI_X_FPS_OPTIONS[i] - fps);
+            if (nextDistance < distance) { distance = nextDistance; best = i; }
+        }
+        return best;
+    }
+
+    private void addGameFpsSlider(int savedFps) {
+        LinearLayout card = column();
+        pad(card, 13, 12, 13, 12);
+        card.setBackground(shape(PANEL, PURPLE2, 14));
+        LinearLayout heading = row();
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(text("FPS", 11, WHITE, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        heading.addView(makeGameAnimeAvatar(2, 38), lp(38, 38));
+        TextView value = text(OVI_X_FPS_OPTIONS[fpsPresetIndex(savedFps)] + " FPS",
+                15, Color.rgb(206, 128, 170), true);
+        heading.addView(value);
+        card.addView(heading);
+        TextView hint = text("স্লাইডার টানলে সম্পূর্ণ FPS সংখ্যা দেখাবে", 10, MUTED, false);
+        LinearLayout.LayoutParams hp = lp(-1, -2);
+        hp.topMargin = dp(4);
+        card.addView(hint, hp);
+        SeekBar seek = new SeekBar(this);
+        seek.setMax(OVI_X_FPS_OPTIONS.length - 1);
+        seek.setProgress(fpsPresetIndex(savedFps));
+        LinearLayout.LayoutParams seekParams = lp(-1, 42);
+        seekParams.topMargin = dp(5);
+        card.addView(seek, seekParams);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                int index = Math.max(0, Math.min(OVI_X_FPS_OPTIONS.length - 1, progress));
+                int selectedFps = OVI_X_FPS_OPTIONS[index];
+                value.setText(selectedFps + " FPS");
+                if (fromUser) localPrefs().edit().putInt("game_fps_target", selectedFps).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        LinearLayout.LayoutParams cp = lp(-1, -2);
+        cp.bottomMargin = dp(8);
+        body.addView(card, cp);
     }
 
     private void addGamePreferenceSlider(String title, String subtitle, int min, int max,
@@ -2609,6 +2744,124 @@ public class MainActivity extends Activity {
         });
         LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(8);
         body.addView(card, cp);
+    }
+
+    private void showRootProfileDialog(boolean cpu) {
+        final String key = cpu ? "game_cpu_profile" : "game_gpu_profile";
+        final String[] options = {"Low", "Balanced", "High"};
+        final String[] descriptions = {
+                "কম শক্তি ব্যবহার • সমর্থিত হলে",
+                "ডিভাইসের বর্তমান সেটিং বজায় রাখে",
+                "সমর্থিত হলে Performance governor"
+        };
+        final int accent = Color.rgb(206, 128, 170);
+        String current = localPrefs().getString(key, "Balanced");
+        android.widget.LinearLayout content = column();
+        pad(content, 16, 12, 16, 8);
+        TextView hint = text((cpu ? "CPU" : "GPU")
+                + " profile বেছে নাও। ফোনের Kernel support না করলে সেটিং অপরিবর্তিত থাকবে।",
+                11, MUTED, false);
+        content.addView(hint);
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle((cpu ? "CPU" : "GPU") + " PERFORMANCE")
+                .setView(content)
+                .setNegativeButton("CLOSE", null)
+                .create();
+        for (int i = 0; i < options.length; i++) {
+            final String choice = options[i];
+            LinearLayout option = row();
+            option.setGravity(Gravity.CENTER_VERTICAL);
+            pad(option, 13, 10, 13, 10);
+            boolean selected = choice.equals(current);
+            option.setBackground(shape(selected ? PANEL2 : PANEL,
+                    selected ? accent : PURPLE2, 15));
+            LinearLayout labels = column();
+            labels.addView(text(choice, 13, WHITE, true));
+            TextView detail = text(descriptions[i], 10, MUTED, false);
+            LinearLayout.LayoutParams detailP = lp(-1, -2);
+            detailP.topMargin = dp(3);
+            labels.addView(detail, detailP);
+            option.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+            option.addView(text(selected ? "✓ SELECTED" : "SELECT", 9,
+                    selected ? accent : WHITE, true), lp(82, 30));
+            LinearLayout.LayoutParams optionP = lp(-1, -2);
+            optionP.topMargin = dp(7);
+            content.addView(option, optionP);
+            option.setOnClickListener(v -> {
+                localPrefs().edit().putString(key, choice).apply();
+                dialog.dismiss();
+                showIOSMessage((cpu ? "CPU" : "GPU") + " profile: " + choice,
+                        Toast.LENGTH_SHORT).show();
+                if (localPrefs().getBoolean("game_mode_enabled", false)) {
+                    new Thread(() -> {
+                        RootPerformanceController controller = new RootPerformanceController(this);
+                        controller.applyProfiles(
+                                localPrefs().getString("game_cpu_profile", "Balanced"),
+                                localPrefs().getString("game_gpu_profile", "Balanced"));
+                    }, "OVIX-ApplyProfiles").start();
+                }
+                showPage("Game Mode", false);
+            });
+        }
+        dialog.show();
+    }
+
+    private void showDpiControlDialog() {
+        new Thread(() -> {
+            RootPerformanceController controller = new RootPerformanceController(this);
+            RootPerformanceController.DpiInfo info = controller.getDpiInfo();
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (info == null || info.physical <= 0) {
+                    showIOSMessage("DPI তথ্য পাওয়া যায়নি। Root অনুমতি ও ফোনের support পরীক্ষা করো।",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                LinearLayout content = column();
+                pad(content, 18, 12, 18, 4);
+                TextView current = text("Physical: " + info.physical + " DPI • Current: "
+                        + info.current + " DPI", 12, WHITE, true);
+                content.addView(current);
+                TextView value = text("Scale: 100%  •  " + info.physical + " DPI", 12,
+                        Color.rgb(206, 128, 170), true);
+                LinearLayout.LayoutParams vp = lp(-1, -2); vp.topMargin = dp(12);
+                content.addView(value, vp);
+                SeekBar seek = new SeekBar(this);
+                seek.setMax(40);
+                seek.setProgress(20);
+                content.addView(seek, lp(-1, 44));
+                seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                        int percent = 80 + progress;
+                        int density = Math.round(info.physical * (percent / 100f));
+                        value.setText("Scale: " + percent + "%  •  " + density + " DPI");
+                    }
+                    @Override public void onStartTrackingTouch(SeekBar bar) {}
+                    @Override public void onStopTrackingTouch(SeekBar bar) {}
+                });
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Display Density (DPI)")
+                        .setMessage("এটি পুরো ফোনের লেখা ও আইকনের আকার বদলাবে। নিরাপদ সীমা ৮০%–১২০%; সমস্যা হলে Reset ব্যবহার করো।")
+                        .setView(content)
+                        .setPositiveButton("Apply", (dialog, which) -> {
+                            int percent = 80 + seek.getProgress();
+                            new Thread(() -> {
+                                boolean ok = controller.applyDpiPercent(percent);
+                                runOnUiThread(() -> showIOSMessage(ok
+                                        ? "DPI পরিবর্তন প্রয়োগ হয়েছে: " + percent + "%"
+                                        : "DPI পরিবর্তন হয়নি। Root permission / device support নেই।",
+                                        Toast.LENGTH_LONG).show());
+                            }, "OVIX-DPI-Apply").start();
+                        })
+                        .setNeutralButton("Reset DPI", (dialog, which) -> new Thread(() -> {
+                            boolean ok = controller.resetDpi();
+                            runOnUiThread(() -> showIOSMessage(ok ? "DPI আগের অবস্থায় Reset হয়েছে"
+                                    : "DPI Reset করা যায়নি", Toast.LENGTH_LONG).show());
+                        }, "OVIX-DPI-Reset").start())
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
+        }, "OVIX-DPI-Detect").start();
     }
 
     private void showDeviceStatusDialog() {
@@ -2875,6 +3128,123 @@ public class MainActivity extends Activity {
         pad(note,12,10,12,10);
         note.setBackground(shape(PANEL,Color.rgb(61,105,100),14));
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(10); body.addView(note,np);
+    }
+
+
+    private void buildSmartAutoOptimizer() {
+        banner("SMART AUTO", "DEVICE PERFORMANCE", "RESCAN",
+                () -> showPage("Smart Auto Optimizer"));
+
+        LinearLayout device = column();
+        pad(device, 16, 14, 16, 14);
+        device.setBackground(gradient(22, Color.rgb(75, 45, 92), Color.rgb(30, 35, 55)));
+        device.addView(text("DEVICE", 10, Color.rgb(220, 190, 215), true));
+        device.addView(text(android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
+                17, WHITE, true));
+        TextView hardware = text("SCANNING…", 10, MUTED, false);
+        LinearLayout.LayoutParams hp = lp(-1, -2);
+        hp.topMargin = dp(8);
+        device.addView(hardware, hp);
+        body.addView(device, lp(-1, -2));
+
+        section("SYSTEM STATUS", "↻", () -> showPage("Smart Auto Optimizer"));
+        LinearLayout capability = column();
+        pad(capability, 14, 12, 14, 12);
+        capability.setBackground(shape(PANEL, Color.rgb(90, 70, 105), 16));
+        TextView rootStatus = text("ROOT  •  SCANNING", 11, MUTED, true);
+        TextView shizukuStatus = text("SHIZUKU  •  SCANNING", 11, MUTED, true);
+        TextView cpuGpuStatus = text("CPU / GPU  •  SCANNING", 11, MUTED, true);
+        TextView ramStatus = text("MEMORY  •  SCANNING", 11, MUTED, true);
+        TextView thermalStatus = text("THERMAL  •  SCANNING", 11, MUTED, true);
+        capability.addView(rootStatus);
+        capability.addView(shizukuStatus);
+        capability.addView(cpuGpuStatus);
+        capability.addView(ramStatus);
+        capability.addView(thermalStatus);
+        body.addView(capability, lp(-1, -2));
+
+        LinearLayout autoCard = column();
+        pad(autoCard, 15, 14, 15, 14);
+        autoCard.setBackground(gradient(22, Color.rgb(90, 48, 112), Color.rgb(34, 36, 58)));
+        autoCard.addView(text("SMART AUTO", 14, Color.WHITE, true));
+        Switch autoSwitch = new Switch(this);
+        autoSwitch.setText("Enable");
+        autoSwitch.setTextColor(Color.WHITE);
+        autoSwitch.setTextSize(13);
+        autoSwitch.setChecked(localPrefs().getBoolean("smart_auto_optimizer_enabled", false));
+        LinearLayout.LayoutParams swp = lp(-1, 50);
+        swp.topMargin = dp(8);
+        autoCard.addView(autoSwitch, swp);
+        TextView lastResult = text(localPrefs().getString("smart_auto_last_result", "READY"),
+                10, Color.rgb(220, 220, 230), false);
+        LinearLayout.LayoutParams lrp = lp(-1, -2);
+        lrp.topMargin = dp(5);
+        autoCard.addView(lastResult, lrp);
+        body.addView(autoCard, lp(-1, -2));
+
+        autoSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            if (enabled && !hasGameModeAccess()) {
+                autoSwitch.setChecked(false);
+                showIOSMessage("Root or Shizuku access required", Toast.LENGTH_LONG).show();
+                requestGameModeAccess();
+                return;
+            }
+            localPrefs().edit().putBoolean("smart_auto_optimizer_enabled", enabled).apply();
+            if (enabled) {
+                localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
+                startGameModeMonitor();
+                showIOSMessage("Smart Auto enabled", Toast.LENGTH_SHORT).show();
+            } else {
+                new Thread(() -> new RootPerformanceController(this).restoreOriginal(),
+                        "OVIX-AutoRestore").start();
+                showIOSMessage("Smart Auto disabled", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        new Thread(() -> {
+            DeviceCapabilityScanner.Report report = DeviceCapabilityScanner.scan(this);
+            RootPerformanceController controller = new RootPerformanceController(this);
+            report.root = controller.hasRootAccess();
+            report.governorSummary = report.root
+                    ? controller.getGovernorSupportSummary() : "Unavailable";
+            String thermal;
+            switch (report.thermalStatus) {
+                case 0: thermal = "Normal"; break;
+                case 1: thermal = "Light"; break;
+                case 2: thermal = "Moderate"; break;
+                case 3: thermal = "Severe"; break;
+                case 4: thermal = "Critical"; break;
+                case 5: thermal = "Emergency"; break;
+                case 6: thermal = "Shutdown"; break;
+                default: thermal = "N/A";
+            }
+            final String hardwareText = "SoC  " + report.soc
+                    + "\nCPU  " + report.cpu + "  •  " + report.cores + " cores"
+                    + "\nGPU  " + report.gpuHint
+                    + "\nAndroid  " + android.os.Build.VERSION.RELEASE
+                    + "\nKernel  " + report.kernel;
+            final String governorText = report.governorSummary;
+            final String ramText = "RAM  " + (report.totalRamMb / 1024L) + " GB  •  "
+                    + (report.availableRamMb / 1024L) + " GB free";
+            final String thermalText = "THERMAL  •  " + thermal
+                    + (report.batteryTempTenths >= 0
+                        ? "  •  " + String.format(Locale.US, "%.1f°C",
+                            report.batteryTempTenths / 10f) : "");
+            runOnUiThread(() -> {
+                if (!"Smart Auto Optimizer".equals(currentPage)) return;
+                hardware.setText(hardwareText);
+                rootStatus.setText("ROOT  •  " + (report.root ? "AVAILABLE" : "UNAVAILABLE"));
+                rootStatus.setTextColor(report.root ? Color.rgb(90, 190, 130) : MUTED);
+                shizukuStatus.setText("SHIZUKU  •  " + (report.shizuku ? "CONNECTED" : "OFFLINE"));
+                shizukuStatus.setTextColor(report.shizuku ? Color.rgb(90, 190, 130) : MUTED);
+                cpuGpuStatus.setText("CPU / GPU  •  " + governorText);
+                ramStatus.setText(ramText);
+                thermalStatus.setText(thermalText);
+                lastResult.setText(localPrefs().getString("smart_auto_last_result", "READY"));
+            });
+        }, "OVIX-FullDeviceScan").start();
+
+        section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
     }
 
     private void buildConnectionCheck() {
@@ -4888,12 +5258,19 @@ public class MainActivity extends Activity {
     private EditText adminField(String hint, boolean multiline) {
         EditText field = new EditText(this);
         field.setHint(hint);
-        field.setTextColor(WHITE);
-        field.setHintTextColor(MUTED);
+        field.setTextColor(Color.rgb(28, 30, 38));
+        field.setHintTextColor(Color.rgb(135, 140, 151));
         field.setTextSize(14);
+        field.setPadding(dp(15), dp(12), dp(15), dp(12));
+        field.setBackgroundResource(com.ovix.app.R.drawable.ovix_input_background);
+        field.setSelectAllOnFocus(false);
+        LinearLayout.LayoutParams fieldParams = lp(-1, multiline ? -2 : 52);
+        fieldParams.bottomMargin = dp(10);
+        field.setLayoutParams(fieldParams);
         if (multiline) {
-            field.setMinLines(2);
-            field.setGravity(Gravity.TOP);
+            field.setMinLines(3);
+            field.setMaxLines(5);
+            field.setGravity(Gravity.TOP | Gravity.START);
         } else {
             field.setSingleLine(true);
         }
