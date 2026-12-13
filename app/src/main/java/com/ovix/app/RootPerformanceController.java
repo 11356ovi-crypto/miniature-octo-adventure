@@ -32,6 +32,36 @@ final class RootPerformanceController {
         return identity != null && identity.contains("uid=0");
     }
 
+    /** Returns kernel-advertised CPU/GPU governor support without changing anything. */
+    String getGovernorSupportSummary() {
+        List<String> cpu = cpuGovernorPaths();
+        List<String> gpu = gpuGovernorPaths();
+        int cpuSupported = 0, gpuSupported = 0;
+        for (String path : cpu) {
+            String parent = path.substring(0, path.lastIndexOf('/'));
+            String available = rootRead(parent + "/scaling_available_governors");
+            if (available != null && !available.trim().isEmpty()) cpuSupported++;
+        }
+        for (String path : gpu) {
+            String parent = path.substring(0, path.lastIndexOf('/'));
+            String available = rootRead(parent + "/available_governors");
+            if (available != null && !available.trim().isEmpty()) gpuSupported++;
+        }
+        return "CPU governor nodes: " + cpuSupported + " • GPU governor nodes: " + gpuSupported;
+    }
+
+    /** Adaptive policy: only use advertised governors; back off on heat or memory pressure. */
+    int applySmartAdaptiveProfile(boolean lowMemory, int thermalStatus, int batteryTempTenths) {
+        boolean hot = thermalStatus >= 3 || batteryTempTenths >= 400;
+        boolean constrained = lowMemory || hot;
+        String profile;
+        if (hot) profile = "Low";
+        else if (!constrained && (thermalStatus == 0 || thermalStatus == -1)
+                && (batteryTempTenths < 0 || batteryTempTenths < 380)) profile = "High";
+        else profile = "Balanced";
+        return applyProfiles(profile, profile);
+    }
+
     int enablePerformance() { return applyProfiles("High", "High"); }
 
     /** Applies independent CPU/GPU governor profiles, only where the kernel advertises support. */
