@@ -33,6 +33,7 @@ public class GameModeService extends Service {
     private long pendingExitSince = 0L;
     private long lastSmartAutoCheck = 0L;
     private Boolean smartRootAvailable = null;
+    private Boolean rootShellAvailable = null;
     private static final long EXIT_GRACE_MS = 2200L;
     private RootPerformanceController rootPerformance;
     private IOviXShizukuService shizukuService;
@@ -296,6 +297,13 @@ public class GameModeService extends Service {
     }
 
     private String readForegroundPackage() {
+        // Probe Root once per service lifetime. On non-root phones, repeatedly launching
+        // "su" every monitor cycle can waste resources or trigger repeated permission prompts.
+        if (rootShellAvailable == null) {
+            rootShellAvailable = rootPerformance != null && rootPerformance.hasRootAccess();
+        }
+        if (!rootShellAvailable) return readForegroundPackageWithShizuku();
+
         java.lang.Process process = null;
         try {
             process = new ProcessBuilder("su", "-c",
@@ -323,12 +331,12 @@ public class GameModeService extends Service {
             if (!fallback.isEmpty()) return fallback;
             return readForegroundPackageWithShizuku();
         } catch (Exception error) {
+            rootShellAvailable = false;
             return readForegroundPackageWithShizuku();
         } finally {
             if (process != null) process.destroy();
         }
     }
-
 
     private void connectShizukuIfAllowed() {
         try {
