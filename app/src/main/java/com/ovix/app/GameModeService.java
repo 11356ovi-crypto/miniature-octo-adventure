@@ -116,9 +116,30 @@ public class GameModeService extends Service {
                 if (!gameWasSeen) {
                     gameWasSeen = true;
                     applyGameDnd();
-                    // Apply the user's explicit Game Mode boost choice when a game is detected.
-                    if (getSharedPreferences("ovix_local_data", MODE_PRIVATE)
-                            .getBoolean("ovix_manual_game_mode", false) && rootPerformance != null) {
+                    // Smart Auto: scan live thermal/memory state, then use only kernel-advertised
+                    // CPU/GPU governors. Shizuku alone is not treated as root for sysfs writes.
+                    android.content.SharedPreferences autoPrefs =
+                            getSharedPreferences("ovix_local_data", MODE_PRIVATE);
+                    if (autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
+                            && rootPerformance != null) {
+                        DeviceCapabilityScanner.Report device = DeviceCapabilityScanner.scan(this);
+                        if (rootPerformance.hasRootAccess()) {
+                            int changed = rootPerformance.applySmartAdaptiveProfile(
+                                    device.lowMemory, device.thermalStatus, device.batteryTempTenths);
+                            autoPrefs.edit().putString("smart_auto_last_result",
+                                    changed > 0 ? "Adaptive profile applied (" + changed + " nodes)"
+                                            : "No compatible governor change; current policy preserved")
+                                    .apply();
+                        } else {
+                            autoPrefs.edit().putString("smart_auto_last_result",
+                                    "Scan active; CPU/GPU governor control needs Root + kernel support")
+                                    .apply();
+                        }
+                    }
+                    // Existing manual Game Mode setting remains available when Smart Auto is off.
+                    if (!autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
+                            && autoPrefs.getBoolean("ovix_manual_game_mode", false)
+                            && rootPerformance != null) {
                         android.content.SharedPreferences perfPrefs =
                                 getSharedPreferences("ovix_local_data", MODE_PRIVATE);
                         rootPerformance.applyProfiles(
