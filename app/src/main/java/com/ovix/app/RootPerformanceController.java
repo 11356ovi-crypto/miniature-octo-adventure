@@ -112,19 +112,37 @@ final class RootPerformanceController {
         return ok;
     }
 
+    /**
+     * Discover only standard Android/Linux governor nodes exposed by this kernel.
+     * Device vendors use different policy/devfreq numbering, so fixed policy0..15
+     * guesses miss valid nodes on some phones.
+     */
     private List<String> gpuGovernorPaths() {
-        List<String> paths = new ArrayList<>();
-        paths.add("/sys/class/kgsl/kgsl-3d0/devfreq/governor");
-        paths.add("/sys/class/kgsl/kgsl-3d0/governor");
-        for (int i = 0; i < 16; i++) paths.add("/sys/class/devfreq/devfreq" + i + "/governor");
-        return paths;
+        return discoverGovernorPaths(
+                "for p in /sys/class/kgsl/kgsl-3d0/devfreq/governor "
+                + "/sys/class/kgsl/kgsl-3d0/governor /sys/class/devfreq/*/governor; "
+                + "do [ -f \"$p\" ] && echo \"$p\"; done");
     }
 
     private List<String> cpuGovernorPaths() {
+        return discoverGovernorPaths(
+                "for p in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor "
+                + "/sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; "
+                + "do [ -f \"$p\" ] && echo \"$p\"; done");
+    }
+
+    private List<String> discoverGovernorPaths(String shellLoop) {
         List<String> paths = new ArrayList<>();
-        for (int i = 0; i < 16; i++) {
-            paths.add("/sys/devices/system/cpu/cpufreq/policy" + i + "/scaling_governor");
-            paths.add("/sys/devices/system/cpu/cpu" + i + "/cpufreq/scaling_governor");
+        String output = rootCommand(shellLoop);
+        if (output == null || output.isEmpty()) return paths;
+        for (String line : output.split("\\r?\\n")) {
+            String path = line.trim();
+            // Accept only the expected sysfs governor files; ignore unexpected shell output.
+            boolean cpu = path.startsWith("/sys/devices/system/cpu/")
+                    && path.endsWith("/scaling_governor");
+            boolean gpu = (path.startsWith("/sys/class/devfreq/")
+                    || path.startsWith("/sys/class/kgsl/")) && path.endsWith("/governor");
+            if ((cpu || gpu) && !paths.contains(path)) paths.add(path);
         }
         return paths;
     }
