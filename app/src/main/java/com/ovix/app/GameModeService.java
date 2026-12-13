@@ -115,14 +115,14 @@ public class GameModeService extends Service {
             if (inGame) {
                 pendingExitSince = 0L;
                 // Keep the device on its existing safe CPU/GPU policy; do not force maximum clocks.
+                android.content.SharedPreferences autoPrefs =
+                        getSharedPreferences("ovix_local_data", MODE_PRIVATE);
                 if (!gameWasSeen) {
                     gameWasSeen = true;
                     smartRootAvailable = null;
                     applyGameDnd();
                     // Smart Auto is applied below and refreshed periodically while the game runs.
                     // Existing manual Game Mode setting remains available when Smart Auto is off.
-                    android.content.SharedPreferences autoPrefs =
-                            getSharedPreferences("ovix_local_data", MODE_PRIVATE);
                     if (!autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
                             && autoPrefs.getBoolean("ovix_manual_game_mode", false)
                             && rootPerformance != null) {
@@ -132,8 +132,6 @@ public class GameModeService extends Service {
                     }
                     playGameModeSound(true);
                 }
-                android.content.SharedPreferences autoPrefs =
-                        getSharedPreferences("ovix_local_data", MODE_PRIVATE);
                 if (autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
                         && now - lastSmartAutoCheck >= 15000L) {
                     lastSmartAutoCheck = now;
