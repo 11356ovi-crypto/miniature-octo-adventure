@@ -2390,10 +2390,7 @@ public class MainActivity extends Activity {
                     showIOSMessage( "Sensitivity 90 সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show();
                     showPage("Game Mode", false);
                 });
-        addGamePreferenceSlider("FPS", "120 FPS  •  140 FPS  •  165 FPS",
-                0, 2, fpsPresetIndex(localPrefs().getInt("game_fps_target", 120)),
-                value -> localPrefs().edit().putInt("game_fps_target",
-                        new int[]{120, 140, 165}[Math.max(0, Math.min(2, value))]).apply(), "fps");
+        addGameFpsSlider(localPrefs().getInt("game_fps_target", 120));
         addGamePreferenceSlider("Aim Sensitivity", "Sensitivity মান",
                 0, 100, localPrefs().getInt("game_sensitivity", 90),
                 value -> localPrefs().edit().putInt("game_sensitivity", value).apply(), "sensitivity");
@@ -2524,7 +2521,15 @@ public class MainActivity extends Activity {
                 showIOSMessage( "Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
             }
         } else {
-            showIOSMessage( "Floating Alert permission চালু আছে", Toast.LENGTH_SHORT).show();
+            try {
+                Intent panel = new Intent(this, GameModeService.class);
+                panel.setAction("com.ovix.app.SHOW_PANEL");
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(panel);
+                else startService(panel);
+                showIOSMessage("Floating Game Panel খোলা হচ্ছে", Toast.LENGTH_SHORT).show();
+            } catch (Exception error) {
+                showIOSMessage("Floating Game Panel চালু করা যায়নি", Toast.LENGTH_LONG).show();
+            }
         }
     }
 
@@ -2571,10 +2576,54 @@ public class MainActivity extends Activity {
         body.addView(card, cp);
     }
 
+    private static final int[] OVI_X_FPS_OPTIONS = {120, 144, 185, 285};
+
     private int fpsPresetIndex(int fps) {
-        if (fps >= 153) return 2;
-        if (fps >= 130) return 1;
-        return 0;
+        int best = 0;
+        int distance = Integer.MAX_VALUE;
+        for (int i = 0; i < OVI_X_FPS_OPTIONS.length; i++) {
+            int nextDistance = Math.abs(OVI_X_FPS_OPTIONS[i] - fps);
+            if (nextDistance < distance) { distance = nextDistance; best = i; }
+        }
+        return best;
+    }
+
+    private void addGameFpsSlider(int savedFps) {
+        LinearLayout card = column();
+        pad(card, 13, 12, 13, 12);
+        card.setBackground(shape(PANEL, PURPLE2, 14));
+        LinearLayout heading = row();
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(text("FPS", 11, WHITE, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        heading.addView(makeGameAnimeAvatar(2, 38), lp(38, 38));
+        TextView value = text(OVI_X_FPS_OPTIONS[fpsPresetIndex(savedFps)] + " FPS",
+                15, Color.rgb(206, 128, 170), true);
+        heading.addView(value);
+        card.addView(heading);
+        TextView hint = text("স্লাইডার টানলে সম্পূর্ণ FPS সংখ্যা দেখাবে", 10, MUTED, false);
+        LinearLayout.LayoutParams hp = lp(-1, -2);
+        hp.topMargin = dp(4);
+        card.addView(hint, hp);
+        SeekBar seek = new SeekBar(this);
+        seek.setMax(OVI_X_FPS_OPTIONS.length - 1);
+        seek.setProgress(fpsPresetIndex(savedFps));
+        LinearLayout.LayoutParams seekParams = lp(-1, 42);
+        seekParams.topMargin = dp(5);
+        card.addView(seek, seekParams);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                int index = Math.max(0, Math.min(OVI_X_FPS_OPTIONS.length - 1, progress));
+                int selectedFps = OVI_X_FPS_OPTIONS[index];
+                value.setText(selectedFps + " FPS");
+                if (fromUser) localPrefs().edit().putInt("game_fps_target", selectedFps).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        LinearLayout.LayoutParams cp = lp(-1, -2);
+        cp.bottomMargin = dp(8);
+        body.addView(card, cp);
     }
 
     private void addGamePreferenceSlider(String title, String subtitle, int min, int max,
