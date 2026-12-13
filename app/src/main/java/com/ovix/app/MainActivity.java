@@ -2018,25 +2018,41 @@ public class MainActivity extends Activity {
         body.addView(gamePanel, lp(-1, 96));
         gamePanel.setOnClickListener(v -> showPage("Game Mode"));
 
-        // Home shortcut for the existing draggable Floating Game Panel.
+        // Premium Anime-style home shortcut for the existing Floating Game Panel.
         LinearLayout floatingPanelCard = row();
         floatingPanelCard.setGravity(Gravity.CENTER_VERTICAL);
-        pad(floatingPanelCard, 14, 12, 14, 12);
-        floatingPanelCard.setBackground(gradient(20, Color.rgb(24, 75, 86), Color.rgb(25, 38, 58)));
-        TextView floatingIcon = text("◉", 34, Color.WHITE, true);
-        floatingIcon.setGravity(Gravity.CENTER);
-        floatingPanelCard.addView(floatingIcon, lp(68, 68));
+        pad(floatingPanelCard, 14, 13, 14, 13);
+        floatingPanelCard.setBackground(gradient(24, Color.rgb(32, 25, 54), Color.rgb(20, 55, 69)));
+        floatingPanelCard.setElevation(dp(3));
+
+        FrameLayout animeFrame = new FrameLayout(this);
+        animeFrame.setBackground(shape(Color.rgb(42, 34, 62), Color.rgb(190, 145, 218), 22));
+        animeFrame.setClipToOutline(true);
+        ImageView animeAvatar = makeGameAnimeAvatar(6, 72);
+        FrameLayout.LayoutParams animeImageParams = new FrameLayout.LayoutParams(dp(66), dp(66), Gravity.CENTER);
+        animeFrame.addView(animeAvatar, animeImageParams);
+        floatingPanelCard.addView(animeFrame, lp(72, 72));
+
         LinearLayout floatingText = column();
         LinearLayout.LayoutParams floatingTextParams = new LinearLayout.LayoutParams(0, -2, 1);
         floatingTextParams.leftMargin = dp(13);
-        floatingText.addView(text("FLOATING GAME PANEL", 12, Color.WHITE, true));
-        TextView floatingSub = text("স্ক্রিনের ওপর গেম প্যানেল চালু করো", 10, Color.rgb(205, 229, 235), false);
+        TextView eyebrow = text("ANIME EDITION  •  QUICK ACCESS", 8, Color.rgb(203, 190, 226), true);
+        floatingText.addView(eyebrow);
+        TextView floatingTitle = text("FLOATING GAME PANEL", 12, Color.WHITE, true);
+        LinearLayout.LayoutParams floatingTitleParams = lp(-1, -2);
+        floatingTitleParams.topMargin = dp(5);
+        floatingText.addView(floatingTitle, floatingTitleParams);
+        TextView floatingSub = text("Your game controls, always within reach.", 9, Color.rgb(211, 224, 233), false);
+        floatingSub.setMaxLines(2);
         LinearLayout.LayoutParams floatingSubParams = lp(-1, -2);
-        floatingSubParams.topMargin = dp(5);
+        floatingSubParams.topMargin = dp(4);
         floatingText.addView(floatingSub, floatingSubParams);
         floatingPanelCard.addView(floatingText, floatingTextParams);
-        floatingPanelCard.addView(text("›", 30, Color.WHITE, true), lp(24, 42));
-        LinearLayout.LayoutParams floatingCardParams = lp(-1, 92);
+
+        TextView floatingArrow = text("›", 30, Color.WHITE, true);
+        floatingArrow.setGravity(Gravity.CENTER);
+        floatingPanelCard.addView(floatingArrow, lp(22, 48));
+        LinearLayout.LayoutParams floatingCardParams = lp(-1, 104);
         floatingCardParams.topMargin = dp(10);
         body.addView(floatingPanelCard, floatingCardParams);
         floatingPanelCard.setOnClickListener(v -> {
