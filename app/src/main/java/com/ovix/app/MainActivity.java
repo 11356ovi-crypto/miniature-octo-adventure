@@ -1937,6 +1937,17 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { return null; }
     }
 
+    private ImageView appAnimeAvatar(int resourceId, int sizeDp, int borderColor) {
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(resourceId);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setBackground(shape(Color.rgb(35, 28, 43), borderColor, 100));
+        avatar.setClipToOutline(true);
+        avatar.setElevation(dp(3));
+        avatar.setContentDescription("OVI X anime avatar");
+        return avatar;
+    }
+
     private ImageView makeGameAnimeAvatar(int index, int sizeDp) {
         ImageView avatar = new ImageView(this);
         Bitmap bitmap = getGameAnimeIcon(index);
@@ -1976,6 +1987,8 @@ public class MainActivity extends Activity {
 
     private void buildHome() {
         addAnimeHero();
+
+
         // Keep the existing Watch & Listen area unchanged.
         section("WATCH & LISTEN", "SEE ALL", () -> showPage("Videos & Music"));
         LinearLayout mediaRow = row();
@@ -2051,7 +2064,8 @@ public class MainActivity extends Activity {
         FrameLayout animeFrame = new FrameLayout(this);
         animeFrame.setBackground(shape(Color.rgb(42, 34, 62), Color.rgb(190, 145, 218), 22));
         animeFrame.setClipToOutline(true);
-        ImageView animeAvatar = makeGameAnimeAvatar(6, 72);
+        ImageView animeAvatar = appAnimeAvatar(com.ovix.app.R.drawable.floating_game_avatar,
+                66, Color.rgb(190, 145, 218));
         FrameLayout.LayoutParams animeImageParams = new FrameLayout.LayoutParams(dp(66), dp(66), Gravity.CENTER);
         animeFrame.addView(animeAvatar, animeImageParams);
         floatingPanelCard.addView(animeFrame, lp(72, 72));
@@ -3992,15 +4006,17 @@ public class MainActivity extends Activity {
         TextView loading = text("ফাইল লোড হচ্ছে...", 12, MUTED, false);
         loading.setGravity(Gravity.CENTER);
         body.addView(loading, lp(-1, 64));
-        FirebaseFirestore.getInstance().collection("files")
-            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-            .limit(100).get()
+        FirebaseFirestore.getInstance().collection("files").get()
             .addOnSuccessListener(snapshot -> {
                 if (!(currentPage.equals("Files") || currentPage.equals("Downloads"))
                         || loading.getParent() == null) return;
                 body.removeView(loading);
+                java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> fileDocs =
+                    new java.util.ArrayList<>(snapshot.getDocuments());
+                java.util.Collections.sort(fileDocs, (a, b) ->
+                    Long.compare(readCreatedAtMillis(b), readCreatedAtMillis(a)));
                 int shown = 0;
-                for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                for (com.google.firebase.firestore.DocumentSnapshot doc : fileDocs) {
                     String title = doc.getString("title");
                     String desc = doc.getString("description");
                     String type = doc.getString("type");
@@ -4367,10 +4383,8 @@ public class MainActivity extends Activity {
         if (!localPhoto.isEmpty()) {
             try { profileAvatarView.setImageURI(Uri.parse(localPhoto)); }
             catch(Exception ignored) { profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces); }
-        } else if (user != null && user.getPhotoUrl() != null) {
-            loadProfileImage(user.getPhotoUrl().toString());
         } else {
-            profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces);
+            profileAvatarView.setImageResource(com.ovix.app.R.drawable.profile_avatar);
         }
         profileAvatarView.setElevation(dp(5));
         hero.addView(profileAvatarView,lp(106,106));
@@ -4552,8 +4566,13 @@ public class MainActivity extends Activity {
         setting.setGravity(Gravity.CENTER_VERTICAL);
         pad(setting,13,11,13,11);
         setting.setBackground(shape(PANEL,PURPLE2,16));
-        AppIconView iconView=new AppIconView(icon,danger?Color.rgb(205,91,128):PURPLE);
-        setting.addView(iconView,lp(34,34));
+        if ("Admin Panel".equals(title)) {
+            setting.addView(appAnimeAvatar(com.ovix.app.R.drawable.admin_avatar, 40,
+                    Color.rgb(236, 164, 193)), lp(40, 40));
+        } else {
+            AppIconView iconView=new AppIconView(icon,danger?Color.rgb(205,91,128):PURPLE);
+            setting.addView(iconView,lp(34,34));
+        }
         LinearLayout details=column();
         details.addView(text(title,13,danger?Color.rgb(205,91,128):WHITE,true));
         TextView sub=text(subtitle,10,MUTED,false);
@@ -5174,7 +5193,8 @@ public class MainActivity extends Activity {
         hero.setElevation(dp(8));
         LinearLayout top = row();
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView icon = text("◈", 30, Color.rgb(255, 203, 226), true);
+        ImageView icon = appAnimeAvatar(com.ovix.app.R.drawable.admin_avatar, 46,
+                Color.rgb(255, 203, 226));
         top.addView(icon, lp(46, 46));
         LinearLayout heading = column();
         heading.addView(text("OVI X CONTROL", 19, Color.WHITE, true));
@@ -5258,8 +5278,8 @@ public class MainActivity extends Activity {
     private EditText adminField(String hint, boolean multiline) {
         EditText field = new EditText(this);
         field.setHint(hint);
-        field.setTextColor(Color.rgb(28, 30, 38));
-        field.setHintTextColor(Color.rgb(135, 140, 151));
+        field.setTextColor(Color.rgb(245, 247, 252));
+        field.setHintTextColor(Color.rgb(164, 174, 190));
         field.setTextSize(14);
         field.setPadding(dp(15), dp(12), dp(15), dp(12));
         field.setBackgroundResource(com.ovix.app.R.drawable.ovix_input_background);
@@ -5476,27 +5496,44 @@ public class MainActivity extends Activity {
     }
 
     private void manageCollection(String collection, String heading) {
-        FirebaseFirestore.getInstance().collection(collection)
-            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-            .limit(100).get()
+        FirebaseFirestore.getInstance().collection(collection).get()
             .addOnSuccessListener(snapshot -> {
-                if(snapshot.isEmpty()) {
-                    new android.app.AlertDialog.Builder(this).setTitle(heading)
-                        .setMessage("এখনো কোনো তথ্য যোগ করা হয়নি।")
-                        .setPositiveButton("OK",null).show();
-                    return;
-                }
                 java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs =
                     new java.util.ArrayList<>(snapshot.getDocuments());
-                String[] labels=new String[docs.size()];
-                for(int i=0;i<docs.size();i++) {
-                    String name=docs.get(i).getString("title");
-                    labels[i]=(name==null || name.isEmpty()?"Untitled":name);
+                java.util.Collections.sort(docs, (a, b) ->
+                    Long.compare(readCreatedAtMillis(b), readCreatedAtMillis(a)));
+                if (docs.isEmpty()) {
+                    new android.app.AlertDialog.Builder(this).setTitle(heading)
+                        .setMessage("এখনো কোনো তথ্য যোগ করা হয়নি।")
+                        .setPositiveButton("OK", null).show();
+                    return;
+                }
+                String[] labels = new String[docs.size()];
+                for (int i = 0; i < docs.size(); i++) {
+                    String name = docs.get(i).getString("title");
+                    String type = collection.equals("files") ? docs.get(i).getString("type") : null;
+                    labels[i] = (name == null || name.trim().isEmpty() ? "Untitled" : name.trim())
+                        + (type == null || type.trim().isEmpty() ? "" : "  •  " + type.trim());
                 }
                 new android.app.AlertDialog.Builder(this).setTitle(heading)
-                    .setItems(labels,(dialog,which)->editManagedDocument(collection,docs.get(which)))
-                    .setNegativeButton("Close",null).show();
-            }).addOnFailureListener(this::adminError);
+                    .setItems(labels, (dialog, which) -> editManagedDocument(collection, docs.get(which)))
+                    .setNegativeButton("Close", null).show();
+            }).addOnFailureListener(error -> {
+                new android.app.AlertDialog.Builder(this).setTitle(heading + " unavailable")
+                    .setMessage("ফাইল/তথ্য লোড করা যায়নি। ইন্টারনেট ও Firestore permission পরীক্ষা করে আবার চেষ্টা করো।\n\n"
+                        + (error.getMessage() == null ? "Unknown error" : error.getMessage()))
+                    .setPositiveButton("Retry", (dialog, which) -> manageCollection(collection, heading))
+                    .setNegativeButton("Close", null).show();
+            });
+    }
+
+    private long readCreatedAtMillis(com.google.firebase.firestore.DocumentSnapshot doc) {
+        Object value = doc.get("createdAt");
+        if (value instanceof Number) return ((Number) value).longValue();
+        if (value instanceof com.google.firebase.Timestamp) {
+            return ((com.google.firebase.Timestamp) value).toDate().getTime();
+        }
+        return 0L;
     }
 
     private void editManagedDocument(String collection,
