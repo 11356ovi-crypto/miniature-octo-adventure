@@ -70,9 +70,18 @@ public class GameModeService extends Service {
         }
         boolean showPanelNow = intent != null
                 && "com.ovix.app.SHOW_PANEL".equals(intent.getAction());
+        boolean hidePanelNow = intent != null
+                && "com.ovix.app.HIDE_PANEL".equals(intent.getAction());
         connectShizukuIfAllowed();
         startForeground(NOTIFICATION_ID, makeNotification("সব গেম খুঁজছে • Universal Game Mode প্রস্তুত"));
-        if (showPanelNow) showFloatingGameAlert("GAME MODE ON • OVI X QUICK PANEL");
+        if (showPanelNow && getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getBoolean("floating_panel_enabled", false)) {
+            showFloatingGameAlert("FLOATING PANEL READY • OVI X QUICK PANEL");
+        }
+        if (hidePanelNow) {
+            handler.removeCallbacks(removeOverlay);
+            removeOverlay.run();
+        }
         if (!running) {
             running = true;
             worker = new Thread(this::monitorGames, "OVIX-UniversalGameMonitor");
@@ -248,8 +257,9 @@ public class GameModeService extends Service {
         if (manager != null) {
             manager.notify(NOTIFICATION_ID, makeNotification(message));
             if (message.startsWith("GAME MODE ON") || message.startsWith("GAME MODE OFF")) {
+                // Heads-up system notification is the only automatic on-screen game alert.
+                // The draggable anime bubble is controlled separately by the user's toggle.
                 manager.notify(EVENT_NOTIFICATION_ID, makeEventNotification(message));
-                showFloatingGameAlert(message);
             }
         }
     }
@@ -440,7 +450,11 @@ public class GameModeService extends Service {
                 gameOverlay = root;
                 overlayWindow.addView(root, params);
 
-                final boolean[] expanded = {true};
+                // Start as the compact anime bubble. It remains until the user turns it off.
+                final boolean[] expanded = {false};
+                panel.setVisibility(android.view.View.GONE);
+                orb.setVisibility(android.view.View.VISIBLE);
+                params.width = dp(58);
                 Runnable collapse = () -> {
                     expanded[0] = false;
                     panel.setVisibility(android.view.View.GONE);
@@ -457,6 +471,8 @@ public class GameModeService extends Service {
                 };
                 minimize.setOnClickListener(v -> collapse.run());
                 close.setOnClickListener(v -> {
+                    getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
+                            .putBoolean("floating_panel_enabled", false).apply();
                     try { overlayWindow.removeView(root); } catch (Exception ignored) {}
                     if (gameOverlay == root) gameOverlay = null;
                 });
@@ -528,7 +544,6 @@ public class GameModeService extends Service {
                 root.setScaleX(0.92f);
                 root.setScaleY(0.92f);
                 root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(190).start();
-                if (!message.startsWith("GAME MODE ON")) handler.postDelayed(collapse, 4000L);
             } catch (Exception error) {
                 removeOverlay.run();
                 android.util.Log.w("OVIX_OVERLAY", "Floating panel unavailable", error);
