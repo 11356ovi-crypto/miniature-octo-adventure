@@ -121,14 +121,14 @@ public class GameModeService extends Service {
                     applyGameDnd();
                     // Smart Auto is applied below and refreshed periodically while the game runs.
                     // Existing manual Game Mode setting remains available when Smart Auto is off.
+                    android.content.SharedPreferences autoPrefs =
+                            getSharedPreferences("ovix_local_data", MODE_PRIVATE);
                     if (!autoPrefs.getBoolean("smart_auto_optimizer_enabled", false)
                             && autoPrefs.getBoolean("ovix_manual_game_mode", false)
                             && rootPerformance != null) {
-                        android.content.SharedPreferences perfPrefs =
-                                getSharedPreferences("ovix_local_data", MODE_PRIVATE);
                         rootPerformance.applyProfiles(
-                                perfPrefs.getString("game_cpu_profile", "Balanced"),
-                                perfPrefs.getString("game_gpu_profile", "Balanced"));
+                                autoPrefs.getString("game_cpu_profile", "Balanced"),
+                                autoPrefs.getString("game_gpu_profile", "Balanced"));
                     }
                     playGameModeSound(true);
                 }
