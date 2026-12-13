@@ -2409,7 +2409,7 @@ public class MainActivity extends Activity {
                 () -> openSystemSettings(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
         addGameToolCard("▤", "Battery Settings", "ব্যাটারি ও পাওয়ার অপশন",
                 () -> openSystemSettings(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS));
-        addGameToolCard("⌃", "Game Status Alert", "গেম চালু বা বন্ধ হলে ছোট নোটিফিকেশন",
+        addGameToolCard("⌃", "Floating Game Panel", "গেমের পাশে টেনে সরানো যায় এমন দ্রুত সেটিংস প্যানেল",
                 () -> requestFloatingAlertPermission());
 
         addGameSectionHeader("QUICK ACCESS", "গেম খেলার সময় দরকারি ফোন সেটিংস", 5);
