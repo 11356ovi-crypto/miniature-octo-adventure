@@ -2411,6 +2411,17 @@ public class MainActivity extends Activity {
         }
         profileCard.addView(profileRow);
         body.addView(profileCard, lp(-1, -2));
+        addGameSectionHeader("CPU • GPU • DPI", "আলাদা প্রোফাইল • Root সমর্থন থাকলে কাজ করবে", 1);
+        addGameToolCard("CPU", "CPU Profile • " + localPrefs().getString("game_cpu_profile", "Balanced"),
+                "Low / Balanced / High — সমর্থিত governor থাকলেই পরিবর্তন হবে",
+                () -> showRootProfileDialog(true));
+        addGameToolCard("GPU", "GPU Profile • " + localPrefs().getString("game_gpu_profile", "Balanced"),
+                "Low / Balanced / High — কোনো clock বা thermal limit বদলাবে না",
+                () -> showRootProfileDialog(false));
+        addGameToolCard("DPI", "Display Density (DPI)",
+                "ফোনের পুরো UI-তে প্রভাব পড়ে; ৮০%–১২০% সীমার মধ্যে নিজে Apply করো",
+                () -> showDpiControlDialog());
+
         addGameSectionHeader("GAMING TOOLKIT", "ডিভাইসের অবস্থা ও গেমিং সেশন", 1);
         addGameToolCard("◉", "Device Health", "Battery, RAM ও Thermal Status দেখে নাও",
                 () -> showDeviceStatusDialog());
@@ -2700,6 +2711,89 @@ public class MainActivity extends Activity {
         });
         LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(8);
         body.addView(card, cp);
+    }
+
+    private void showRootProfileDialog(boolean cpu) {
+        final String key = cpu ? "game_cpu_profile" : "game_gpu_profile";
+        final String[] options = {"Low", "Balanced", "High"};
+        String current = localPrefs().getString(key, "Balanced");
+        int selected = "Low".equals(current) ? 0 : ("High".equals(current) ? 2 : 1);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle((cpu ? "CPU" : "GPU") + " Profile")
+                .setSingleChoiceItems(options, selected, (dialog, which) -> {
+                    String choice = options[which];
+                    localPrefs().edit().putString(key, choice).apply();
+                    dialog.dismiss();
+                    showIOSMessage((cpu ? "CPU" : "GPU") + " profile: " + choice, Toast.LENGTH_SHORT).show();
+                    if (localPrefs().getBoolean("game_mode_enabled", false)) {
+                        new Thread(() -> {
+                            RootPerformanceController controller = new RootPerformanceController(this);
+                            controller.applyProfiles(localPrefs().getString("game_cpu_profile", "Balanced"),
+                                    localPrefs().getString("game_gpu_profile", "Balanced"));
+                        }, "OVIX-ApplyProfiles").start();
+                    }
+                    showPage("Game Mode", false);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showDpiControlDialog() {
+        new Thread(() -> {
+            RootPerformanceController controller = new RootPerformanceController(this);
+            RootPerformanceController.DpiInfo info = controller.getDpiInfo();
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (info == null || info.physical <= 0) {
+                    showIOSMessage("DPI তথ্য পাওয়া যায়নি। Root অনুমতি ও ফোনের support পরীক্ষা করো।",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                LinearLayout content = column();
+                pad(content, 18, 12, 18, 4);
+                TextView current = text("Physical: " + info.physical + " DPI • Current: "
+                        + info.current + " DPI", 12, WHITE, true);
+                content.addView(current);
+                TextView value = text("Scale: 100%  •  " + info.physical + " DPI", 12,
+                        Color.rgb(206, 128, 170), true);
+                LinearLayout.LayoutParams vp = lp(-1, -2); vp.topMargin = dp(12);
+                content.addView(value, vp);
+                SeekBar seek = new SeekBar(this);
+                seek.setMax(40);
+                seek.setProgress(20);
+                content.addView(seek, lp(-1, 44));
+                seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                        int percent = 80 + progress;
+                        int density = Math.round(info.physical * (percent / 100f));
+                        value.setText("Scale: " + percent + "%  •  " + density + " DPI");
+                    }
+                    @Override public void onStartTrackingTouch(SeekBar bar) {}
+                    @Override public void onStopTrackingTouch(SeekBar bar) {}
+                });
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Display Density (DPI)")
+                        .setMessage("এটি পুরো ফোনের লেখা ও আইকনের আকার বদলাবে। নিরাপদ সীমা ৮০%–১২০%; সমস্যা হলে Reset ব্যবহার করো।")
+                        .setView(content)
+                        .setPositiveButton("Apply", (dialog, which) -> {
+                            int percent = 80 + seek.getProgress();
+                            new Thread(() -> {
+                                boolean ok = controller.applyDpiPercent(percent);
+                                runOnUiThread(() -> showIOSMessage(ok
+                                        ? "DPI পরিবর্তন প্রয়োগ হয়েছে: " + percent + "%"
+                                        : "DPI পরিবর্তন হয়নি। Root permission / device support নেই।",
+                                        Toast.LENGTH_LONG).show());
+                            }, "OVIX-DPI-Apply").start();
+                        })
+                        .setNeutralButton("Reset DPI", (dialog, which) -> new Thread(() -> {
+                            boolean ok = controller.resetDpi();
+                            runOnUiThread(() -> showIOSMessage(ok ? "DPI আগের অবস্থায় Reset হয়েছে"
+                                    : "DPI Reset করা যায়নি", Toast.LENGTH_LONG).show());
+                        }, "OVIX-DPI-Reset").start())
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
+        }, "OVIX-DPI-Detect").start();
     }
 
     private void showDeviceStatusDialog() {
