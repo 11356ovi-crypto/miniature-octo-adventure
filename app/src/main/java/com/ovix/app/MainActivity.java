@@ -1488,6 +1488,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "Home": buildHome(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
+            case "Smart Auto Optimizer": buildSmartAutoOptimizer(); break;
             case "Activity": buildActivityDashboard(); break;
             case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
@@ -3105,6 +3106,90 @@ public class MainActivity extends Activity {
         pad(note,12,10,12,10);
         note.setBackground(shape(PANEL,Color.rgb(61,105,100),14));
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(10); body.addView(note,np);
+    }
+
+
+    private void buildSmartAutoOptimizer() {
+        banner("OVI X • SMART AUTO OPTIMIZER",
+                "ফোনের ক্ষমতা বুঝে নিরাপদ Game Mode নির্বাচন", "REFRESH",
+                () -> showPage("Smart Auto Optimizer"));
+
+        LinearLayout device = column();
+        pad(device, 14, 12, 14, 12);
+        device.setBackground(shape(PANEL, Color.rgb(110, 91, 143), 16));
+        device.addView(text("DEVICE PROFILE", 10, Color.rgb(177, 204, 197), true));
+        device.addView(text(android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
+                15, WHITE, true));
+        TextView details = text("Android " + android.os.Build.VERSION.RELEASE
+                + " • API " + android.os.Build.VERSION.SDK_INT
+                + "\nKernel: " + System.getProperty("os.version", "Unknown")
+                + "\nCPU ABI: " + android.os.Build.SUPPORTED_ABIS[0],
+                10, MUTED, false);
+        LinearLayout.LayoutParams detailParams = lp(-1, -2);
+        detailParams.topMargin = dp(5);
+        device.addView(details, detailParams);
+        body.addView(device, lp(-1, -2));
+
+        section("ACCESS & COMPATIBILITY", "CHECK", () -> showPage("Smart Auto Optimizer"));
+        LinearLayout access = column();
+        pad(access, 13, 10, 13, 10);
+        access.setBackground(shape(PANEL, Color.rgb(70, 48, 67), 14));
+        TextView rootStatus = text("Root: পরীক্ষা করা হচ্ছে…", 12, MUTED, true);
+        TextView shizukuStatus = text("Shizuku: পরীক্ষা করা হচ্ছে…", 12, MUTED, true);
+        TextView normalStatus = text("Android standard APIs: Available", 12,
+                Color.rgb(115, 190, 150), true);
+        access.addView(rootStatus);
+        access.addView(shizukuStatus);
+        LinearLayout.LayoutParams normalParams = lp(-1, -2);
+        normalParams.topMargin = dp(5);
+        access.addView(normalStatus, normalParams);
+        body.addView(access, lp(-1, -2));
+
+        new Thread(() -> {
+            boolean rootOk = new RootPerformanceController(this).hasRootAccess();
+            boolean shizukuOk = false;
+            try {
+                shizukuOk = rikka.shizuku.Shizuku.pingBinder()
+                        && rikka.shizuku.Shizuku.checkSelfPermission()
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            } catch (Throwable ignored) {}
+            final boolean hasRoot = rootOk;
+            final boolean hasShizuku = shizukuOk;
+            runOnUiThread(() -> {
+                if (!"Smart Auto Optimizer".equals(currentPage)) return;
+                rootStatus.setText("Root: " + (hasRoot ? "অনুমতি পাওয়া গেছে" : "পাওয়া যায়নি"));
+                rootStatus.setTextColor(hasRoot ? Color.rgb(115, 220, 160) : MUTED);
+                shizukuStatus.setText("Shizuku: " + (hasShizuku ? "অনুমতি পাওয়া গেছে" : "পাওয়া যায়নি"));
+                shizukuStatus.setTextColor(hasShizuku ? Color.rgb(115, 220, 160) : MUTED);
+            });
+        }, "OVIX-CapabilityCheck").start();
+
+        section("SMART GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        TextView description = text(
+                "গেম চালু হলে Game Mode ফোনের সমর্থিত সুবিধা ব্যবহার করবে। CPU/GPU Governor পরিবর্তন শুধু Root ও Kernel সমর্থন করলে সম্ভব; Shizuku সব Root-only কন্ট্রোলের বিকল্প নয়।",
+                11, MUTED, false);
+        LinearLayout.LayoutParams descParams = lp(-1, -2);
+        descParams.bottomMargin = dp(9);
+        body.addView(description, descParams);
+
+        LinearLayout action = row();
+        action.setGravity(Gravity.CENTER_VERTICAL);
+        pad(action, 14, 12, 14, 12);
+        action.setBackground(gradient(20, Color.rgb(65, 34, 100), Color.rgb(24, 30, 48)));
+        action.addView(text("🎮  OPEN GAME MODE", 13, Color.WHITE, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        action.addView(text("›", 25, Color.WHITE, true));
+        body.addView(action, lp(-1, 58));
+        action.setOnClickListener(v -> showPage("Game Mode"));
+
+        TextView safety = text(
+                "নিরাপত্তা: এই Auto mode CPU/GPU-কে জোর করে সর্বোচ্চ গতিতে চালাবে না, Kernel thermal protection বন্ধ করবে না এবং সমর্থন নেই এমন ফিচারকে চালু দেখাবে না।",
+                10, MUTED, false);
+        pad(safety, 12, 10, 12, 10);
+        safety.setBackground(shape(PANEL, Color.rgb(61, 105, 100), 14));
+        LinearLayout.LayoutParams safetyParams = lp(-1, -2);
+        safetyParams.topMargin = dp(10);
+        body.addView(safety, safetyParams);
     }
 
     private void buildConnectionCheck() {
