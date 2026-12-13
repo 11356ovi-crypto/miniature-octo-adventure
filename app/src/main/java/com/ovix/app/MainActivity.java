@@ -1396,7 +1396,7 @@ public class MainActivity extends Activity {
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
                 String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "Smart Auto Optimizer", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
