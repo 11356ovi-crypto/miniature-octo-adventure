@@ -106,6 +106,11 @@ public class GameModeService extends Service {
                 if (!gameWasSeen) {
                     gameWasSeen = true;
                     applyGameDnd();
+                    // Apply the user's explicit Game Mode boost choice when a game is detected.
+                    if (getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                            .getBoolean("ovix_manual_game_mode", false) && rootPerformance != null) {
+                        rootPerformance.enablePerformance();
+                    }
                     playGameModeSound(true);
                 }
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
@@ -490,15 +495,9 @@ public class GameModeService extends Service {
                     return true;
                 };
                 orb.setOnTouchListener(drag);
-                header.setOnTouchListener((view, event) -> {
-                    if (event.getAction() == android.view.MotionEvent.ACTION_DOWN
-                            || event.getAction() == android.view.MotionEvent.ACTION_MOVE
-                            || event.getAction() == android.view.MotionEvent.ACTION_UP) {
-                        // Header remains a drag handle; buttons keep their own click listeners.
-                        return drag.onTouch(view, event);
-                    }
-                    return false;
-                });
+                // Only the avatar/title area is a drag handle. Keep minimize and close clickable.
+                avatar.setOnTouchListener(drag);
+                titleBox.setOnTouchListener(drag);
 
                 Runnable refreshStats = new Runnable() {
                     @Override public void run() {
@@ -589,10 +588,12 @@ public class GameModeService extends Service {
             if ("dnd_during_game".equals(key) && gameWasSeen) {
                 if (checked) applyGameDnd(); else restoreGameDnd();
             } else if ("ovix_manual_game_mode".equals(key)) {
-                if (rootPerformance != null) {
-                    if (checked) rootPerformance.enablePerformance();
+                // Root sysfs probing can be slow; never block the floating panel UI thread.
+                new Thread(() -> {
+                    if (rootPerformance == null) return;
+                    if (checked && gameWasSeen) rootPerformance.enablePerformance();
                     else rootPerformance.restoreOriginal();
-                }
+                }, "OVIX-ManualBoost").start();
             }
         });
     }
