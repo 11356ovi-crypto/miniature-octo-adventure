@@ -1937,6 +1937,17 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { return null; }
     }
 
+    private ImageView appAnimeAvatar(int resourceId, int sizeDp, int borderColor) {
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(resourceId);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setBackground(shape(Color.rgb(35, 28, 43), borderColor, 100));
+        avatar.setClipToOutline(true);
+        avatar.setElevation(dp(3));
+        avatar.setContentDescription("OVI X anime avatar");
+        return avatar;
+    }
+
     private ImageView makeGameAnimeAvatar(int index, int sizeDp) {
         ImageView avatar = new ImageView(this);
         Bitmap bitmap = getGameAnimeIcon(index);
@@ -2053,7 +2064,8 @@ public class MainActivity extends Activity {
         FrameLayout animeFrame = new FrameLayout(this);
         animeFrame.setBackground(shape(Color.rgb(42, 34, 62), Color.rgb(190, 145, 218), 22));
         animeFrame.setClipToOutline(true);
-        ImageView animeAvatar = makeGameAnimeAvatar(6, 72);
+        ImageView animeAvatar = appAnimeAvatar(com.ovix.app.R.drawable.floating_game_avatar,
+                66, Color.rgb(190, 145, 218));
         FrameLayout.LayoutParams animeImageParams = new FrameLayout.LayoutParams(dp(66), dp(66), Gravity.CENTER);
         animeFrame.addView(animeAvatar, animeImageParams);
         floatingPanelCard.addView(animeFrame, lp(72, 72));
@@ -4371,10 +4383,8 @@ public class MainActivity extends Activity {
         if (!localPhoto.isEmpty()) {
             try { profileAvatarView.setImageURI(Uri.parse(localPhoto)); }
             catch(Exception ignored) { profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces); }
-        } else if (user != null && user.getPhotoUrl() != null) {
-            loadProfileImage(user.getPhotoUrl().toString());
         } else {
-            profileAvatarView.setImageResource(android.R.drawable.ic_menu_myplaces);
+            profileAvatarView.setImageResource(com.ovix.app.R.drawable.profile_avatar);
         }
         profileAvatarView.setElevation(dp(5));
         hero.addView(profileAvatarView,lp(106,106));
@@ -4556,8 +4566,13 @@ public class MainActivity extends Activity {
         setting.setGravity(Gravity.CENTER_VERTICAL);
         pad(setting,13,11,13,11);
         setting.setBackground(shape(PANEL,PURPLE2,16));
-        AppIconView iconView=new AppIconView(icon,danger?Color.rgb(205,91,128):PURPLE);
-        setting.addView(iconView,lp(34,34));
+        if ("Admin Panel".equals(title)) {
+            setting.addView(appAnimeAvatar(com.ovix.app.R.drawable.admin_avatar, 40,
+                    Color.rgb(236, 164, 193)), lp(40, 40));
+        } else {
+            AppIconView iconView=new AppIconView(icon,danger?Color.rgb(205,91,128):PURPLE);
+            setting.addView(iconView,lp(34,34));
+        }
         LinearLayout details=column();
         details.addView(text(title,13,danger?Color.rgb(205,91,128):WHITE,true));
         TextView sub=text(subtitle,10,MUTED,false);
@@ -5178,7 +5193,8 @@ public class MainActivity extends Activity {
         hero.setElevation(dp(8));
         LinearLayout top = row();
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView icon = text("◈", 30, Color.rgb(255, 203, 226), true);
+        ImageView icon = appAnimeAvatar(com.ovix.app.R.drawable.admin_avatar, 46,
+                Color.rgb(255, 203, 226));
         top.addView(icon, lp(46, 46));
         LinearLayout heading = column();
         heading.addView(text("OVI X CONTROL", 19, Color.WHITE, true));
