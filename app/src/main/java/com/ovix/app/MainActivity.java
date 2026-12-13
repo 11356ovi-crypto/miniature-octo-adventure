@@ -3133,84 +3133,162 @@ public class MainActivity extends Activity {
 
     private void buildSmartAutoOptimizer() {
         banner("OVI X • SMART AUTO OPTIMIZER",
-                "ফোনের ক্ষমতা বুঝে নিরাপদ Game Mode নির্বাচন", "REFRESH",
+                "ফোনের বাস্তব ক্ষমতা যাচাই করে সমর্থিত সেটিংস ব্যবহার", "RESCAN",
                 () -> showPage("Smart Auto Optimizer"));
 
         LinearLayout device = column();
         pad(device, 14, 12, 14, 12);
         device.setBackground(shape(PANEL, Color.rgb(110, 91, 143), 16));
-        device.addView(text("DEVICE PROFILE", 10, Color.rgb(177, 204, 197), true));
+        device.addView(text("DEVICE HARDWARE SCAN", 10, Color.rgb(177, 204, 197), true));
         device.addView(text(android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
                 15, WHITE, true));
-        TextView details = text("Android " + android.os.Build.VERSION.RELEASE
-                + " • API " + android.os.Build.VERSION.SDK_INT
-                + "\nKernel: " + System.getProperty("os.version", "Unknown")
-                + "\nCPU ABI: " + android.os.Build.SUPPORTED_ABIS[0],
-                10, MUTED, false);
-        LinearLayout.LayoutParams detailParams = lp(-1, -2);
-        detailParams.topMargin = dp(5);
-        device.addView(details, detailParams);
+        TextView hardware = text("ডিভাইস পরীক্ষা হচ্ছে…", 10, MUTED, false);
+        LinearLayout.LayoutParams hp = lp(-1, -2);
+        hp.topMargin = dp(7);
+        device.addView(hardware, hp);
         body.addView(device, lp(-1, -2));
 
-        section("ACCESS & COMPATIBILITY", "CHECK", () -> showPage("Smart Auto Optimizer"));
-        LinearLayout access = column();
-        pad(access, 13, 10, 13, 10);
-        access.setBackground(shape(PANEL, Color.rgb(70, 48, 67), 14));
-        TextView rootStatus = text("Root: পরীক্ষা করা হচ্ছে…", 12, MUTED, true);
-        TextView shizukuStatus = text("Shizuku: পরীক্ষা করা হচ্ছে…", 12, MUTED, true);
-        TextView normalStatus = text("Android standard APIs: Available", 12,
-                Color.rgb(115, 190, 150), true);
-        access.addView(rootStatus);
-        access.addView(shizukuStatus);
-        LinearLayout.LayoutParams normalParams = lp(-1, -2);
-        normalParams.topMargin = dp(5);
-        access.addView(normalStatus, normalParams);
-        body.addView(access, lp(-1, -2));
+        section("LIVE CAPABILITY STATUS", "SCAN", () -> showPage("Smart Auto Optimizer"));
+        LinearLayout capability = column();
+        pad(capability, 13, 11, 13, 11);
+        capability.setBackground(shape(PANEL, Color.rgb(70, 48, 67), 14));
+        TextView rootStatus = text("Root: পরীক্ষা হচ্ছে…", 11, MUTED, true);
+        TextView shizukuStatus = text("Shizuku: পরীক্ষা হচ্ছে…", 11, MUTED, true);
+        TextView cpuGpuStatus = text("CPU/GPU Governor: পরীক্ষা হচ্ছে…", 11, MUTED, true);
+        TextView ramStatus = text("RAM: পরীক্ষা হচ্ছে…", 11, MUTED, true);
+        TextView thermalStatus = text("Thermal: পরীক্ষা হচ্ছে…", 11, MUTED, true);
+        capability.addView(rootStatus);
+        capability.addView(shizukuStatus);
+        capability.addView(cpuGpuStatus);
+        capability.addView(ramStatus);
+        capability.addView(thermalStatus);
+        body.addView(capability, lp(-1, -2));
+
+        LinearLayout autoCard = column();
+        pad(autoCard, 14, 12, 14, 12);
+        autoCard.setBackground(gradient(20, Color.rgb(65, 34, 100), Color.rgb(24, 30, 48)));
+        TextView autoTitle = text("AUTOMATIC GAME OPTIMIZATION", 12, Color.WHITE, true);
+        autoCard.addView(autoTitle);
+        TextView autoHint = text(
+                "গেম চালু হলে তাপমাত্রা ও RAM দেখে সমর্থিত CPU/GPU governor বেছে নেবে। গেম বন্ধ হলে আগের governor ফিরিয়ে দেবে।",
+                10, Color.rgb(224, 218, 235), false);
+        LinearLayout.LayoutParams ah = lp(-1, -2);
+        ah.topMargin = dp(5);
+        autoCard.addView(autoHint, ah);
+        Switch autoSwitch = new Switch(this);
+        autoSwitch.setText("Smart Auto চালু");
+        autoSwitch.setTextColor(Color.WHITE);
+        autoSwitch.setTextSize(12);
+        autoSwitch.setChecked(localPrefs().getBoolean("smart_auto_optimizer_enabled", false));
+        LinearLayout.LayoutParams swp = lp(-1, 48);
+        swp.topMargin = dp(8);
+        autoCard.addView(autoSwitch, swp);
+        TextView lastResult = text(localPrefs().getString("smart_auto_last_result",
+                "এখনো কোনো গেমে Auto profile প্রয়োগ হয়নি।"), 10, Color.rgb(220, 220, 230), false);
+        LinearLayout.LayoutParams lrp = lp(-1, -2);
+        lrp.topMargin = dp(4);
+        autoCard.addView(lastResult, lrp);
+        body.addView(autoCard, lp(-1, -2));
+
+        autoSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            if (enabled && !hasGameModeAccess()) {
+                autoSwitch.setOnCheckedChangeListener(null);
+                autoSwitch.setChecked(false);
+                autoSwitch.setOnCheckedChangeListener((b, checked) -> {
+                    if (checked) {
+                        if (!hasGameModeAccess()) {
+                            b.setChecked(false);
+                            showIOSMessage("Auto Game Detection-এর জন্য Root অথবা Shizuku অনুমতি প্রয়োজন।",
+                                    Toast.LENGTH_LONG).show();
+                            requestGameModeAccess();
+                            return;
+                        }
+                        localPrefs().edit().putBoolean("smart_auto_optimizer_enabled", true).apply();
+                        localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
+                        startGameModeMonitor();
+                    } else {
+                        localPrefs().edit().putBoolean("smart_auto_optimizer_enabled", false).apply();
+                    }
+                });
+                showIOSMessage("Root অথবা Shizuku অনুমতি প্রয়োজন।", Toast.LENGTH_LONG).show();
+                requestGameModeAccess();
+                return;
+            }
+            localPrefs().edit().putBoolean("smart_auto_optimizer_enabled", enabled).apply();
+            if (enabled) {
+                localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
+                startGameModeMonitor();
+                showIOSMessage("Smart Auto চালু হয়েছে", Toast.LENGTH_SHORT).show();
+            } else {
+                showIOSMessage("Smart Auto বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        TextView limitations = text(
+                "সীমাবদ্ধতা: Shizuku দিয়ে গেম শনাক্ত করা যায়, কিন্তু এটি Root নয়—তাই Root-only CPU/GPU sysfs পরিবর্তন করতে পারে না। GPU-এর সঠিক নাম অনেক ফোনে Android প্রকাশ করে না। FPS/Aim slider গেমের নিজস্ব সেটিংস বদলায় না।",
+                10, MUTED, false);
+        pad(limitations, 12, 10, 12, 10);
+        limitations.setBackground(shape(PANEL, Color.rgb(90, 90, 105), 14));
+        LinearLayout.LayoutParams lim = lp(-1, -2);
+        lim.topMargin = dp(10);
+        body.addView(limitations, lim);
 
         new Thread(() -> {
-            boolean rootOk = new RootPerformanceController(this).hasRootAccess();
-            boolean shizukuOk = false;
-            try {
-                shizukuOk = rikka.shizuku.Shizuku.pingBinder()
-                        && rikka.shizuku.Shizuku.checkSelfPermission()
-                        == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            } catch (Throwable ignored) {}
-            final boolean hasRoot = rootOk;
-            final boolean hasShizuku = shizukuOk;
+            DeviceCapabilityScanner.Report report = DeviceCapabilityScanner.scan(this);
+            RootPerformanceController controller = new RootPerformanceController(this);
+            report.root = controller.hasRootAccess();
+            report.governorSummary = report.root
+                    ? controller.getGovernorSupportSummary()
+                    : "Root ছাড়া governor node পরীক্ষা করা যায়নি";
+            String thermal;
+            switch (report.thermalStatus) {
+                case 0: thermal = "Normal"; break;
+                case 1: thermal = "Light"; break;
+                case 2: thermal = "Moderate"; break;
+                case 3: thermal = "Severe"; break;
+                case 4: thermal = "Critical"; break;
+                case 5: thermal = "Emergency"; break;
+                case 6: thermal = "Shutdown"; break;
+                default: thermal = "Android API থেকে পাওয়া যায়নি";
+            }
+            final String hardwareText = "SoC: " + report.soc
+                    + "\nCPU: " + report.cpu + " • " + report.cores + " cores"
+                    + "\nHardware: " + report.hardware + " • ABI: " + report.abi
+                    + "\nGPU: " + report.gpuHint
+                    + "\nAndroid " + android.os.Build.VERSION.RELEASE + " / API " + report.androidApi
+                    + "\nKernel: " + report.kernel;
+            final String governorText = report.governorSummary;
+            final String ramText = "RAM: " + (report.totalRamMb / 1024L) + " GB total • "
+                    + (report.availableRamMb / 1024L) + " GB available"
+                    + (report.lowMemory ? " • Memory pressure" : " • OK");
+            final String thermalText = "Thermal: " + thermal
+                    + (report.batteryTempTenths >= 0
+                        ? " • Battery " + String.format(Locale.US, "%.1f°C",
+                            report.batteryTempTenths / 10f) : "");
             runOnUiThread(() -> {
                 if (!"Smart Auto Optimizer".equals(currentPage)) return;
-                rootStatus.setText("Root: " + (hasRoot ? "অনুমতি পাওয়া গেছে" : "পাওয়া যায়নি"));
-                rootStatus.setTextColor(hasRoot ? Color.rgb(115, 220, 160) : MUTED);
-                shizukuStatus.setText("Shizuku: " + (hasShizuku ? "অনুমতি পাওয়া গেছে" : "পাওয়া যায়নি"));
-                shizukuStatus.setTextColor(hasShizuku ? Color.rgb(115, 220, 160) : MUTED);
+                hardware.setText(hardwareText);
+                rootStatus.setText("Root: " + (report.root ? "Granted" : "Not available"));
+                rootStatus.setTextColor(report.root ? Color.rgb(90, 190, 130) : MUTED);
+                shizukuStatus.setText("Shizuku: " + (report.shizuku ? "Granted • detection only" : "Not available"));
+                shizukuStatus.setTextColor(report.shizuku ? Color.rgb(90, 190, 130) : MUTED);
+                cpuGpuStatus.setText("Governor support: " + governorText);
+                ramStatus.setText(ramText);
+                thermalStatus.setText(thermalText);
+                lastResult.setText(localPrefs().getString("smart_auto_last_result",
+                        report.root ? "Root পাওয়া গেছে; গেম চালু হলে adaptive check হবে।"
+                                : "শুধু device scan সম্ভব; global CPU/GPU control-এর Root নেই।"));
             });
-        }, "OVIX-CapabilityCheck").start();
+        }, "OVIX-FullDeviceScan").start();
 
-        section("SMART GAME MODE", "OPEN", () -> showPage("Game Mode"));
-        TextView description = text(
-                "গেম চালু হলে Game Mode ফোনের সমর্থিত সুবিধা ব্যবহার করবে। CPU/GPU Governor পরিবর্তন শুধু Root ও Kernel সমর্থন করলে সম্ভব; Shizuku সব Root-only কন্ট্রোলের বিকল্প নয়।",
-                11, MUTED, false);
-        LinearLayout.LayoutParams descParams = lp(-1, -2);
-        descParams.bottomMargin = dp(9);
-        body.addView(description, descParams);
-
-        LinearLayout action = row();
-        action.setGravity(Gravity.CENTER_VERTICAL);
-        pad(action, 14, 12, 14, 12);
-        action.setBackground(gradient(20, Color.rgb(65, 34, 100), Color.rgb(24, 30, 48)));
-        action.addView(text("🎮  OPEN GAME MODE", 13, Color.WHITE, true),
-                new LinearLayout.LayoutParams(0, -2, 1));
-        action.addView(text("›", 25, Color.WHITE, true));
-        body.addView(action, lp(-1, 58));
-        action.setOnClickListener(v -> showPage("Game Mode"));
-
+        section("GAME MODE SETTINGS", "OPEN", () -> showPage("Game Mode"));
         TextView safety = text(
-                "নিরাপত্তা: এই Auto mode CPU/GPU-কে জোর করে সর্বোচ্চ গতিতে চালাবে না, Kernel thermal protection বন্ধ করবে না এবং সমর্থন নেই এমন ফিচারকে চালু দেখাবে না।",
+                "নিরাপত্তা: CPU/GPU frequency জোর করে বাড়ানো, thermal protection বন্ধ করা বা unsupported setting লেখা হয় না। ফোনের Kernel যে governor দেখায় শুধু সেটিই ব্যবহার করা হবে।",
                 10, MUTED, false);
         pad(safety, 12, 10, 12, 10);
         safety.setBackground(shape(PANEL, Color.rgb(61, 105, 100), 14));
         LinearLayout.LayoutParams safetyParams = lp(-1, -2);
-        safetyParams.topMargin = dp(10);
+        safetyParams.topMargin = dp(9);
         body.addView(safety, safetyParams);
     }
 
