@@ -2569,20 +2569,30 @@ public class MainActivity extends Activity {
                 Intent permission = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName()));
                 startActivity(permission);
-                showIOSMessage( "OVI X-এর Floating Alert অনুমতি চালু করে ফিরে আসো", Toast.LENGTH_LONG).show();
+                showIOSMessage("OVI X-এর Floating Panel অনুমতি চালু করে ফিরে আসো", Toast.LENGTH_LONG).show();
             } catch (Exception error) {
-                showIOSMessage( "Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
+                showIOSMessage("Overlay permission settings খোলা যায়নি", Toast.LENGTH_LONG).show();
             }
-        } else {
-            try {
-                Intent panel = new Intent(this, GameModeService.class);
+            return;
+        }
+        try {
+            SharedPreferences prefs = localPrefs();
+            boolean enabled = prefs.getBoolean("floating_panel_enabled", false);
+            Intent panel = new Intent(this, GameModeService.class);
+            if (enabled) {
+                prefs.edit().putBoolean("floating_panel_enabled", false).apply();
+                panel.setAction("com.ovix.app.HIDE_PANEL");
+                showIOSMessage("Floating Game Panel বন্ধ করা হয়েছে", Toast.LENGTH_SHORT).show();
+            } else {
+                prefs.edit().putBoolean("floating_panel_enabled", true).apply();
                 panel.setAction("com.ovix.app.SHOW_PANEL");
-                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(panel);
-                else startService(panel);
-                showIOSMessage("Floating Game Panel খোলা হচ্ছে", Toast.LENGTH_SHORT).show();
-            } catch (Exception error) {
-                showIOSMessage("Floating Game Panel চালু করা যায়নি", Toast.LENGTH_LONG).show();
+                showIOSMessage("Floating Game Panel চালু করা হয়েছে", Toast.LENGTH_SHORT).show();
             }
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(panel);
+            else startService(panel);
+            if ("Game Mode".equals(currentPage)) showPage("Game Mode", false);
+        } catch (Exception error) {
+            showIOSMessage("Floating Game Panel চালু/বন্ধ করা যায়নি", Toast.LENGTH_LONG).show();
         }
     }
 
