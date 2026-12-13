@@ -56,9 +56,10 @@ final class RootPerformanceController {
         boolean constrained = lowMemory || hot;
         String profile;
         if (hot) profile = "Low";
-        else if (!constrained && (thermalStatus == 0 || thermalStatus == -1)
+        else if (!constrained && thermalStatus == 0
                 && (batteryTempTenths < 0 || batteryTempTenths < 380)) profile = "High";
         else profile = "Balanced";
+        if ("Balanced".equals(profile)) return restoreOriginal();
         return applyProfiles(profile, profile);
     }
 
