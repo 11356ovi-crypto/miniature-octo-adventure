@@ -358,6 +358,12 @@ public class GameModeService extends Service {
                 addOverlayAction(actions, "Do Not Disturb",
                         android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
                 root.addView(actions);
+                actions.setVisibility(android.view.View.GONE);
+                brand.setOnClickListener(v -> {
+                    boolean expanded = actions.getVisibility() == android.view.View.VISIBLE;
+                    actions.setVisibility(expanded ? android.view.View.GONE : android.view.View.VISIBLE);
+                    hint.setText(expanded ? "ট্যাপ করে দ্রুত সেটিংস খোলো" : "গেম চলাকালে দ্রুত ফোন সেটিংস");
+                });
 
                 android.view.WindowManager.LayoutParams params =
                         new android.view.WindowManager.LayoutParams(
@@ -376,7 +382,7 @@ public class GameModeService extends Service {
                 final float[] touch = new float[2];
                 final int[] origin = new int[2];
                 final boolean[] moved = new boolean[1];
-                root.setOnTouchListener((view, event) -> {
+                brand.setOnTouchListener((view, event) -> {
                     switch (event.getAction()) {
                         case android.view.MotionEvent.ACTION_DOWN:
                             touch[0] = event.getRawX();
@@ -397,11 +403,7 @@ public class GameModeService extends Service {
                             }
                             return true;
                         case android.view.MotionEvent.ACTION_UP:
-                            if (!moved[0]) {
-                                boolean expanded = actions.getVisibility() == android.view.View.VISIBLE;
-                                actions.setVisibility(expanded ? android.view.View.GONE : android.view.View.VISIBLE);
-                                hint.setText(expanded ? "ট্যাপ করে দ্রুত সেটিংস খোলো" : "গেম চলাকালে দ্রুত ফোন সেটিংস");
-                            }
+                            if (!moved[0]) brand.performClick();
                             return true;
                     }
                     return true;
@@ -442,7 +444,7 @@ public class GameModeService extends Service {
     private void addOverlayAction(android.widget.LinearLayout parent, String label, String action) {
         android.widget.TextView item = overlayText(label + "  ›", 12, 0xFFFFFFFF);
         item.setPadding(dp(10), 0, dp(8), 0);
-        item.setBackground(overlayBackground(0xFF30394D, 0x553FFFFFF, 13));
+        item.setBackground(overlayBackground(0xFF30394D, 0x55FFFFFF, 13));
         android.widget.LinearLayout.LayoutParams lp =
                 new android.widget.LinearLayout.LayoutParams(-1, dp(40));
         lp.topMargin = dp(5);
