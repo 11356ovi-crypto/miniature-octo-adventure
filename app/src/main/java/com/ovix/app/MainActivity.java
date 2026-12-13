@@ -2726,26 +2726,61 @@ public class MainActivity extends Activity {
     private void showRootProfileDialog(boolean cpu) {
         final String key = cpu ? "game_cpu_profile" : "game_gpu_profile";
         final String[] options = {"Low", "Balanced", "High"};
+        final String[] descriptions = {
+                "কম শক্তি ব্যবহার • সমর্থিত হলে",
+                "ডিভাইসের বর্তমান সেটিং বজায় রাখে",
+                "সমর্থিত হলে Performance governor"
+        };
+        final int accent = Color.rgb(206, 128, 170);
         String current = localPrefs().getString(key, "Balanced");
-        int selected = "Low".equals(current) ? 0 : ("High".equals(current) ? 2 : 1);
-        new android.app.AlertDialog.Builder(this)
-                .setTitle((cpu ? "CPU" : "GPU") + " Profile")
-                .setSingleChoiceItems(options, selected, (dialog, which) -> {
-                    String choice = options[which];
-                    localPrefs().edit().putString(key, choice).apply();
-                    dialog.dismiss();
-                    showIOSMessage((cpu ? "CPU" : "GPU") + " profile: " + choice, Toast.LENGTH_SHORT).show();
-                    if (localPrefs().getBoolean("game_mode_enabled", false)) {
-                        new Thread(() -> {
-                            RootPerformanceController controller = new RootPerformanceController(this);
-                            controller.applyProfiles(localPrefs().getString("game_cpu_profile", "Balanced"),
-                                    localPrefs().getString("game_gpu_profile", "Balanced"));
-                        }, "OVIX-ApplyProfiles").start();
-                    }
-                    showPage("Game Mode", false);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        android.widget.LinearLayout content = column();
+        pad(content, 16, 12, 16, 8);
+        TextView hint = text((cpu ? "CPU" : "GPU")
+                + " profile বেছে নাও। ফোনের Kernel support না করলে সেটিং অপরিবর্তিত থাকবে।",
+                11, MUTED, false);
+        content.addView(hint);
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle((cpu ? "CPU" : "GPU") + " PERFORMANCE")
+                .setView(content)
+                .setNegativeButton("CLOSE", null)
+                .create();
+        for (int i = 0; i < options.length; i++) {
+            final String choice = options[i];
+            LinearLayout option = row();
+            option.setGravity(Gravity.CENTER_VERTICAL);
+            pad(option, 13, 10, 13, 10);
+            boolean selected = choice.equals(current);
+            option.setBackground(shape(selected ? PANEL2 : PANEL,
+                    selected ? accent : PURPLE2, 15));
+            LinearLayout labels = column();
+            labels.addView(text(choice, 13, WHITE, true));
+            TextView detail = text(descriptions[i], 10, MUTED, false);
+            LinearLayout.LayoutParams detailP = lp(-1, -2);
+            detailP.topMargin = dp(3);
+            labels.addView(detail, detailP);
+            option.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+            option.addView(text(selected ? "✓ SELECTED" : "SELECT", 9,
+                    selected ? accent : WHITE, true), lp(82, 30));
+            LinearLayout.LayoutParams optionP = lp(-1, -2);
+            optionP.topMargin = dp(7);
+            content.addView(option, optionP);
+            option.setOnClickListener(v -> {
+                localPrefs().edit().putString(key, choice).apply();
+                dialog.dismiss();
+                showIOSMessage((cpu ? "CPU" : "GPU") + " profile: " + choice,
+                        Toast.LENGTH_SHORT).show();
+                if (localPrefs().getBoolean("game_mode_enabled", false)) {
+                    new Thread(() -> {
+                        RootPerformanceController controller = new RootPerformanceController(this);
+                        controller.applyProfiles(
+                                localPrefs().getString("game_cpu_profile", "Balanced"),
+                                localPrefs().getString("game_gpu_profile", "Balanced"));
+                    }, "OVIX-ApplyProfiles").start();
+                }
+                showPage("Game Mode", false);
+            });
+        }
+        dialog.show();
     }
 
     private void showDpiControlDialog() {
