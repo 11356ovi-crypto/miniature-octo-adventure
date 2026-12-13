@@ -68,8 +68,11 @@ public class GameModeService extends Service {
         if (intent != null && "com.ovix.app.REFRESH_DND".equals(intent.getAction())) {
             refreshDndRequested = true;
         }
+        boolean showPanelNow = intent != null
+                && "com.ovix.app.SHOW_PANEL".equals(intent.getAction());
         connectShizukuIfAllowed();
         startForeground(NOTIFICATION_ID, makeNotification("সব গেম খুঁজছে • Universal Game Mode প্রস্তুত"));
+        if (showPanelNow) showFloatingGameAlert("GAME MODE ON • OVI X QUICK PANEL");
         if (!running) {
             running = true;
             worker = new Thread(this::monitorGames, "OVIX-UniversalGameMonitor");
