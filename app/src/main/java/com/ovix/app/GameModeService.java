@@ -315,6 +315,7 @@ public class GameModeService extends Service {
 
 
     // User-approved, draggable floating Game Panel. It stays available while a game is active.
+    // Compact, draggable anime bubble. Tap to expand/collapse; drag to dock at either edge.
     private void showFloatingGameAlert(String message) {
         handler.post(() -> {
             if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return;
@@ -325,56 +326,100 @@ public class GameModeService extends Service {
                 handler.removeCallbacks(removeOverlay);
                 removeOverlay.run();
 
-                boolean active = message.startsWith("GAME MODE ON");
-                android.widget.LinearLayout root = new android.widget.LinearLayout(this);
-                root.setOrientation(android.widget.LinearLayout.VERTICAL);
-                root.setPadding(dp(10), dp(9), dp(10), dp(9));
-                root.setBackground(overlayBackground(0xF21A2030, 0xFFB78AE8, 22));
-                root.setElevation(dp(16));
+                android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+                root.setClipChildren(false);
+                root.setClipToPadding(false);
+                root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+
+                android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
+                panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+                panel.setPadding(dp(12), dp(10), dp(12), dp(10));
+                panel.setBackground(overlayBackground(0xF51A2030, 0xFFB78AE8, 24));
+                panel.setElevation(dp(18));
 
                 android.widget.LinearLayout header = new android.widget.LinearLayout(this);
                 header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                android.widget.TextView brand = new android.widget.TextView(this);
-                brand.setText("OVI X  •  " + (active ? "GAME MODE ON" : "GAME MODE OFF"));
-                brand.setTextColor(0xFFFFFFFF);
-                brand.setTextSize(12);
-                brand.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-                header.addView(brand, new android.widget.LinearLayout.LayoutParams(0, dp(38), 1));
+                android.widget.ImageView avatar = new android.widget.ImageView(this);
+                android.graphics.Bitmap anime = loadAnimeAvatar();
+                if (anime != null) avatar.setImageBitmap(anime);
+                else avatar.setImageResource(android.R.drawable.ic_menu_gallery);
+                android.graphics.drawable.GradientDrawable avatarBg =
+                        new android.graphics.drawable.GradientDrawable();
+                avatarBg.setColor(0xFF8D6BC4);
+                avatarBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                avatar.setBackground(avatarBg);
+                avatar.setClipToOutline(true);
+                avatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                header.addView(avatar, new android.widget.LinearLayout.LayoutParams(dp(38), dp(38)));
+
+                android.widget.LinearLayout titleBox = new android.widget.LinearLayout(this);
+                titleBox.setOrientation(android.widget.LinearLayout.VERTICAL);
+                titleBox.setPadding(dp(9), 0, 0, 0);
+                android.widget.TextView title = overlayText("OVI X GAME", 13, 0xFFFFFFFF);
+                title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                titleBox.addView(title);
+                android.widget.TextView state = overlayText(
+                        message.startsWith("GAME MODE ON") ? "● GAME ACTIVE" : "● READY", 9,
+                        message.startsWith("GAME MODE ON") ? 0xFF8CE7B0 : 0xFFD9D3E5);
+                titleBox.addView(state);
+                header.addView(titleBox, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
+
+                android.widget.TextView minimize = overlayText("⌄", 23, 0xFFFFFFFF);
+                minimize.setGravity(android.view.Gravity.CENTER);
+                header.addView(minimize, new android.widget.LinearLayout.LayoutParams(dp(34), dp(38)));
                 android.widget.TextView close = overlayText("×", 22, 0xFFFFFFFF);
                 close.setGravity(android.view.Gravity.CENTER);
-                header.addView(close, new android.widget.LinearLayout.LayoutParams(dp(38), dp(38)));
-                root.addView(header);
+                header.addView(close, new android.widget.LinearLayout.LayoutParams(dp(30), dp(38)));
+                panel.addView(header);
 
-                android.widget.TextView hint = overlayText(
-                        active ? "গেম চলাকালে দ্রুত ফোন সেটিংস" : "পরের গেমের জন্য প্রস্তুত", 10, 0xFFD9D3E5);
-                root.addView(hint);
+                android.widget.TextView stats = overlayText("Refresh rate: -- Hz     Battery: --°C",
+                        10, 0xFFE4DDF0);
+                stats.setPadding(0, dp(8), 0, dp(4));
+                panel.addView(stats);
 
-                android.widget.LinearLayout actions = new android.widget.LinearLayout(this);
-                actions.setOrientation(android.widget.LinearLayout.VERTICAL);
-                actions.setPadding(0, dp(8), 0, 0);
-                addOverlayAction(actions, "Display & Refresh Rate",
-                        android.provider.Settings.ACTION_DISPLAY_SETTINGS);
-                addOverlayAction(actions, "Sound & Volume",
-                        android.provider.Settings.ACTION_SOUND_SETTINGS);
-                addOverlayAction(actions, "Battery & Power",
-                        android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS);
-                addOverlayAction(actions, "Do Not Disturb Settings",
-                        android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
-                addOverlaySwitch(actions, "গেমে DND", "dnd_during_game", false);
-                addOverlaySwitch(actions, "Game Mode Sound", "ui_sounds_enabled", true);
-                addOverlayFpsControl(actions);
-                addOverlaySensitivityControl(actions);
-                root.addView(actions);
-                actions.setVisibility(android.view.View.GONE);
-                brand.setOnClickListener(v -> {
-                    boolean expanded = actions.getVisibility() == android.view.View.VISIBLE;
-                    actions.setVisibility(expanded ? android.view.View.GONE : android.view.View.VISIBLE);
-                    hint.setText(expanded ? "ট্যাপ করে দ্রুত সেটিংস খোলো" : "গেম চলাকালে দ্রুত ফোন সেটিংস");
-                });
+                android.widget.LinearLayout controls = new android.widget.LinearLayout(this);
+                controls.setOrientation(android.widget.LinearLayout.VERTICAL);
+                controls.setPadding(0, dp(3), 0, 0);
+                addOverlaySwitch(controls, "Game Mode", "ovix_manual_game_mode", false);
+                addOverlaySwitch(controls, "গেমে DND", "dnd_during_game", false);
+                addOverlayFpsControl(controls);
+                panel.addView(controls);
+                root.addView(panel, new android.widget.FrameLayout.LayoutParams(-1, -2));
+                
+                android.widget.FrameLayout.LayoutParams panelParams =
+                        (android.widget.FrameLayout.LayoutParams) panel.getLayoutParams();
+                panelParams.gravity = android.view.Gravity.CENTER;
+                panel.setLayoutParams(panelParams);
+
+                android.widget.FrameLayout orb = new android.widget.FrameLayout(this);
+                android.graphics.drawable.GradientDrawable orbBg =
+                        new android.graphics.drawable.GradientDrawable();
+                orbBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                orbBg.setColor(0xF51A2030);
+                orbBg.setStroke(dp(2), 0xFFB78AE8);
+                orb.setBackground(orbBg);
+                orb.setElevation(dp(18));
+                android.widget.ImageView orbAvatar = new android.widget.ImageView(this);
+                if (anime != null) orbAvatar.setImageBitmap(anime);
+                else orbAvatar.setImageResource(android.R.drawable.ic_menu_gallery);
+                orbAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                orbAvatar.setClipToOutline(true);
+                android.graphics.drawable.GradientDrawable orbClip =
+                        new android.graphics.drawable.GradientDrawable();
+                orbClip.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                orbClip.setColor(0xFF8D6BC4);
+                orbAvatar.setBackground(orbClip);
+                android.widget.FrameLayout.LayoutParams avatarParams =
+                        new android.widget.FrameLayout.LayoutParams(dp(44), dp(44),
+                                android.view.Gravity.CENTER);
+                orb.addView(orbAvatar, avatarParams);
+                root.addView(orb, new android.widget.FrameLayout.LayoutParams(dp(58), dp(58),
+                        android.view.Gravity.CENTER));
+                orb.setVisibility(android.view.View.GONE);
 
                 android.view.WindowManager.LayoutParams params =
                         new android.view.WindowManager.LayoutParams(
-                        dp(236), android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                        dp(258), android.view.WindowManager.LayoutParams.WRAP_CONTENT,
                         Build.VERSION.SDK_INT >= 26
                             ? android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                             : android.view.WindowManager.LayoutParams.TYPE_PHONE,
@@ -386,10 +431,32 @@ public class GameModeService extends Service {
                 gameOverlay = root;
                 overlayWindow.addView(root, params);
 
+                final boolean[] expanded = {true};
+                Runnable collapse = () -> {
+                    expanded[0] = false;
+                    panel.setVisibility(android.view.View.GONE);
+                    orb.setVisibility(android.view.View.VISIBLE);
+                    params.width = dp(58);
+                    try { overlayWindow.updateViewLayout(root, params); } catch (Exception ignored) {}
+                };
+                Runnable expand = () -> {
+                    expanded[0] = true;
+                    orb.setVisibility(android.view.View.GONE);
+                    panel.setVisibility(android.view.View.VISIBLE);
+                    params.width = dp(258);
+                    try { overlayWindow.updateViewLayout(root, params); } catch (Exception ignored) {}
+                };
+                minimize.setOnClickListener(v -> collapse.run());
+                close.setOnClickListener(v -> {
+                    try { overlayWindow.removeView(root); } catch (Exception ignored) {}
+                    if (gameOverlay == root) gameOverlay = null;
+                });
+                orb.setOnClickListener(v -> expand.run());
+
                 final float[] touch = new float[2];
                 final int[] origin = new int[2];
                 final boolean[] moved = new boolean[1];
-                brand.setOnTouchListener((view, event) -> {
+                android.view.View.OnTouchListener drag = (view, event) -> {
                     switch (event.getAction()) {
                         case android.view.MotionEvent.ACTION_DOWN:
                             touch[0] = event.getRawX();
@@ -410,19 +477,55 @@ public class GameModeService extends Service {
                             }
                             return true;
                         case android.view.MotionEvent.ACTION_UP:
-                            if (!moved[0]) brand.performClick();
+                            if (moved[0]) {
+                                int screenWidth = getResources().getDisplayMetrics().widthPixels;
+                                int viewWidth = expanded[0] ? dp(258) : dp(58);
+                                params.x = (params.x + viewWidth / 2 > screenWidth / 2)
+                                        ? 0 : Math.max(0, screenWidth - viewWidth);
+                                try { overlayWindow.updateViewLayout(root, params); }
+                                catch (Exception ignored) {}
+                            } else view.performClick();
                             return true;
                     }
                     return true;
+                };
+                orb.setOnTouchListener(drag);
+                header.setOnTouchListener((view, event) -> {
+                    if (event.getAction() == android.view.MotionEvent.ACTION_DOWN
+                            || event.getAction() == android.view.MotionEvent.ACTION_MOVE
+                            || event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                        // Header remains a drag handle; buttons keep their own click listeners.
+                        return drag.onTouch(view, event);
+                    }
+                    return false;
                 });
-                close.setOnClickListener(v -> {
-                    try { overlayWindow.removeView(root); } catch (Exception ignored) {}
-                    if (gameOverlay == root) gameOverlay = null;
-                });
+
+                Runnable refreshStats = new Runnable() {
+                    @Override public void run() {
+                        if (gameOverlay != root) return;
+                        try {
+                            android.view.Display display = overlayWindow.getDefaultDisplay();
+                            float hz = display == null ? 0f : display.getRefreshRate();
+                            android.os.BatteryManager battery = (android.os.BatteryManager)
+                                    getSystemService(BATTERY_SERVICE);
+                            android.content.Intent batteryStatus = registerReceiver(null,
+                                    new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                            int tempTenths = batteryStatus == null ? -1
+                                    : batteryStatus.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+                            String temp = tempTenths < 0 ? "--" : String.format(java.util.Locale.US,
+                                    "%.1f", tempTenths / 10f);
+                            stats.setText(String.format(java.util.Locale.US,
+                                    "Display: %.0f Hz     Battery: %s°C", hz, temp));
+                        } catch (Exception ignored) {}
+                        if (expanded[0]) handler.postDelayed(this, 1500L);
+                    }
+                };
+                refreshStats.run();
                 root.setAlpha(0f);
-                root.setTranslationX(dp(18));
-                root.animate().alpha(1f).translationX(0f).setDuration(220).start();
-                if (!active) handler.postDelayed(removeOverlay, 4200L);
+                root.setScaleX(0.92f);
+                root.setScaleY(0.92f);
+                root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(190).start();
+                if (!message.startsWith("GAME MODE ON")) handler.postDelayed(collapse, 4000L);
             } catch (Exception error) {
                 removeOverlay.run();
                 android.util.Log.w("OVIX_OVERLAY", "Floating panel unavailable", error);
