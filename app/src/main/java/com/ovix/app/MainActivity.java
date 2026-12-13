@@ -1976,6 +1976,35 @@ public class MainActivity extends Activity {
 
     private void buildHome() {
         addAnimeHero();
+
+        // One-tap entry to the same published file library managed by the owner.
+        LinearLayout filesShortcut = row();
+        filesShortcut.setGravity(Gravity.CENTER_VERTICAL);
+        pad(filesShortcut, 14, 12, 14, 12);
+        filesShortcut.setBackground(gradient(22, Color.rgb(28, 48, 67), Color.rgb(42, 28, 61)));
+        filesShortcut.setElevation(dp(3));
+        LinearLayout filesIconTile = column();
+        filesIconTile.setGravity(Gravity.CENTER);
+        filesIconTile.setBackground(gradient(16, Color.rgb(91, 139, 205), Color.rgb(91, 77, 166)));
+        filesIconTile.addView(new AppIconView("files", Color.WHITE), lp(30, 30));
+        filesShortcut.addView(filesIconTile, lp(54, 54));
+        LinearLayout filesText = column();
+        LinearLayout.LayoutParams filesTextParams = new LinearLayout.LayoutParams(0, -2, 1);
+        filesTextParams.leftMargin = dp(12);
+        filesText.addView(text("FILE MANAGER", 13, Color.WHITE, true));
+        TextView filesSub = text("সব প্রকাশিত APK • PDF • ZIP ও অন্যান্য ফাইল", 10,
+                Color.rgb(213, 222, 238), false);
+        LinearLayout.LayoutParams filesSubParams = lp(-1, -2);
+        filesSubParams.topMargin = dp(4);
+        filesText.addView(filesSub, filesSubParams);
+        filesShortcut.addView(filesText, filesTextParams);
+        filesShortcut.addView(text("›", 28, Color.WHITE, true), lp(22, 42));
+        LinearLayout.LayoutParams filesShortcutParams = lp(-1, 80);
+        filesShortcutParams.topMargin = dp(10);
+        filesShortcutParams.bottomMargin = dp(6);
+        body.addView(filesShortcut, filesShortcutParams);
+        filesShortcut.setOnClickListener(v -> showPage("Files"));
+
         // Keep the existing Watch & Listen area unchanged.
         section("WATCH & LISTEN", "SEE ALL", () -> showPage("Videos & Music"));
         LinearLayout mediaRow = row();
@@ -5476,27 +5505,44 @@ public class MainActivity extends Activity {
     }
 
     private void manageCollection(String collection, String heading) {
-        FirebaseFirestore.getInstance().collection(collection)
-            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-            .limit(100).get()
+        FirebaseFirestore.getInstance().collection(collection).limit(100).get()
             .addOnSuccessListener(snapshot -> {
-                if(snapshot.isEmpty()) {
-                    new android.app.AlertDialog.Builder(this).setTitle(heading)
-                        .setMessage("এখনো কোনো তথ্য যোগ করা হয়নি।")
-                        .setPositiveButton("OK",null).show();
-                    return;
-                }
                 java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> docs =
                     new java.util.ArrayList<>(snapshot.getDocuments());
-                String[] labels=new String[docs.size()];
-                for(int i=0;i<docs.size();i++) {
-                    String name=docs.get(i).getString("title");
-                    labels[i]=(name==null || name.isEmpty()?"Untitled":name);
+                java.util.Collections.sort(docs, (a, b) ->
+                    Long.compare(readCreatedAtMillis(b), readCreatedAtMillis(a)));
+                if (docs.isEmpty()) {
+                    new android.app.AlertDialog.Builder(this).setTitle(heading)
+                        .setMessage("এখনো কোনো তথ্য যোগ করা হয়নি।")
+                        .setPositiveButton("OK", null).show();
+                    return;
+                }
+                String[] labels = new String[docs.size()];
+                for (int i = 0; i < docs.size(); i++) {
+                    String name = docs.get(i).getString("title");
+                    String type = collection.equals("files") ? docs.get(i).getString("type") : null;
+                    labels[i] = (name == null || name.trim().isEmpty() ? "Untitled" : name.trim())
+                        + (type == null || type.trim().isEmpty() ? "" : "  •  " + type.trim());
                 }
                 new android.app.AlertDialog.Builder(this).setTitle(heading)
-                    .setItems(labels,(dialog,which)->editManagedDocument(collection,docs.get(which)))
-                    .setNegativeButton("Close",null).show();
-            }).addOnFailureListener(this::adminError);
+                    .setItems(labels, (dialog, which) -> editManagedDocument(collection, docs.get(which)))
+                    .setNegativeButton("Close", null).show();
+            }).addOnFailureListener(error -> {
+                new android.app.AlertDialog.Builder(this).setTitle(heading + " unavailable")
+                    .setMessage("ফাইল/তথ্য লোড করা যায়নি। ইন্টারনেট ও Firestore permission পরীক্ষা করে আবার চেষ্টা করো।\n\n"
+                        + (error.getMessage() == null ? "Unknown error" : error.getMessage()))
+                    .setPositiveButton("Retry", (dialog, which) -> manageCollection(collection, heading))
+                    .setNegativeButton("Close", null).show();
+            });
+    }
+
+    private long readCreatedAtMillis(com.google.firebase.firestore.DocumentSnapshot doc) {
+        Object value = doc.get("createdAt");
+        if (value instanceof Number) return ((Number) value).longValue();
+        if (value instanceof com.google.firebase.Timestamp) {
+            return ((com.google.firebase.Timestamp) value).toDate().getTime();
+        }
+        return 0L;
     }
 
     private void editManagedDocument(String collection,
