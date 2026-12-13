@@ -50,17 +50,16 @@ final class RootPerformanceController {
         return "CPU governor nodes: " + cpuSupported + " • GPU governor nodes: " + gpuSupported;
     }
 
-    /** Adaptive policy: only use advertised governors; back off on heat or memory pressure. */
+    /**
+     * Conservative adaptive policy: preserve the phone's own governor policy during
+     * normal conditions. Only request a lower-power governor when the device reports
+     * thermal pressure or low-memory conditions. Never auto-select the High profile.
+     */
     int applySmartAdaptiveProfile(boolean lowMemory, int thermalStatus, int batteryTempTenths) {
         boolean hot = thermalStatus >= 3 || batteryTempTenths >= 400;
         boolean constrained = lowMemory || hot;
-        String profile;
-        if (hot) profile = "Low";
-        else if (!constrained && thermalStatus == 0
-                && (batteryTempTenths < 0 || batteryTempTenths < 380)) profile = "High";
-        else profile = "Balanced";
-        if ("Balanced".equals(profile)) return restoreOriginal();
-        return applyProfiles(profile, profile);
+        if (!constrained) return restoreOriginal();
+        return applyProfiles("Low", "Low");
     }
 
     int enablePerformance() { return applyProfiles("High", "High"); }
