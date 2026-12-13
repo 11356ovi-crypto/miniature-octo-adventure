@@ -74,8 +74,9 @@ public class GameModeService extends Service {
                 && "com.ovix.app.HIDE_PANEL".equals(intent.getAction());
         connectShizukuIfAllowed();
         startForeground(NOTIFICATION_ID, makeNotification("সব গেম খুঁজছে • Universal Game Mode প্রস্তুত"));
-        if (showPanelNow && getSharedPreferences("ovix_local_data", MODE_PRIVATE)
-                .getBoolean("floating_panel_enabled", false)) {
+        boolean panelWasManuallyEnabled = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getBoolean("floating_panel_enabled", false);
+        if (panelWasManuallyEnabled && (showPanelNow || intent == null)) {
             showFloatingGameAlert("FLOATING PANEL READY • OVI X QUICK PANEL");
         }
         if (hidePanelNow) {
