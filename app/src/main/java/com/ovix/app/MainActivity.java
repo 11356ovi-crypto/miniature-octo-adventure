@@ -5258,12 +5258,19 @@ public class MainActivity extends Activity {
     private EditText adminField(String hint, boolean multiline) {
         EditText field = new EditText(this);
         field.setHint(hint);
-        field.setTextColor(WHITE);
-        field.setHintTextColor(MUTED);
+        field.setTextColor(Color.rgb(28, 30, 38));
+        field.setHintTextColor(Color.rgb(135, 140, 151));
         field.setTextSize(14);
+        field.setPadding(dp(15), dp(12), dp(15), dp(12));
+        field.setBackgroundResource(com.ovix.app.R.drawable.ovix_input_background);
+        field.setSelectAllOnFocus(false);
+        LinearLayout.LayoutParams fieldParams = lp(-1, multiline ? -2 : 52);
+        fieldParams.bottomMargin = dp(10);
+        field.setLayoutParams(fieldParams);
         if (multiline) {
-            field.setMinLines(2);
-            field.setGravity(Gravity.TOP);
+            field.setMinLines(3);
+            field.setMaxLines(5);
+            field.setGravity(Gravity.TOP | Gravity.START);
         } else {
             field.setSingleLine(true);
         }
