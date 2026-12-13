@@ -358,8 +358,12 @@ public class GameModeService extends Service {
                         android.provider.Settings.ACTION_SOUND_SETTINGS);
                 addOverlayAction(actions, "Battery & Power",
                         android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS);
-                addOverlayAction(actions, "Do Not Disturb",
+                addOverlayAction(actions, "Do Not Disturb Settings",
                         android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                addOverlaySwitch(actions, "গেমে DND", "dnd_during_game", false);
+                addOverlaySwitch(actions, "Game Mode Sound", "ui_sounds_enabled", true);
+                addOverlayFpsControl(actions);
+                addOverlaySensitivityControl(actions);
                 root.addView(actions);
                 actions.setVisibility(android.view.View.GONE);
                 brand.setOnClickListener(v -> {
@@ -461,6 +465,90 @@ public class GameModeService extends Service {
                 android.util.Log.w("OVIX_OVERLAY", "Could not open " + action, error);
             }
         });
+    }
+
+    private void addOverlaySwitch(android.widget.LinearLayout parent, String label,
+            String key, boolean defaultValue) {
+        android.widget.Switch toggle = new android.widget.Switch(this);
+        toggle.setText(label);
+        toggle.setTextColor(0xFFFFFFFF);
+        toggle.setTextSize(12);
+        toggle.setPadding(dp(8), 0, dp(8), 0);
+        toggle.setChecked(getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getBoolean(key, defaultValue));
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, dp(44));
+        lp.topMargin = dp(5);
+        parent.addView(toggle, lp);
+        toggle.setOnCheckedChangeListener((button, checked) -> {
+            getSharedPreferences("ovix_local_data", MODE_PRIVATE).edit()
+                    .putBoolean(key, checked).apply();
+            if ("dnd_during_game".equals(key) && gameWasSeen) {
+                if (checked) applyGameDnd(); else restoreGameDnd();
+            }
+        });
+    }
+
+    private void addOverlayFpsControl(android.widget.LinearLayout parent) {
+        final int[] values = {120, 144, 185, 285};
+        android.widget.LinearLayout group = new android.widget.LinearLayout(this);
+        group.setOrientation(android.widget.LinearLayout.VERTICAL);
+        group.setPadding(dp(8), dp(5), dp(8), dp(3));
+        android.widget.TextView label = overlayText("FPS: "
+                + getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                    .getInt("game_fps_target", 120), 12, 0xFFFFFFFF);
+        group.addView(label);
+        android.widget.SeekBar seek = new android.widget.SeekBar(this);
+        seek.setMax(3);
+        int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getInt("game_fps_target", 120);
+        int index = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (Math.abs(values[i] - saved) < Math.abs(values[index] - saved)) index = i;
+        }
+        seek.setProgress(index);
+        group.addView(seek, new android.widget.LinearLayout.LayoutParams(-1, dp(38)));
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                int selected = values[Math.max(0, Math.min(3, progress))];
+                label.setText("FPS: " + selected);
+                if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                        .edit().putInt("game_fps_target", selected).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        parent.addView(group, lp);
+    }
+
+    private void addOverlaySensitivityControl(android.widget.LinearLayout parent) {
+        android.widget.LinearLayout group = new android.widget.LinearLayout(this);
+        group.setOrientation(android.widget.LinearLayout.VERTICAL);
+        group.setPadding(dp(8), dp(5), dp(8), dp(3));
+        int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getInt("game_sensitivity", 90);
+        android.widget.TextView label = overlayText("Aim Sensitivity: " + saved, 12, 0xFFFFFFFF);
+        group.addView(label);
+        android.widget.SeekBar seek = new android.widget.SeekBar(this);
+        seek.setMax(100);
+        seek.setProgress(Math.max(0, Math.min(100, saved)));
+        group.addView(seek, new android.widget.LinearLayout.LayoutParams(-1, dp(38)));
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                label.setText("Aim Sensitivity: " + progress);
+                if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                        .edit().putInt("game_sensitivity", progress).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        parent.addView(group, lp);
     }
 
     private android.graphics.Bitmap loadAnimeAvatar() {
