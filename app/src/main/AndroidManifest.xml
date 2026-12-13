@@ -68,6 +68,8 @@
                 android:value="User-enabled foreground game detection and status notifications" />
         </service>
 
+        <activity android:name=".AimTrainerActivity" android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
