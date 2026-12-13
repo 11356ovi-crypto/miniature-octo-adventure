@@ -3192,25 +3192,9 @@ public class MainActivity extends Activity {
 
         autoSwitch.setOnCheckedChangeListener((button, enabled) -> {
             if (enabled && !hasGameModeAccess()) {
-                autoSwitch.setOnCheckedChangeListener(null);
                 autoSwitch.setChecked(false);
-                autoSwitch.setOnCheckedChangeListener((b, checked) -> {
-                    if (checked) {
-                        if (!hasGameModeAccess()) {
-                            b.setChecked(false);
-                            showIOSMessage("Auto Game Detection-এর জন্য Root অথবা Shizuku অনুমতি প্রয়োজন।",
-                                    Toast.LENGTH_LONG).show();
-                            requestGameModeAccess();
-                            return;
-                        }
-                        localPrefs().edit().putBoolean("smart_auto_optimizer_enabled", true).apply();
-                        localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
-                        startGameModeMonitor();
-                    } else {
-                        localPrefs().edit().putBoolean("smart_auto_optimizer_enabled", false).apply();
-                    }
-                });
-                showIOSMessage("Root অথবা Shizuku অনুমতি প্রয়োজন।", Toast.LENGTH_LONG).show();
+                showIOSMessage("Auto Game Detection-এর জন্য Root অথবা Shizuku অনুমতি প্রয়োজন।",
+                        Toast.LENGTH_LONG).show();
                 requestGameModeAccess();
                 return;
             }
@@ -3220,7 +3204,9 @@ public class MainActivity extends Activity {
                 startGameModeMonitor();
                 showIOSMessage("Smart Auto চালু হয়েছে", Toast.LENGTH_SHORT).show();
             } else {
-                showIOSMessage("Smart Auto বন্ধ হয়েছে", Toast.LENGTH_SHORT).show();
+                new Thread(() -> new RootPerformanceController(this).restoreOriginal(),
+                        "OVIX-AutoRestore").start();
+                showIOSMessage("Smart Auto বন্ধ • আগের CPU/GPU policy ফিরছে", Toast.LENGTH_SHORT).show();
             }
         });
 
