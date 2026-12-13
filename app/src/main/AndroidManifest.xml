@@ -46,7 +46,7 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="𝐎𝐕𝐈 𝐗 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 〘𝐕𝐈𝐏〙"
+        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="OVI X"
         android:theme="@style/OVIXTheme"
         android:usesCleartextTraffic="false">
 
