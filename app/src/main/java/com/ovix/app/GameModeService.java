@@ -109,7 +109,11 @@ public class GameModeService extends Service {
                     // Apply the user's explicit Game Mode boost choice when a game is detected.
                     if (getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                             .getBoolean("ovix_manual_game_mode", false) && rootPerformance != null) {
-                        rootPerformance.enablePerformance();
+                        android.content.SharedPreferences perfPrefs =
+                                getSharedPreferences("ovix_local_data", MODE_PRIVATE);
+                        rootPerformance.applyProfiles(
+                                perfPrefs.getString("game_cpu_profile", "Balanced"),
+                                perfPrefs.getString("game_gpu_profile", "Balanced"));
                     }
                     playGameModeSound(true);
                 }
