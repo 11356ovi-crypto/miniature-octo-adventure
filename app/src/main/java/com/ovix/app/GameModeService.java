@@ -32,6 +32,7 @@ public class GameModeService extends Service {
     private boolean gameWasSeen = false;
     private long pendingExitSince = 0L;
     private long lastSmartAutoCheck = 0L;
+    private Boolean smartRootAvailable = null;
     private static final long EXIT_GRACE_MS = 2200L;
     private RootPerformanceController rootPerformance;
     private IOviXShizukuService shizukuService;
@@ -116,6 +117,7 @@ public class GameModeService extends Service {
                 // Keep the device on its existing safe CPU/GPU policy; do not force maximum clocks.
                 if (!gameWasSeen) {
                     gameWasSeen = true;
+                    smartRootAvailable = null;
                     applyGameDnd();
                     // Smart Auto is applied below and refreshed periodically while the game runs.
                     // Existing manual Game Mode setting remains available when Smart Auto is off.
@@ -170,7 +172,8 @@ public class GameModeService extends Service {
                 getSharedPreferences("ovix_local_data", MODE_PRIVATE);
         if (rootPerformance == null) return;
         DeviceCapabilityScanner.Report device = DeviceCapabilityScanner.scan(this);
-        if (rootPerformance.hasRootAccess()) {
+        if (smartRootAvailable == null) smartRootAvailable = rootPerformance.hasRootAccess();
+        if (smartRootAvailable) {
             int changed = rootPerformance.applySmartAdaptiveProfile(
                     device.lowMemory, device.thermalStatus, device.batteryTempTenths);
             prefs.edit().putString("smart_auto_last_result",
