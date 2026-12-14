@@ -735,12 +735,32 @@ public class GameModeService extends Service {
     }
 
     private void addOverlayAction(android.widget.LinearLayout parent, String label, String action) {
-        android.widget.TextView item = overlayText(label + "  ›", 12, 0xFFFFFFFF);
-        item.setPadding(dp(10), 0, dp(8), 0);
-        item.setBackground(overlayBackground(0xFF30394D, 0x55FFFFFF, 13));
+        android.widget.LinearLayout item = new android.widget.LinearLayout(this);
+        item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(10), dp(5), dp(10), dp(5));
+        item.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
+
+        String lower = label.toLowerCase(java.util.Locale.US);
+        String glyph = lower.contains("sound") ? "♫" :
+                lower.contains("brightness") ? "☼" : "▣";
+        android.widget.TextView icon = overlayText(glyph, 19, 0xFFD8B8FF);
+        icon.setGravity(android.view.Gravity.CENTER);
+        icon.setBackground(overlayBackground(0xFF403454, 0x665F557B, 12));
+        item.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+
+        android.widget.TextView title = overlayText(label, 12, 0xFFFFFFFF);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        android.widget.LinearLayout.LayoutParams titleParams =
+                new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+        titleParams.leftMargin = dp(10);
+        item.addView(title, titleParams);
+        android.widget.TextView arrow = overlayText("›", 22, 0xFFD8B8FF);
+        arrow.setGravity(android.view.Gravity.CENTER);
+        item.addView(arrow, new android.widget.LinearLayout.LayoutParams(dp(20), dp(34)));
+
         android.widget.LinearLayout.LayoutParams lp =
-                new android.widget.LinearLayout.LayoutParams(-1, dp(40));
-        lp.topMargin = dp(5);
+                new android.widget.LinearLayout.LayoutParams(-1, dp(50));
+        lp.topMargin = dp(7);
         parent.addView(item, lp);
         item.setOnClickListener(v -> {
             try {
@@ -749,6 +769,8 @@ public class GameModeService extends Service {
                 startActivity(intent);
             } catch (Exception error) {
                 android.util.Log.w("OVIX_OVERLAY", "Could not open " + action, error);
+                android.widget.Toast.makeText(this, "এই সেটিংসটি এই ফোনে খোলা যাচ্ছে না",
+                        android.widget.Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -759,7 +781,13 @@ public class GameModeService extends Service {
         toggle.setText(label);
         toggle.setTextColor(0xFFFFFFFF);
         toggle.setTextSize(12);
-        toggle.setPadding(dp(8), 0, dp(8), 0);
+        toggle.setPadding(dp(10), 0, dp(10), 0);
+        toggle.setMinHeight(dp(46));
+        toggle.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 14));
+        if (Build.VERSION.SDK_INT >= 21) {
+            toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFD8B8FF));
+            toggle.setTrackTintList(android.content.res.ColorStateList.valueOf(0x885F557B));
+        }
         toggle.setChecked(getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                 .getBoolean(key, defaultValue));
         android.widget.LinearLayout.LayoutParams lp =
@@ -786,8 +814,9 @@ public class GameModeService extends Service {
         final int[] values = {120, 144, 185, 285};
         android.widget.LinearLayout group = new android.widget.LinearLayout(this);
         group.setOrientation(android.widget.LinearLayout.VERTICAL);
-        group.setPadding(dp(8), dp(5), dp(8), dp(3));
-        android.widget.TextView label = overlayText("FPS: "
+        group.setPadding(dp(10), dp(8), dp(10), dp(5));
+        group.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
+        android.widget.TextView label = overlayText("FPS preference: "
                 + getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                     .getInt("game_fps_target", 120), 12, 0xFFFFFFFF);
         group.addView(label);
