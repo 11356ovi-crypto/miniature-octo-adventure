@@ -545,6 +545,7 @@ public class GameModeService extends Service {
                 addOverlaySwitch(controls, "গেমে DND", "dnd_during_game", false);
                 addOverlayFpsControl(controls);
                 addOverlaySensitivityControl(controls);
+                addOverlayHeadshotControl(controls);
                 android.widget.TextView quickHeading = overlayText("QUICK CONTROLS", 10, 0xFFD7B8FF);
                 quickHeading.setPadding(dp(4), dp(8), 0, dp(2));
                 controls.addView(quickHeading);
@@ -819,7 +820,7 @@ public class GameModeService extends Service {
         group.setOrientation(android.widget.LinearLayout.VERTICAL);
         group.setPadding(dp(10), dp(8), dp(10), dp(5));
         group.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
-        android.widget.TextView label = overlayText("FPS preference (saved only): "
+        android.widget.TextView label = overlayText("FPS: "
                 + getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                     .getInt("game_fps_target", 120), 12, 0xFFFFFFFF);
         group.addView(label);
@@ -836,7 +837,7 @@ public class GameModeService extends Service {
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int selected = values[Math.max(0, Math.min(3, progress))];
-                label.setText("FPS preference (saved only): " + selected);
+                label.setText("FPS: " + selected);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_fps_target", selected).apply();
             }
@@ -855,7 +856,7 @@ public class GameModeService extends Service {
         group.setPadding(dp(8), dp(5), dp(8), dp(3));
         int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                 .getInt("game_sensitivity", 90);
-        android.widget.TextView label = overlayText("Sensitivity note (saved only): " + saved, 12, 0xFFFFFFFF);
+        android.widget.TextView label = overlayText("Sensitivity: " + saved, 12, 0xFFFFFFFF);
         group.addView(label);
         android.widget.SeekBar seek = new android.widget.SeekBar(this);
         seek.setMax(100);
@@ -863,9 +864,37 @@ public class GameModeService extends Service {
         group.addView(seek, new android.widget.LinearLayout.LayoutParams(-1, dp(38)));
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
-                label.setText("Sensitivity note (saved only): " + progress);
+                label.setText("Sensitivity: " + progress);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_sensitivity", progress).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        parent.addView(group, lp);
+    }
+
+    private void addOverlayHeadshotControl(android.widget.LinearLayout parent) {
+        android.widget.LinearLayout group = new android.widget.LinearLayout(this);
+        group.setOrientation(android.widget.LinearLayout.VERTICAL);
+        group.setPadding(dp(8), dp(5), dp(8), dp(3));
+        group.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
+        int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getInt("game_headshot", 90);
+        android.widget.TextView label = overlayText("Headshot: " + saved, 12, 0xFFFFFFFF);
+        group.addView(label);
+        android.widget.SeekBar seek = new android.widget.SeekBar(this);
+        seek.setMax(100);
+        seek.setProgress(Math.max(0, Math.min(100, saved)));
+        group.addView(seek, new android.widget.LinearLayout.LayoutParams(-1, dp(38)));
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                label.setText("Headshot: " + progress);
+                if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                        .edit().putInt("game_headshot", progress).apply();
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
             @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
