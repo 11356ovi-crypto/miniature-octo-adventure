@@ -1596,9 +1596,11 @@ public class MainActivity extends Activity {
         LinearLayout r = row();
         TextView a = text(title, 16, WHITE, true);
         r.addView(a, new LinearLayout.LayoutParams(0, dp(40), 1));
-        TextView b = text(action, 11, MUTED, true);
-        r.addView(b);
-        if (click != null) b.setOnClickListener(v -> click.run());
+        if (action != null && !action.trim().isEmpty()) {
+            TextView b = text(action, 11, MUTED, true);
+            r.addView(b);
+            if (click != null) b.setOnClickListener(v -> click.run());
+        }
         body.addView(r);
     }
 
