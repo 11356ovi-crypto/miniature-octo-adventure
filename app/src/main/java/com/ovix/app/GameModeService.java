@@ -525,18 +525,41 @@ public class GameModeService extends Service {
                 header.addView(close, new android.widget.LinearLayout.LayoutParams(dp(30), dp(38)));
                 panel.addView(header);
 
-                android.widget.TextView stats = overlayText("Refresh rate: -- Hz     Battery: --°C",
+                android.widget.TextView stats = overlayText("Display: -- Hz  •  RAM: --%  •  Battery: --°C",
                         10, 0xFFE4DDF0);
                 stats.setPadding(0, dp(8), 0, dp(4));
                 panel.addView(stats);
+                android.widget.TextView sessionTimer = overlayText("Gaming session: 00:00",
+                        10, 0xFFBFE9D4);
+                sessionTimer.setPadding(0, dp(1), 0, dp(5));
+                panel.addView(sessionTimer);
+                final long sessionStartedAt = android.os.SystemClock.elapsedRealtime();
 
+                android.widget.ScrollView controlsScroll = new android.widget.ScrollView(this);
+                controlsScroll.setFillViewport(false);
+                controlsScroll.setVerticalScrollBarEnabled(false);
                 android.widget.LinearLayout controls = new android.widget.LinearLayout(this);
                 controls.setOrientation(android.widget.LinearLayout.VERTICAL);
                 controls.setPadding(0, dp(3), 0, 0);
                 addOverlaySwitch(controls, "Game Mode", "ovix_manual_game_mode", false);
                 addOverlaySwitch(controls, "গেমে DND", "dnd_during_game", false);
                 addOverlayFpsControl(controls);
-                panel.addView(controls);
+                addOverlaySensitivityControl(controls);
+                addOverlayHeadshotControl(controls);
+                android.widget.TextView quickHeading = overlayText("QUICK CONTROLS", 10, 0xFFD7B8FF);
+                addOverlayLaunchGameAction(controls);
+                quickHeading.setPadding(dp(4), dp(8), 0, dp(2));
+                controls.addView(quickHeading);
+                addOverlayAction(controls, "Sound settings", android.provider.Settings.ACTION_SOUND_SETTINGS);
+                addOverlayAction(controls, "Brightness & display", android.provider.Settings.ACTION_DISPLAY_SETTINGS);
+                addOverlayAction(controls, "Battery settings", android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS);
+                addOverlayAction(controls, "Wi-Fi & network", android.provider.Settings.ACTION_WIFI_SETTINGS);
+                addOverlayAction(controls, "Storage settings", android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS);
+                android.widget.TextView panelHint = overlayText("Device settings open in Android Settings.", 9, 0xFFB7BDCC);
+                panelHint.setPadding(dp(6), dp(5), dp(6), dp(2));
+                controls.addView(panelHint);
+                controlsScroll.addView(controls);
+                panel.addView(controlsScroll, new android.widget.LinearLayout.LayoutParams(-1, dp(300)));
                 root.addView(panel, new android.widget.FrameLayout.LayoutParams(-1, -2));
                 
                 android.widget.FrameLayout.LayoutParams panelParams =
@@ -667,8 +690,21 @@ public class GameModeService extends Service {
                                     : batteryStatus.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
                             String temp = tempTenths < 0 ? "--" : String.format(java.util.Locale.US,
                                     "%.1f", tempTenths / 10f);
+                            android.app.ActivityManager.MemoryInfo memory =
+                                    new android.app.ActivityManager.MemoryInfo();
+                            android.app.ActivityManager am = (android.app.ActivityManager)
+                                    getSystemService(ACTIVITY_SERVICE);
+                            if (am != null) am.getMemoryInfo(memory);
+                            long totalRam = memory.totalMem;
+                            long usedRam = Math.max(0L, totalRam - memory.availMem);
+                            int ramPercent = totalRam <= 0 ? -1 : (int) (usedRam * 100L / totalRam);
+                            String ram = ramPercent < 0 ? "--" : ramPercent + "%";
                             stats.setText(String.format(java.util.Locale.US,
-                                    "Display: %.0f Hz     Battery: %s°C", hz, temp));
+                                    "Display: %.0f Hz  •  RAM: %s  •  Battery: %s°C", hz, ram, temp));
+                            long elapsed = Math.max(0L, (android.os.SystemClock.elapsedRealtime()
+                                    - sessionStartedAt) / 1000L);
+                            sessionTimer.setText(String.format(java.util.Locale.US,
+                                    "Gaming session: %02d:%02d", elapsed / 60L, elapsed % 60L));
                         } catch (Exception ignored) {}
                         if (expanded[0]) handler.postDelayed(this, 1500L);
                     }
@@ -703,13 +739,72 @@ public class GameModeService extends Service {
         return view;
     }
 
-    private void addOverlayAction(android.widget.LinearLayout parent, String label, String action) {
-        android.widget.TextView item = overlayText(label + "  ›", 12, 0xFFFFFFFF);
-        item.setPadding(dp(10), 0, dp(8), 0);
-        item.setBackground(overlayBackground(0xFF30394D, 0x55FFFFFF, 13));
+    private void addOverlayLaunchGameAction(android.widget.LinearLayout parent) {
+        android.widget.LinearLayout item = new android.widget.LinearLayout(this);
+        item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(10), dp(5), dp(10), dp(5));
+        item.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
+        android.widget.TextView icon = overlayText("▶", 19, 0xFFD8B8FF);
+        icon.setGravity(android.view.Gravity.CENTER);
+        icon.setBackground(overlayBackground(0xFF403454, 0x665F557B, 12));
+        item.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+        android.widget.TextView title = overlayText("Open Free Fire", 12, 0xFFFFFFFF);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        android.widget.LinearLayout.LayoutParams titleParams =
+                new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+        titleParams.leftMargin = dp(10);
+        item.addView(title, titleParams);
+        android.widget.TextView arrow = overlayText("›", 22, 0xFFD8B8FF);
+        arrow.setGravity(android.view.Gravity.CENTER);
+        item.addView(arrow, new android.widget.LinearLayout.LayoutParams(dp(20), dp(34)));
         android.widget.LinearLayout.LayoutParams lp =
-                new android.widget.LinearLayout.LayoutParams(-1, dp(40));
-        lp.topMargin = dp(5);
+                new android.widget.LinearLayout.LayoutParams(-1, dp(50));
+        lp.topMargin = dp(7);
+        parent.addView(item, lp);
+        item.setOnClickListener(v -> {
+            String[] packages = {"com.dts.freefireth", "com.dts.freefiremax"};
+            for (String packageName : packages) {
+                try {
+                    Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(launch);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+            }
+            android.widget.Toast.makeText(this, "Free Fire পাওয়া যায়নি",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void addOverlayAction(android.widget.LinearLayout parent, String label, String action) {
+        android.widget.LinearLayout item = new android.widget.LinearLayout(this);
+        item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(10), dp(5), dp(10), dp(5));
+        item.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
+
+        String lower = label.toLowerCase(java.util.Locale.US);
+        String glyph = lower.contains("sound") ? "♫" :
+                lower.contains("brightness") ? "☼" : "▣";
+        android.widget.TextView icon = overlayText(glyph, 19, 0xFFD8B8FF);
+        icon.setGravity(android.view.Gravity.CENTER);
+        icon.setBackground(overlayBackground(0xFF403454, 0x665F557B, 12));
+        item.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+
+        android.widget.TextView title = overlayText(label, 12, 0xFFFFFFFF);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        android.widget.LinearLayout.LayoutParams titleParams =
+                new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+        titleParams.leftMargin = dp(10);
+        item.addView(title, titleParams);
+        android.widget.TextView arrow = overlayText("›", 22, 0xFFD8B8FF);
+        arrow.setGravity(android.view.Gravity.CENTER);
+        item.addView(arrow, new android.widget.LinearLayout.LayoutParams(dp(20), dp(34)));
+
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, dp(50));
+        lp.topMargin = dp(7);
         parent.addView(item, lp);
         item.setOnClickListener(v -> {
             try {
@@ -718,6 +813,8 @@ public class GameModeService extends Service {
                 startActivity(intent);
             } catch (Exception error) {
                 android.util.Log.w("OVIX_OVERLAY", "Could not open " + action, error);
+                android.widget.Toast.makeText(this, "এই সেটিংসটি এই ফোনে খোলা যাচ্ছে না",
+                        android.widget.Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -728,7 +825,13 @@ public class GameModeService extends Service {
         toggle.setText(label);
         toggle.setTextColor(0xFFFFFFFF);
         toggle.setTextSize(12);
-        toggle.setPadding(dp(8), 0, dp(8), 0);
+        toggle.setPadding(dp(10), 0, dp(10), 0);
+        toggle.setMinHeight(dp(46));
+        toggle.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 14));
+        if (Build.VERSION.SDK_INT >= 21) {
+            toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFD8B8FF));
+            toggle.setTrackTintList(android.content.res.ColorStateList.valueOf(0x885F557B));
+        }
         toggle.setChecked(getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                 .getBoolean(key, defaultValue));
         android.widget.LinearLayout.LayoutParams lp =
@@ -755,7 +858,8 @@ public class GameModeService extends Service {
         final int[] values = {120, 144, 185, 285};
         android.widget.LinearLayout group = new android.widget.LinearLayout(this);
         group.setOrientation(android.widget.LinearLayout.VERTICAL);
-        group.setPadding(dp(8), dp(5), dp(8), dp(3));
+        group.setPadding(dp(10), dp(8), dp(10), dp(5));
+        group.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
         android.widget.TextView label = overlayText("FPS: "
                 + getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                     .getInt("game_fps_target", 120), 12, 0xFFFFFFFF);
@@ -792,7 +896,7 @@ public class GameModeService extends Service {
         group.setPadding(dp(8), dp(5), dp(8), dp(3));
         int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                 .getInt("game_sensitivity", 90);
-        android.widget.TextView label = overlayText("Aim Sensitivity: " + saved, 12, 0xFFFFFFFF);
+        android.widget.TextView label = overlayText("Sensitivity: " + saved, 12, 0xFFFFFFFF);
         group.addView(label);
         android.widget.SeekBar seek = new android.widget.SeekBar(this);
         seek.setMax(100);
@@ -800,9 +904,37 @@ public class GameModeService extends Service {
         group.addView(seek, new android.widget.LinearLayout.LayoutParams(-1, dp(38)));
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
-                label.setText("Aim Sensitivity: " + progress);
+                label.setText("Sensitivity: " + progress);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_sensitivity", progress).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
+        });
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(4);
+        parent.addView(group, lp);
+    }
+
+    private void addOverlayHeadshotControl(android.widget.LinearLayout parent) {
+        android.widget.LinearLayout group = new android.widget.LinearLayout(this);
+        group.setOrientation(android.widget.LinearLayout.VERTICAL);
+        group.setPadding(dp(8), dp(5), dp(8), dp(3));
+        group.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
+        int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                .getInt("game_headshot", 90);
+        android.widget.TextView label = overlayText("Headshot: " + saved, 12, 0xFFFFFFFF);
+        group.addView(label);
+        android.widget.SeekBar seek = new android.widget.SeekBar(this);
+        seek.setMax(100);
+        seek.setProgress(Math.max(0, Math.min(100, saved)));
+        group.addView(seek, new android.widget.LinearLayout.LayoutParams(-1, dp(38)));
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                label.setText("Headshot: " + progress);
+                if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
+                        .edit().putInt("game_headshot", progress).apply();
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {}
             @Override public void onStopTrackingTouch(android.widget.SeekBar bar) {}
