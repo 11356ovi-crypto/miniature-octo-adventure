@@ -2090,12 +2090,11 @@ public class MainActivity extends Activity {
             requestFloatingAlertPermission();
         });
 
-        // Keep every existing destination visible from one organized Home directory.
-        addHomeFeatureDirectory();
+        // Feature directory is available from Settings so Home stays focused.
     }
 
     private void addHomeFeatureDirectory() {
-        section("ALL FEATURES", null, null);
+        section("FEATURE LIBRARY", "সব অ্যাপ ফিচার এক জায়গায়", null);
         addHomeFeatureGroup("DISCOVER", new String[][]{
             {"Games", "গেম খুঁজে নাও", "game", "Games"},
             {"Apps", "অ্যাপ ও টুলস", "apps", "Apps"},
@@ -2113,7 +2112,6 @@ public class MainActivity extends Activity {
             {"Marketplace", "কমিউনিটি মার্কেট", "apps", "Marketplace"},
             {"Connection Check", "নেটওয়ার্ক পরীক্ষা", "tools", "Connection Check"},
             {"Support", "সাহায্য ও যোগাযোগ", "info", "Support"},
-            {"Settings", "অ্যাপ সেটিংস", "settings", "Settings"},
             {"Saved Items", "সেভ করা আইটেম", "saved", "Saved Items"},
             {"Recent Activity", "সাম্প্রতিক কার্যক্রম", "activity", "Recent Activity"},
             {"VIP Zone", "সদস্যদের জায়গা", "vip", "VIP Zone"},
@@ -4646,6 +4644,9 @@ public class MainActivity extends Activity {
             ()->showIOSMessage("OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
         addSettingsAction(signedIn?"Sign Out":"Login","অ্যাকাউন্ট সেশন পরিচালনা করো","logout",
             ()->{if(signedIn)showSignOutDialog();else showPage("Login");},true);
+
+        section("ALL APP FEATURES","সব ক্যাটাগরি ও টুলস",null);
+        addHomeFeatureDirectory();
     }
 
     private void addSettingsAction(String title,String subtitle,String icon,Runnable action,boolean danger) {
