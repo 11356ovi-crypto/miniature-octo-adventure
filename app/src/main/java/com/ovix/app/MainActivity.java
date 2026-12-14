@@ -1398,8 +1398,10 @@ public class MainActivity extends Activity {
                 String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Games", "Apps",
                     "Online", "Reels", "Videos & Music", "Community", "Messenger", "Files",
                     "Education", "Marketplace", "Connection Check", "How to Use", "Support",
-                    "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Activity",
-                    "Profile", "Settings"};
+                    "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Downloads",
+                    "Video & Editing", "Photo & Design", "Music & Audio",
+                    "Social & Communication", "Productivity", "Wallpapers & Themes",
+                    "Books & PDF", "Admission & Study", "Activity", "Profile", "Settings"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -2113,9 +2115,21 @@ public class MainActivity extends Activity {
             {"Saved Items", "সেভ করা আইটেম", "saved", "Saved Items"},
             {"Recent Activity", "সাম্প্রতিক কার্যক্রম", "activity", "Recent Activity"},
             {"VIP Zone", "সদস্যদের জায়গা", "vip", "VIP Zone"},
+            {"Wallet", "ওয়ালেট ও পেমেন্ট", "vip", "Wallet"},
+            {"Downloads", "ডাউনলোড করা ফাইল", "download", "Downloads"},
             {"How to Use", "ব্যবহার নির্দেশিকা", "info", "How to Use"},
             {"Activity", "অ্যাপ ব্যবহারের রিপোর্ট", "activity", "Activity"},
             {"Profile", "অ্যাকাউন্ট ও প্রোফাইল", "profile", "Profile"}
+        });
+        addHomeFeatureGroup("MORE CATEGORIES", new String[][]{
+            {"Video & Editing", "ভিডিও এডিটিং টুলস", "video", "Video & Editing"},
+            {"Photo & Design", "ছবি ও ডিজাইন টুলস", "design", "Photo & Design"},
+            {"Music & Audio", "মিউজিক ও অডিও টুলস", "music", "Music & Audio"},
+            {"Social & Communication", "সোশ্যাল অ্যাপ", "chat", "Social & Communication"},
+            {"Productivity", "কাজের ও প্রোডাক্টিভিটি টুলস", "tools", "Productivity"},
+            {"Wallpapers & Themes", "ওয়ালপেপার ও থিম", "apps", "Wallpapers & Themes"},
+            {"Books & PDF", "বই ও PDF", "books", "Books & PDF"},
+            {"Admission & Study", "ভর্তি ও পড়াশোনা", "education", "Admission & Study"}
         });
     }
 
