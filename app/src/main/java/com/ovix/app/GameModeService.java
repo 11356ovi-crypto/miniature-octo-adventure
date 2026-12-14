@@ -525,18 +525,36 @@ public class GameModeService extends Service {
                 header.addView(close, new android.widget.LinearLayout.LayoutParams(dp(30), dp(38)));
                 panel.addView(header);
 
-                android.widget.TextView stats = overlayText("Refresh rate: -- Hz     Battery: --°C",
+                android.widget.TextView stats = overlayText("Display: -- Hz  •  RAM: --%  •  Battery: --°C",
                         10, 0xFFE4DDF0);
                 stats.setPadding(0, dp(8), 0, dp(4));
                 panel.addView(stats);
+                android.widget.TextView sessionTimer = overlayText("Gaming session: 00:00",
+                        10, 0xFFBFE9D4);
+                sessionTimer.setPadding(0, dp(1), 0, dp(5));
+                panel.addView(sessionTimer);
+                final long sessionStartedAt = android.os.SystemClock.elapsedRealtime();
 
+                android.widget.ScrollView controlsScroll = new android.widget.ScrollView(this);
+                controlsScroll.setFillViewport(false);
+                controlsScroll.setVerticalScrollBarEnabled(false);
                 android.widget.LinearLayout controls = new android.widget.LinearLayout(this);
                 controls.setOrientation(android.widget.LinearLayout.VERTICAL);
                 controls.setPadding(0, dp(3), 0, 0);
                 addOverlaySwitch(controls, "Game Mode", "ovix_manual_game_mode", false);
                 addOverlaySwitch(controls, "গেমে DND", "dnd_during_game", false);
                 addOverlayFpsControl(controls);
-                panel.addView(controls);
+                android.widget.TextView quickHeading = overlayText("QUICK CONTROLS", 10, 0xFFD7B8FF);
+                quickHeading.setPadding(dp(4), dp(8), 0, dp(2));
+                controls.addView(quickHeading);
+                addOverlayAction(controls, "Sound settings", android.provider.Settings.ACTION_SOUND_SETTINGS);
+                addOverlayAction(controls, "Brightness & display", android.provider.Settings.ACTION_DISPLAY_SETTINGS);
+                addOverlayAction(controls, "Battery settings", android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS);
+                android.widget.TextView panelHint = overlayText("Device settings open in Android Settings.", 9, 0xFFB7BDCC);
+                panelHint.setPadding(dp(6), dp(5), dp(6), dp(2));
+                controls.addView(panelHint);
+                controlsScroll.addView(controls);
+                panel.addView(controlsScroll, new android.widget.LinearLayout.LayoutParams(-1, dp(300)));
                 root.addView(panel, new android.widget.FrameLayout.LayoutParams(-1, -2));
                 
                 android.widget.FrameLayout.LayoutParams panelParams =
@@ -667,8 +685,21 @@ public class GameModeService extends Service {
                                     : batteryStatus.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
                             String temp = tempTenths < 0 ? "--" : String.format(java.util.Locale.US,
                                     "%.1f", tempTenths / 10f);
+                            android.app.ActivityManager.MemoryInfo memory =
+                                    new android.app.ActivityManager.MemoryInfo();
+                            android.app.ActivityManager am = (android.app.ActivityManager)
+                                    getSystemService(ACTIVITY_SERVICE);
+                            if (am != null) am.getMemoryInfo(memory);
+                            long totalRam = memory.totalMem;
+                            long usedRam = Math.max(0L, totalRam - memory.availMem);
+                            int ramPercent = totalRam <= 0 ? -1 : (int) (usedRam * 100L / totalRam);
+                            String ram = ramPercent < 0 ? "--" : ramPercent + "%";
                             stats.setText(String.format(java.util.Locale.US,
-                                    "Display: %.0f Hz     Battery: %s°C", hz, temp));
+                                    "Display: %.0f Hz  •  RAM: %s  •  Battery: %s°C", hz, ram, temp));
+                            long elapsed = Math.max(0L, (android.os.SystemClock.elapsedRealtime()
+                                    - sessionStartedAt) / 1000L);
+                            sessionTimer.setText(String.format(java.util.Locale.US,
+                                    "Gaming session: %02d:%02d", elapsed / 60L, elapsed % 60L));
                         } catch (Exception ignored) {}
                         if (expanded[0]) handler.postDelayed(this, 1500L);
                     }
@@ -773,7 +804,7 @@ public class GameModeService extends Service {
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int selected = values[Math.max(0, Math.min(3, progress))];
-                label.setText("FPS: " + selected);
+                label.setText("FPS preference: " + selected);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_fps_target", selected).apply();
             }
