@@ -544,12 +544,15 @@ public class GameModeService extends Service {
                 addOverlaySwitch(controls, "Game Mode", "ovix_manual_game_mode", false);
                 addOverlaySwitch(controls, "গেমে DND", "dnd_during_game", false);
                 addOverlayFpsControl(controls);
+                addOverlaySensitivityControl(controls);
                 android.widget.TextView quickHeading = overlayText("QUICK CONTROLS", 10, 0xFFD7B8FF);
                 quickHeading.setPadding(dp(4), dp(8), 0, dp(2));
                 controls.addView(quickHeading);
                 addOverlayAction(controls, "Sound settings", android.provider.Settings.ACTION_SOUND_SETTINGS);
                 addOverlayAction(controls, "Brightness & display", android.provider.Settings.ACTION_DISPLAY_SETTINGS);
                 addOverlayAction(controls, "Battery settings", android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS);
+                addOverlayAction(controls, "Wi-Fi & network", android.provider.Settings.ACTION_WIFI_SETTINGS);
+                addOverlayAction(controls, "Storage settings", android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS);
                 android.widget.TextView panelHint = overlayText("Device settings open in Android Settings.", 9, 0xFFB7BDCC);
                 panelHint.setPadding(dp(6), dp(5), dp(6), dp(2));
                 controls.addView(panelHint);
@@ -816,7 +819,7 @@ public class GameModeService extends Service {
         group.setOrientation(android.widget.LinearLayout.VERTICAL);
         group.setPadding(dp(10), dp(8), dp(10), dp(5));
         group.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
-        android.widget.TextView label = overlayText("FPS preference: "
+        android.widget.TextView label = overlayText("FPS preference (saved only): "
                 + getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                     .getInt("game_fps_target", 120), 12, 0xFFFFFFFF);
         group.addView(label);
@@ -833,7 +836,7 @@ public class GameModeService extends Service {
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int selected = values[Math.max(0, Math.min(3, progress))];
-                label.setText("FPS preference: " + selected);
+                label.setText("FPS preference (saved only): " + selected);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_fps_target", selected).apply();
             }
@@ -852,7 +855,7 @@ public class GameModeService extends Service {
         group.setPadding(dp(8), dp(5), dp(8), dp(3));
         int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                 .getInt("game_sensitivity", 90);
-        android.widget.TextView label = overlayText("Aim Sensitivity: " + saved, 12, 0xFFFFFFFF);
+        android.widget.TextView label = overlayText("Sensitivity note (saved only): " + saved, 12, 0xFFFFFFFF);
         group.addView(label);
         android.widget.SeekBar seek = new android.widget.SeekBar(this);
         seek.setMax(100);
@@ -860,7 +863,7 @@ public class GameModeService extends Service {
         group.addView(seek, new android.widget.LinearLayout.LayoutParams(-1, dp(38)));
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
-                label.setText("Aim Sensitivity: " + progress);
+                label.setText("Sensitivity note (saved only): " + progress);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_sensitivity", progress).apply();
             }
