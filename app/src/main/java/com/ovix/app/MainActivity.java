@@ -1395,8 +1395,11 @@ public class MainActivity extends Activity {
                     return;
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
-                String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "Smart Auto Optimizer", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Games", "Apps",
+                    "Online", "Reels", "Videos & Music", "Community", "Messenger", "Files",
+                    "Education", "Marketplace", "Connection Check", "How to Use", "Support",
+                    "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Activity",
+                    "Profile", "Settings"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -2082,6 +2085,88 @@ public class MainActivity extends Activity {
             animatePress(floatingPanelCard);
             requestFloatingAlertPermission();
         });
+
+        // Keep every existing destination visible from one organized Home directory.
+        addHomeFeatureDirectory();
+    }
+
+    private void addHomeFeatureDirectory() {
+        section("ALL FEATURES", null, null);
+        addHomeFeatureGroup("DISCOVER", new String[][]{
+            {"Games", "গেম খুঁজে নাও", "game", "Games"},
+            {"Apps", "অ্যাপ ও টুলস", "apps", "Apps"},
+            {"Online Tools", "অনলাইন সার্ভিস", "tools", "Online"},
+            {"Reels", "ছোট ভিডিও", "video", "Reels"}
+        });
+        addHomeFeatureGroup("COMMUNITY & MEDIA", new String[][]{
+            {"Community", "কমিউনিটির সঙ্গে যুক্ত হও", "chat", "Community"},
+            {"Messenger", "মেসেজ ও চ্যাট", "chat", "Messenger"},
+            {"Videos & Music", "ভিডিও ও মিউজিক", "music", "Videos & Music"},
+            {"Files", "ফাইল লাইব্রেরি", "files", "Files"}
+        });
+        addHomeFeatureGroup("TOOLS & ACCOUNT", new String[][]{
+            {"Education", "শেখা ও পড়াশোনা", "education", "Education"},
+            {"Marketplace", "কমিউনিটি মার্কেট", "apps", "Marketplace"},
+            {"Connection Check", "নেটওয়ার্ক পরীক্ষা", "tools", "Connection Check"},
+            {"Support", "সাহায্য ও যোগাযোগ", "info", "Support"},
+            {"Settings", "অ্যাপ সেটিংস", "settings", "Settings"},
+            {"Saved Items", "সেভ করা আইটেম", "saved", "Saved Items"},
+            {"Recent Activity", "সাম্প্রতিক কার্যক্রম", "activity", "Recent Activity"},
+            {"VIP Zone", "সদস্যদের জায়গা", "vip", "VIP Zone"},
+            {"How to Use", "ব্যবহার নির্দেশিকা", "info", "How to Use"},
+            {"Activity", "অ্যাপ ব্যবহারের রিপোর্ট", "activity", "Activity"},
+            {"Profile", "অ্যাকাউন্ট ও প্রোফাইল", "profile", "Profile"}
+        });
+    }
+
+    private void addHomeFeatureGroup(String heading, String[][] features) {
+        section(heading, null, null);
+        for (int i = 0; i < features.length; i += 2) {
+            LinearLayout featureRow = row();
+            for (int j = i; j < Math.min(i + 2, features.length); j++) {
+                String[] feature = features[j];
+                String title = feature[0];
+                String subtitle = feature[1];
+                String iconKey = feature[2];
+                String destination = feature[3];
+
+                LinearLayout tile = row();
+                tile.setGravity(Gravity.CENTER_VERTICAL);
+                pad(tile, 10, 10, 9, 10);
+                tile.setBackground(shape(PANEL,
+                    darkMode ? Color.rgb(61, 64, 75) : Color.rgb(228, 230, 237), 17));
+                AppIconView icon = new AppIconView(iconKey, PURPLE);
+                tile.addView(icon, lp(36, 36));
+
+                LinearLayout labels = column();
+                LinearLayout.LayoutParams labelsParams =
+                    new LinearLayout.LayoutParams(0, -2, 1);
+                labelsParams.leftMargin = dp(9);
+                labels.addView(text(title, 11, WHITE, true));
+                TextView detail = text(subtitle, 9, MUTED, false);
+                detail.setMaxLines(2);
+                LinearLayout.LayoutParams detailParams = lp(-1, -2);
+                detailParams.topMargin = dp(3);
+                labels.addView(detail, detailParams);
+                tile.addView(labels, labelsParams);
+
+                LinearLayout.LayoutParams tileParams =
+                    new LinearLayout.LayoutParams(0, dp(70), 1);
+                tileParams.setMargins(dp(3), dp(3), dp(3), dp(3));
+                featureRow.addView(tile, tileParams);
+                tile.setContentDescription(title + ". " + subtitle);
+                tile.setOnClickListener(v -> {
+                    animatePress(tile);
+                    showPage(destination);
+                });
+            }
+            if (features.length % 2 != 0 && i + 1 >= features.length) {
+                View spacer = new View(this);
+                featureRow.addView(spacer,
+                    new LinearLayout.LayoutParams(0, dp(70), 1));
+            }
+            body.addView(featureRow);
+        }
     }
 
     private Intent getGameLaunchIntent(String gameName, String packageName) {
