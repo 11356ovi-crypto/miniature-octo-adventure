@@ -547,6 +547,7 @@ public class GameModeService extends Service {
                 addOverlaySensitivityControl(controls);
                 addOverlayHeadshotControl(controls);
                 android.widget.TextView quickHeading = overlayText("QUICK CONTROLS", 10, 0xFFD7B8FF);
+                addOverlayLaunchGameAction(controls);
                 quickHeading.setPadding(dp(4), dp(8), 0, dp(2));
                 controls.addView(quickHeading);
                 addOverlayAction(controls, "Sound settings", android.provider.Settings.ACTION_SOUND_SETTINGS);
@@ -736,6 +737,45 @@ public class GameModeService extends Service {
         view.setTextColor(color);
         view.setGravity(android.view.Gravity.CENTER_VERTICAL);
         return view;
+    }
+
+    private void addOverlayLaunchGameAction(android.widget.LinearLayout parent) {
+        android.widget.LinearLayout item = new android.widget.LinearLayout(this);
+        item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(10), dp(5), dp(10), dp(5));
+        item.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
+        android.widget.TextView icon = overlayText("▶", 19, 0xFFD8B8FF);
+        icon.setGravity(android.view.Gravity.CENTER);
+        icon.setBackground(overlayBackground(0xFF403454, 0x665F557B, 12));
+        item.addView(icon, new android.widget.LinearLayout.LayoutParams(dp(36), dp(36)));
+        android.widget.TextView title = overlayText("Open Free Fire", 12, 0xFFFFFFFF);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        android.widget.LinearLayout.LayoutParams titleParams =
+                new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+        titleParams.leftMargin = dp(10);
+        item.addView(title, titleParams);
+        android.widget.TextView arrow = overlayText("›", 22, 0xFFD8B8FF);
+        arrow.setGravity(android.view.Gravity.CENTER);
+        item.addView(arrow, new android.widget.LinearLayout.LayoutParams(dp(20), dp(34)));
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(-1, dp(50));
+        lp.topMargin = dp(7);
+        parent.addView(item, lp);
+        item.setOnClickListener(v -> {
+            String[] packages = {"com.dts.freefireth", "com.dts.freefiremax"};
+            for (String packageName : packages) {
+                try {
+                    Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(launch);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+            }
+            android.widget.Toast.makeText(this, "Free Fire পাওয়া যায়নি",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void addOverlayAction(android.widget.LinearLayout parent, String label, String action) {
