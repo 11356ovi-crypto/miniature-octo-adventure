@@ -860,10 +860,14 @@ public class GameModeService extends Service {
         group.setOrientation(android.widget.LinearLayout.VERTICAL);
         group.setPadding(dp(10), dp(8), dp(10), dp(5));
         group.setBackground(overlayBackground(0xFF252B3D, 0x665F557B, 15));
-        android.widget.TextView label = overlayText("FPS: "
+        android.widget.TextView label = overlayText("FPS preference: "
                 + getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                     .getInt("game_fps_target", 120), 12, 0xFFFFFFFF);
         group.addView(label);
+        android.widget.TextView note = overlayText(
+                "Saved preference only - does not change the game's actual FPS", 10, 0xFFB8B8C8);
+        note.setPadding(0, dp(3), 0, dp(2));
+        group.addView(note);
         android.widget.SeekBar seek = new android.widget.SeekBar(this);
         seek.setMax(3);
         int saved = getSharedPreferences("ovix_local_data", MODE_PRIVATE)
@@ -877,7 +881,7 @@ public class GameModeService extends Service {
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
                 int selected = values[Math.max(0, Math.min(3, progress))];
-                label.setText("FPS: " + selected);
+                label.setText("FPS preference: " + selected);
                 if (fromUser) getSharedPreferences("ovix_local_data", MODE_PRIVATE)
                         .edit().putInt("game_fps_target", selected).apply();
             }
