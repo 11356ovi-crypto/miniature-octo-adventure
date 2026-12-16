@@ -1395,7 +1395,7 @@ public class MainActivity extends Activity {
                     return;
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
-                String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Games", "Apps",
+                String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Device Diagnostics", "Games", "Apps",
                     "Online", "Reels", "Videos & Music", "Community", "Messenger", "Files",
                     "Education", "Marketplace", "Connection Check", "How to Use", "Support",
                     "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Downloads",
@@ -1494,6 +1494,7 @@ public class MainActivity extends Activity {
             case "Home": buildHome(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
             case "Smart Auto Optimizer": buildSmartAutoOptimizer(); break;
+            case "Device Diagnostics": buildDeviceDiagnostics(); break;
             case "Activity": buildActivityDashboard(); break;
             case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
@@ -3344,6 +3345,113 @@ public class MainActivity extends Activity {
         }, "OVIX-FullDeviceScan").start();
 
         section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        section("DEVICE DIAGNOSTICS", "OPEN", () -> showPage("Device Diagnostics"));
+    }
+
+    private void buildDeviceDiagnostics() {
+        banner("DEVICE DIAGNOSTICS", "Live hardware and battery information", "RESCAN",
+                () -> showPage("Device Diagnostics", false));
+
+        String deviceName = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+        usageSummaryCard("DEVICE", deviceName,
+                "Android " + android.os.Build.VERSION.RELEASE + " • API " + android.os.Build.VERSION.SDK_INT);
+
+        android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+        android.app.ActivityManager activityManager =
+                (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (activityManager != null) activityManager.getMemoryInfo(memory);
+        long totalRam = Math.max(0L, memory.totalMem);
+        long availableRam = Math.max(0L, memory.availMem);
+        long usedRam = Math.max(0L, totalRam - availableRam);
+        usageSummaryCard("SYSTEM MEMORY",
+                String.format(Locale.US, "%.2f GB used / %.2f GB total",
+                        usedRam / 1073741824d, totalRam / 1073741824d),
+                String.format(Locale.US, "%.2f GB available • System-wide memory",
+                        availableRam / 1073741824d));
+
+        try {
+            android.os.StatFs storage = new android.os.StatFs(Environment.getDataDirectory().getPath());
+            long totalStorage = storage.getTotalBytes();
+            long freeStorage = storage.getAvailableBytes();
+            usageSummaryCard("INTERNAL STORAGE",
+                    String.format(Locale.US, "%.1f GB free / %.1f GB total",
+                            freeStorage / 1073741824d, totalStorage / 1073741824d),
+                    "Available internal shared storage reported by Android");
+        } catch (Exception error) {
+            usageSummaryCard("INTERNAL STORAGE", "Unavailable", "Android did not provide storage details");
+        }
+
+        android.content.Intent battery = registerReceiver(null,
+                new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        if (battery != null) {
+            int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+            int percent = level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
+            int tempTenths = battery.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+            int health = battery.getIntExtra(android.os.BatteryManager.EXTRA_HEALTH,
+                    android.os.BatteryManager.BATTERY_HEALTH_UNKNOWN);
+            String healthText;
+            switch (health) {
+                case android.os.BatteryManager.BATTERY_HEALTH_GOOD: healthText = "Good"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_OVERHEAT: healthText = "Overheat"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_DEAD: healthText = "Dead"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE: healthText = "Over voltage"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_COLD: healthText = "Cold"; break;
+                default: healthText = "Not reported";
+            }
+            usageSummaryCard("BATTERY", percent >= 0 ? percent + "% • " + healthText : healthText,
+                    "Battery level and health status reported by the device");
+            usageSummaryCard("BATTERY TEMPERATURE", tempTenths >= 0
+                    ? String.format(Locale.US, "%.1f°C", tempTenths / 10f) : "Not available",
+                    "Battery sensor reading; this is not CPU or GPU temperature");
+        } else {
+            usageSummaryCard("BATTERY", "Unavailable", "Battery information was not returned");
+        }
+
+        float refreshRate = 0f;
+        try {
+            android.view.Display display = getWindowManager().getDefaultDisplay();
+            if (display != null) refreshRate = display.getRefreshRate();
+        } catch (Exception ignored) {}
+        usageSummaryCard("DISPLAY REFRESH RATE", refreshRate > 0f
+                ? String.format(Locale.US, "%.0f Hz", refreshRate) : "Not available",
+                "Screen refresh rate • Not the game's actual FPS");
+
+        String thermalText = "Not available on this Android version";
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (power != null) {
+                    switch (power.getCurrentThermalStatus()) {
+                        case android.os.PowerManager.THERMAL_STATUS_NONE: thermalText = "Normal"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_LIGHT: thermalText = "Light"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_MODERATE: thermalText = "Moderate"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_SEVERE: thermalText = "Severe"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_CRITICAL: thermalText = "Critical"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_EMERGENCY: thermalText = "Emergency"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_SHUTDOWN: thermalText = "Shutdown"; break;
+                        default: thermalText = "Unknown";
+                    }
+                }
+            } catch (Exception ignored) { thermalText = "Not exposed by this device"; }
+        }
+        usageSummaryCard("ANDROID THERMAL STATUS", thermalText,
+                "System thermal status • Sensor availability varies by device");
+
+        android.os.PowerManager powerManager = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        usageSummaryCard("POWER MODE", powerManager != null && powerManager.isPowerSaveMode()
+                ? "Battery Saver ON" : "Standard power mode",
+                "Android power-saving state");
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        usageSummaryCard("PROCESSOR", Runtime.getRuntime().availableProcessors() + " available cores",
+                abis == null || abis.length == 0 ? "ABI information unavailable"
+                        : "Supported ABI: " + abis[0]);
+
+        section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        TextView note = text("OVI X reports only values Android exposes. Display Hz is not game FPS, and battery temperature is not CPU/GPU temperature. No hidden game data is read.",
+                10, MUTED, false);
+        note.setLineSpacing(dp(3), 1f);
+        body.addView(note, lp(-1, -2));
     }
 
     private void buildConnectionCheck() {
