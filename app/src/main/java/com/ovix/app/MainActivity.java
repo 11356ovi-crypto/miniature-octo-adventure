@@ -1395,8 +1395,13 @@ public class MainActivity extends Activity {
                     return;
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
-                String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "Smart Auto Optimizer", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Device Diagnostics", "Free Fire UID Checker", "Games", "Apps",
+                    "Online", "Reels", "Videos & Music", "Community", "Messenger", "Files",
+                    "Education", "Marketplace", "Connection Check", "How to Use", "Support",
+                    "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Downloads",
+                    "Video & Editing", "Photo & Design", "Music & Audio",
+                    "Social & Communication", "Productivity", "Wallpapers & Themes",
+                    "Books & PDF", "Admission & Study", "Activity", "Profile", "Settings"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -1489,6 +1494,8 @@ public class MainActivity extends Activity {
             case "Home": buildHome(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
             case "Smart Auto Optimizer": buildSmartAutoOptimizer(); break;
+            case "Device Diagnostics": buildDeviceDiagnostics(); break;
+            case "Free Fire UID Checker": buildFreeFireUidChecker(); break;
             case "Activity": buildActivityDashboard(); break;
             case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
@@ -1591,9 +1598,11 @@ public class MainActivity extends Activity {
         LinearLayout r = row();
         TextView a = text(title, 16, WHITE, true);
         r.addView(a, new LinearLayout.LayoutParams(0, dp(40), 1));
-        TextView b = text(action, 11, MUTED, true);
-        r.addView(b);
-        if (click != null) b.setOnClickListener(v -> click.run());
+        if (action != null && !action.trim().isEmpty()) {
+            TextView b = text(action, 11, MUTED, true);
+            r.addView(b);
+            if (click != null) b.setOnClickListener(v -> click.run());
+        }
         body.addView(r);
     }
 
@@ -2082,6 +2091,98 @@ public class MainActivity extends Activity {
             animatePress(floatingPanelCard);
             requestFloatingAlertPermission();
         });
+
+        // Feature directory is available from Settings so Home stays focused.
+    }
+
+    private void addHomeFeatureDirectory() {
+        section("FEATURE LIBRARY", "সব অ্যাপ ফিচার এক জায়গায়", null);
+        addHomeFeatureGroup("DISCOVER", new String[][]{
+            {"Games", "গেম খুঁজে নাও", "game", "Games"},
+            {"Apps", "অ্যাপ ও টুলস", "apps", "Apps"},
+            {"Online Tools", "অনলাইন সার্ভিস", "tools", "Online"},
+            {"Reels", "ছোট ভিডিও", "video", "Reels"}
+        });
+        addHomeFeatureGroup("COMMUNITY & MEDIA", new String[][]{
+            {"Community", "কমিউনিটির সঙ্গে যুক্ত হও", "chat", "Community"},
+            {"Messenger", "মেসেজ ও চ্যাট", "chat", "Messenger"},
+            {"Videos & Music", "ভিডিও ও মিউজিক", "music", "Videos & Music"},
+            {"Files", "ফাইল লাইব্রেরি", "files", "Files"}
+        });
+        addHomeFeatureGroup("TOOLS & ACCOUNT", new String[][]{
+            {"Education", "শেখা ও পড়াশোনা", "education", "Education"},
+            {"Marketplace", "কমিউনিটি মার্কেট", "apps", "Marketplace"},
+            {"Connection Check", "নেটওয়ার্ক পরীক্ষা", "tools", "Connection Check"},
+            {"Support", "সাহায্য ও যোগাযোগ", "info", "Support"},
+            {"Saved Items", "সেভ করা আইটেম", "saved", "Saved Items"},
+            {"Recent Activity", "সাম্প্রতিক কার্যক্রম", "activity", "Recent Activity"},
+            {"VIP Zone", "সদস্যদের জায়গা", "vip", "VIP Zone"},
+            {"Wallet", "ওয়ালেট ও পেমেন্ট", "vip", "Wallet"},
+            {"Downloads", "ডাউনলোড করা ফাইল", "download", "Downloads"},
+            {"How to Use", "ব্যবহার নির্দেশিকা", "info", "How to Use"},
+            {"Activity", "অ্যাপ ব্যবহারের রিপোর্ট", "activity", "Activity"},
+            {"Profile", "অ্যাকাউন্ট ও প্রোফাইল", "profile", "Profile"}
+        });
+        addHomeFeatureGroup("MORE CATEGORIES", new String[][]{
+            {"Video & Editing", "ভিডিও এডিটিং টুলস", "video", "Video & Editing"},
+            {"Photo & Design", "ছবি ও ডিজাইন টুলস", "design", "Photo & Design"},
+            {"Music & Audio", "মিউজিক ও অডিও টুলস", "music", "Music & Audio"},
+            {"Social & Communication", "সোশ্যাল অ্যাপ", "chat", "Social & Communication"},
+            {"Productivity", "কাজের ও প্রোডাক্টিভিটি টুলস", "tools", "Productivity"},
+            {"Wallpapers & Themes", "ওয়ালপেপার ও থিম", "apps", "Wallpapers & Themes"},
+            {"Books & PDF", "বই ও PDF", "books", "Books & PDF"},
+            {"Admission & Study", "ভর্তি ও পড়াশোনা", "education", "Admission & Study"}
+        });
+    }
+
+    private void addHomeFeatureGroup(String heading, String[][] features) {
+        section(heading, null, null);
+        for (int i = 0; i < features.length; i += 2) {
+            LinearLayout featureRow = row();
+            for (int j = i; j < Math.min(i + 2, features.length); j++) {
+                String[] feature = features[j];
+                String title = feature[0];
+                String subtitle = feature[1];
+                String iconKey = feature[2];
+                String destination = feature[3];
+
+                LinearLayout tile = row();
+                tile.setGravity(Gravity.CENTER_VERTICAL);
+                pad(tile, 10, 10, 9, 10);
+                tile.setBackground(shape(PANEL,
+                    darkMode ? Color.rgb(61, 64, 75) : Color.rgb(228, 230, 237), 17));
+                AppIconView icon = new AppIconView(iconKey, PURPLE);
+                tile.addView(icon, lp(36, 36));
+
+                LinearLayout labels = column();
+                LinearLayout.LayoutParams labelsParams =
+                    new LinearLayout.LayoutParams(0, -2, 1);
+                labelsParams.leftMargin = dp(9);
+                labels.addView(text(title, 11, WHITE, true));
+                TextView detail = text(subtitle, 9, MUTED, false);
+                detail.setMaxLines(2);
+                LinearLayout.LayoutParams detailParams = lp(-1, -2);
+                detailParams.topMargin = dp(3);
+                labels.addView(detail, detailParams);
+                tile.addView(labels, labelsParams);
+
+                LinearLayout.LayoutParams tileParams =
+                    new LinearLayout.LayoutParams(0, dp(70), 1);
+                tileParams.setMargins(dp(3), dp(3), dp(3), dp(3));
+                featureRow.addView(tile, tileParams);
+                tile.setContentDescription(title + ". " + subtitle);
+                tile.setOnClickListener(v -> {
+                    animatePress(tile);
+                    showPage(destination);
+                });
+            }
+            if (features.length % 2 != 0 && i + 1 >= features.length) {
+                View spacer = new View(this);
+                featureRow.addView(spacer,
+                    new LinearLayout.LayoutParams(0, dp(70), 1));
+            }
+            body.addView(featureRow);
+        }
     }
 
     private Intent getGameLaunchIntent(String gameName, String packageName) {
@@ -3245,6 +3346,258 @@ public class MainActivity extends Activity {
         }, "OVIX-FullDeviceScan").start();
 
         section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        section("DEVICE DIAGNOSTICS", "OPEN", () -> showPage("Device Diagnostics"));
+    }
+
+    private void buildFreeFireUidChecker() {
+        banner("FREE FIRE UID CHECKER", "Look up public player profile information", "CLEAR",
+                () -> showPage("Free Fire UID Checker", false));
+
+        usageSummaryCard("PLAYER LOOKUP", "Search by UID",
+                "Enter a Free Fire player UID to request the profile from the external service.");
+
+        EditText uidInput = new EditText(this);
+        uidInput.setSingleLine(true);
+        uidInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        uidInput.setTextSize(16);
+        uidInput.setTextColor(WHITE);
+        uidInput.setHintTextColor(MUTED);
+        uidInput.setHint("Enter Player UID");
+        uidInput.setPadding(dp(15), 0, dp(15), 0);
+        uidInput.setBackground(shape(PANEL2, PURPLE2, 16));
+        LinearLayout.LayoutParams inputParams = lp(-1, 52);
+        inputParams.bottomMargin = dp(10);
+        body.addView(uidInput, inputParams);
+
+        TextView search = text("SEARCH PLAYER  →", 13, WHITE, true);
+        search.setGravity(Gravity.CENTER);
+        search.setBackground(gradient(16, Color.rgb(126, 67, 170), Color.rgb(67, 91, 185)));
+        body.addView(search, lp(-1, 48));
+
+        TextView status = text("Ready to search", 11, MUTED, false);
+        LinearLayout.LayoutParams statusParams = lp(-1, -2);
+        statusParams.topMargin = dp(10);
+        body.addView(status, statusParams);
+
+        LinearLayout results = column();
+        LinearLayout.LayoutParams resultsParams = lp(-1, -2);
+        resultsParams.topMargin = dp(12);
+        body.addView(results, resultsParams);
+
+        TextView privacy = text("Privacy: the UID you enter is sent to a third-party lookup API. Do not enter passwords, OTPs, or account credentials.",
+                10, MUTED, false);
+        privacy.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams privacyParams = lp(-1, -2);
+        privacyParams.topMargin = dp(15);
+        body.addView(privacy, privacyParams);
+
+        search.setOnClickListener(v -> {
+            String uid = uidInput.getText().toString().trim();
+            if (!uid.matches("[0-9]{5,15}")) {
+                uidInput.setError("Enter a valid numeric UID");
+                return;
+            }
+            search.setEnabled(false);
+            search.setAlpha(0.6f);
+            status.setText("Connecting to player info service…");
+            results.removeAllViews();
+
+            new Thread(() -> {
+                HttpURLConnection connection = null;
+                String responseText = "";
+                int responseCode = -1;
+                String errorMessage = null;
+                try {
+                    URL endpoint = new URL("https://auraffxserverinfocheckerapi.onrender.com/api/player?uid=" + Uri.encode(uid));
+                    connection = (HttpURLConnection) endpoint.openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(12000);
+                    connection.setReadTimeout(18000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "OVI-X-Panel");
+                    responseCode = connection.getResponseCode();
+                    InputStream stream = responseCode >= 200 && responseCode < 400
+                            ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream != null) {
+                        java.util.Scanner scanner = new java.util.Scanner(stream, "UTF-8").useDelimiter("\\A");
+                        responseText = scanner.hasNext() ? scanner.next() : "";
+                        scanner.close();
+                    }
+                    if (responseCode < 200 || responseCode >= 300) {
+                        errorMessage = "Service returned HTTP " + responseCode;
+                    }
+                } catch (Exception error) {
+                    errorMessage = error.getMessage() == null ? "Network request failed" : error.getMessage();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+
+                final String payload = responseText;
+                final String failure = errorMessage;
+                final int code = responseCode;
+                runOnUiThread(() -> {
+                    search.setEnabled(true);
+                    search.setAlpha(1f);
+                    if (isFinishing()) return;
+                    if (failure != null) {
+                        status.setText("Lookup failed • " + failure);
+                        return;
+                    }
+                    try {
+                        JSONObject json = new JSONObject(payload);
+                        if (json.length() == 0) {
+                            status.setText("No player information was returned.");
+                            return;
+                        }
+                        status.setText("Player data received • HTTP " + code);
+                        addPlayerInfoRows(results, json);
+                    } catch (Exception parseError) {
+                        status.setText("The service returned an unreadable response.");
+                        TextView detail = text(payload.length() > 1200
+                                ? payload.substring(0, 1200) : payload, 10, MUTED, false);
+                        detail.setTextIsSelectable(true);
+                        results.addView(detail, lp(-1, -2));
+                    }
+                });
+            }).start();
+        });
+    }
+
+    private void addPlayerInfoRows(LinearLayout container, JSONObject data) {
+        java.util.Iterator<String> keys = data.keys();
+        boolean added = false;
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object raw = data.opt(key);
+            if (raw == null || raw == JSONObject.NULL) continue;
+            String value = raw instanceof JSONObject || raw instanceof JSONArray
+                    ? raw.toString() : String.valueOf(raw);
+            if (value.trim().isEmpty()) continue;
+            LinearLayout card = column();
+            pad(card, 13, 11, 13, 11);
+            card.setBackground(shape(PANEL, PURPLE2, 15));
+            card.addView(text(key.replace('_', ' ').toUpperCase(Locale.ROOT), 9, MUTED, true));
+            TextView valueView = text(value, 13, WHITE, false);
+            valueView.setTextIsSelectable(true);
+            valueView.setLineSpacing(dp(2), 1f);
+            LinearLayout.LayoutParams valueParams = lp(-1, -2);
+            valueParams.topMargin = dp(5);
+            card.addView(valueView, valueParams);
+            LinearLayout.LayoutParams cardParams = lp(-1, -2);
+            cardParams.bottomMargin = dp(7);
+            container.addView(card, cardParams);
+            added = true;
+        }
+        if (!added) {
+            container.addView(text("No public player fields were returned.", 12, MUTED, false),
+                    lp(-1, -2));
+        }
+    }
+
+    private void buildDeviceDiagnostics() {
+        banner("DEVICE DIAGNOSTICS", "Live hardware and battery information", "RESCAN",
+                () -> showPage("Device Diagnostics", false));
+
+        String deviceName = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+        usageSummaryCard("DEVICE", deviceName,
+                "Android " + android.os.Build.VERSION.RELEASE + " • API " + android.os.Build.VERSION.SDK_INT);
+
+        android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+        android.app.ActivityManager activityManager =
+                (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (activityManager != null) activityManager.getMemoryInfo(memory);
+        long totalRam = Math.max(0L, memory.totalMem);
+        long availableRam = Math.max(0L, memory.availMem);
+        long usedRam = Math.max(0L, totalRam - availableRam);
+        usageSummaryCard("SYSTEM MEMORY",
+                String.format(Locale.US, "%.2f GB used / %.2f GB total",
+                        usedRam / 1073741824d, totalRam / 1073741824d),
+                String.format(Locale.US, "%.2f GB available • System-wide memory",
+                        availableRam / 1073741824d));
+
+        try {
+            android.os.StatFs storage = new android.os.StatFs(Environment.getDataDirectory().getPath());
+            long totalStorage = storage.getTotalBytes();
+            long freeStorage = storage.getAvailableBytes();
+            usageSummaryCard("INTERNAL STORAGE",
+                    String.format(Locale.US, "%.1f GB free / %.1f GB total",
+                            freeStorage / 1073741824d, totalStorage / 1073741824d),
+                    "Available internal shared storage reported by Android");
+        } catch (Exception error) {
+            usageSummaryCard("INTERNAL STORAGE", "Unavailable", "Android did not provide storage details");
+        }
+
+        android.content.Intent battery = registerReceiver(null,
+                new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        if (battery != null) {
+            int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+            int percent = level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
+            int tempTenths = battery.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+            int health = battery.getIntExtra(android.os.BatteryManager.EXTRA_HEALTH,
+                    android.os.BatteryManager.BATTERY_HEALTH_UNKNOWN);
+            String healthText;
+            switch (health) {
+                case android.os.BatteryManager.BATTERY_HEALTH_GOOD: healthText = "Good"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_OVERHEAT: healthText = "Overheat"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_DEAD: healthText = "Dead"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE: healthText = "Over voltage"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_COLD: healthText = "Cold"; break;
+                default: healthText = "Not reported";
+            }
+            usageSummaryCard("BATTERY", percent >= 0 ? percent + "% • " + healthText : healthText,
+                    "Battery level and health status reported by the device");
+            usageSummaryCard("BATTERY TEMPERATURE", tempTenths >= 0
+                    ? String.format(Locale.US, "%.1f°C", tempTenths / 10f) : "Not available",
+                    "Battery sensor reading; this is not CPU or GPU temperature");
+        } else {
+            usageSummaryCard("BATTERY", "Unavailable", "Battery information was not returned");
+        }
+
+        float refreshRate = 0f;
+        try {
+            android.view.Display display = getWindowManager().getDefaultDisplay();
+            if (display != null) refreshRate = display.getRefreshRate();
+        } catch (Exception ignored) {}
+        usageSummaryCard("DISPLAY REFRESH RATE", refreshRate > 0f
+                ? String.format(Locale.US, "%.0f Hz", refreshRate) : "Not available",
+                "Screen refresh rate • Not the game's actual FPS");
+
+        String thermalText = "Not available on this Android version";
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (power != null) {
+                    switch (power.getCurrentThermalStatus()) {
+                        case android.os.PowerManager.THERMAL_STATUS_NONE: thermalText = "Normal"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_LIGHT: thermalText = "Light"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_MODERATE: thermalText = "Moderate"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_SEVERE: thermalText = "Severe"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_CRITICAL: thermalText = "Critical"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_EMERGENCY: thermalText = "Emergency"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_SHUTDOWN: thermalText = "Shutdown"; break;
+                        default: thermalText = "Unknown";
+                    }
+                }
+            } catch (Exception ignored) { thermalText = "Not exposed by this device"; }
+        }
+        usageSummaryCard("ANDROID THERMAL STATUS", thermalText,
+                "System thermal status • Sensor availability varies by device");
+
+        android.os.PowerManager powerManager = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        usageSummaryCard("POWER MODE", powerManager != null && powerManager.isPowerSaveMode()
+                ? "Battery Saver ON" : "Standard power mode",
+                "Android power-saving state");
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        usageSummaryCard("PROCESSOR", Runtime.getRuntime().availableProcessors() + " available cores",
+                abis == null || abis.length == 0 ? "ABI information unavailable"
+                        : "Supported ABI: " + abis[0]);
+
+        section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        TextView note = text("OVI X reports only values Android exposes. Display Hz is not game FPS, and battery temperature is not CPU/GPU temperature. No hidden game data is read.",
+                10, MUTED, false);
+        note.setLineSpacing(dp(3), 1f);
+        body.addView(note, lp(-1, -2));
     }
 
     private void buildConnectionCheck() {
@@ -4545,6 +4898,9 @@ public class MainActivity extends Activity {
             ()->showIOSMessage("OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
         addSettingsAction(signedIn?"Sign Out":"Login","অ্যাকাউন্ট সেশন পরিচালনা করো","logout",
             ()->{if(signedIn)showSignOutDialog();else showPage("Login");},true);
+
+        section("ALL APP FEATURES","সব ক্যাটাগরি ও টুলস",null);
+        addHomeFeatureDirectory();
     }
 
     private void addSettingsAction(String title,String subtitle,String icon,Runnable action,boolean danger) {
