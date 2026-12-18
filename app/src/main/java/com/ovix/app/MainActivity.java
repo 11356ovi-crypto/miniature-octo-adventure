@@ -1395,7 +1395,7 @@ public class MainActivity extends Activity {
                     return;
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
-                String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Device Diagnostics", "Games", "Apps",
+                String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Device Diagnostics", "Free Fire UID Checker", "Games", "Apps",
                     "Online", "Reels", "Videos & Music", "Community", "Messenger", "Files",
                     "Education", "Marketplace", "Connection Check", "How to Use", "Support",
                     "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Downloads",
@@ -1495,6 +1495,7 @@ public class MainActivity extends Activity {
             case "Game Mode": case "Boost": buildGameMode(); break;
             case "Smart Auto Optimizer": buildSmartAutoOptimizer(); break;
             case "Device Diagnostics": buildDeviceDiagnostics(); break;
+            case "Free Fire UID Checker": buildFreeFireUidChecker(); break;
             case "Activity": buildActivityDashboard(); break;
             case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
@@ -3346,6 +3347,151 @@ public class MainActivity extends Activity {
 
         section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
         section("DEVICE DIAGNOSTICS", "OPEN", () -> showPage("Device Diagnostics"));
+    }
+
+    private void buildFreeFireUidChecker() {
+        banner("FREE FIRE UID CHECKER", "Look up public player profile information", "CLEAR",
+                () -> showPage("Free Fire UID Checker", false));
+
+        usageSummaryCard("PLAYER LOOKUP", "Search by UID",
+                "Enter a Free Fire player UID to request the profile from the external service.");
+
+        EditText uidInput = new EditText(this);
+        uidInput.setSingleLine(true);
+        uidInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        uidInput.setTextSize(16);
+        uidInput.setTextColor(WHITE);
+        uidInput.setHintTextColor(MUTED);
+        uidInput.setHint("Enter Player UID");
+        uidInput.setPadding(dp(15), 0, dp(15), 0);
+        uidInput.setBackground(shape(PANEL2, PURPLE2, 16));
+        LinearLayout.LayoutParams inputParams = lp(-1, 52);
+        inputParams.bottomMargin = dp(10);
+        body.addView(uidInput, inputParams);
+
+        TextView search = text("SEARCH PLAYER  →", 13, WHITE, true);
+        search.setGravity(Gravity.CENTER);
+        search.setBackground(gradient(16, Color.rgb(126, 67, 170), Color.rgb(67, 91, 185)));
+        body.addView(search, lp(-1, 48));
+
+        TextView status = text("Ready to search", 11, MUTED, false);
+        LinearLayout.LayoutParams statusParams = lp(-1, -2);
+        statusParams.topMargin = dp(10);
+        body.addView(status, statusParams);
+
+        LinearLayout results = column();
+        LinearLayout.LayoutParams resultsParams = lp(-1, -2);
+        resultsParams.topMargin = dp(12);
+        body.addView(results, resultsParams);
+
+        TextView privacy = text("Privacy: the UID you enter is sent to a third-party lookup API. Do not enter passwords, OTPs, or account credentials.",
+                10, MUTED, false);
+        privacy.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams privacyParams = lp(-1, -2);
+        privacyParams.topMargin = dp(15);
+        body.addView(privacy, privacyParams);
+
+        search.setOnClickListener(v -> {
+            String uid = uidInput.getText().toString().trim();
+            if (!uid.matches("[0-9]{5,15}")) {
+                uidInput.setError("Enter a valid numeric UID");
+                return;
+            }
+            search.setEnabled(false);
+            search.setAlpha(0.6f);
+            status.setText("Connecting to player info service…");
+            results.removeAllViews();
+
+            new Thread(() -> {
+                HttpURLConnection connection = null;
+                String responseText = "";
+                int responseCode = -1;
+                String errorMessage = null;
+                try {
+                    URL endpoint = new URL("https://auraffxserverinfocheckerapi.onrender.com/api/player?uid=" + Uri.encode(uid));
+                    connection = (HttpURLConnection) endpoint.openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(12000);
+                    connection.setReadTimeout(18000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "OVI-X-Panel");
+                    responseCode = connection.getResponseCode();
+                    InputStream stream = responseCode >= 200 && responseCode < 400
+                            ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream != null) {
+                        java.util.Scanner scanner = new java.util.Scanner(stream, "UTF-8").useDelimiter("\\A");
+                        responseText = scanner.hasNext() ? scanner.next() : "";
+                        scanner.close();
+                    }
+                    if (responseCode < 200 || responseCode >= 300) {
+                        errorMessage = "Service returned HTTP " + responseCode;
+                    }
+                } catch (Exception error) {
+                    errorMessage = error.getMessage() == null ? "Network request failed" : error.getMessage();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+
+                final String payload = responseText;
+                final String failure = errorMessage;
+                final int code = responseCode;
+                runOnUiThread(() -> {
+                    search.setEnabled(true);
+                    search.setAlpha(1f);
+                    if (isFinishing()) return;
+                    if (failure != null) {
+                        status.setText("Lookup failed • " + failure);
+                        return;
+                    }
+                    try {
+                        JSONObject json = new JSONObject(payload);
+                        if (json.length() == 0) {
+                            status.setText("No player information was returned.");
+                            return;
+                        }
+                        status.setText("Player data received • HTTP " + code);
+                        addPlayerInfoRows(results, json);
+                    } catch (Exception parseError) {
+                        status.setText("The service returned an unreadable response.");
+                        TextView detail = text(payload.length() > 1200
+                                ? payload.substring(0, 1200) : payload, 10, MUTED, false);
+                        detail.setTextIsSelectable(true);
+                        results.addView(detail, lp(-1, -2));
+                    }
+                });
+            }).start();
+        });
+    }
+
+    private void addPlayerInfoRows(LinearLayout container, JSONObject data) {
+        java.util.Iterator<String> keys = data.keys();
+        boolean added = false;
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object raw = data.opt(key);
+            if (raw == null || raw == JSONObject.NULL) continue;
+            String value = raw instanceof JSONObject || raw instanceof JSONArray
+                    ? raw.toString() : String.valueOf(raw);
+            if (value.trim().isEmpty()) continue;
+            LinearLayout card = column();
+            pad(card, 13, 11, 13, 11);
+            card.setBackground(shape(PANEL, PURPLE2, 15));
+            card.addView(text(key.replace('_', ' ').toUpperCase(Locale.ROOT), 9, MUTED, true));
+            TextView valueView = text(value, 13, WHITE, false);
+            valueView.setTextIsSelectable(true);
+            valueView.setLineSpacing(dp(2), 1f);
+            LinearLayout.LayoutParams valueParams = lp(-1, -2);
+            valueParams.topMargin = dp(5);
+            card.addView(valueView, valueParams);
+            LinearLayout.LayoutParams cardParams = lp(-1, -2);
+            cardParams.bottomMargin = dp(7);
+            container.addView(card, cardParams);
+            added = true;
+        }
+        if (!added) {
+            container.addView(text("No public player fields were returned.", 12, MUTED, false),
+                    lp(-1, -2));
+        }
     }
 
     private void buildDeviceDiagnostics() {
