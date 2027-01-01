@@ -1505,6 +1505,8 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Explore": buildExplore(); break;
+            case "Root & Shizuku Center": buildRootShizukuCenter(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
             case "Smart Auto Optimizer": buildSmartAutoOptimizer(); break;
             case "Device Diagnostics": buildDeviceDiagnostics(); break;
@@ -1536,7 +1538,7 @@ public class MainActivity extends Activity {
             case "Education": buildEducation(); break;
             case "Books & PDF": buildEducation("Books"); break;
             case "Admission & Study": buildEducation("School"); break;
-            case "Online": case "Explore": case "Tools": buildOnline(); break;
+            case "Online": case "Tools": buildOnline(); break;
             case "Video & Editing": buildOnline("Video"); break;
             case "Photo & Design": buildOnline("Design"); break;
             case "Music & Audio": buildOnline("Music"); break;
@@ -1714,6 +1716,99 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             showIOSMessage("Flashlight চালু করা যায়নি", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void buildExplore() {
+        banner("OVI X EXPLORE", "বাস্তব ফোন টুলস, গেমিং ও দৈনন্দিন সুবিধা এক জায়গায়", "REFRESH",
+                () -> showPage("Explore", false));
+        addSearch("ফিচার খুঁজুন...");
+        section("PHONE & DEVICE", "ডিভাইস টুলস", null);
+        utilityAction("Phone Control Center", "Brightness, volume ও Android settings", "OPEN",
+                () -> showPage("Phone Control Center"));
+        utilityAction("Device Health Center", "Battery, storage, memory ও device diagnostics", "OPEN",
+                () -> showPage("Device Health Center"));
+        utilityAction("Root & Shizuku Center", "Root status, supported kernel controls ও safe restore", "OPEN",
+                () -> showPage("Root & Shizuku Center"));
+        utilityAction("Smart App Manager", "ইনস্টল করা অ্যাপ খোঁজা, চালু ও App Info", "OPEN",
+                () -> showPage("Smart App Manager"));
+        utilityAction("Network Analyzer", "Connection status, local IP ও reachability test", "OPEN",
+                () -> showPage("Network Analyzer"));
+        section("GAMING", "গেমিং টুলস", null);
+        utilityAction("Game Dashboard", "Game library, Game Mode ও session activity", "OPEN",
+                () -> showPage("Game Dashboard"));
+        utilityAction("Game Mode", "বিদ্যমান Game Mode ও floating panel", "OPEN",
+                () -> showPage("Game Mode"));
+        section("PRODUCTIVITY", "দৈনন্দিন কাজ", null);
+        utilityAction("Smart Notes", "নিজের নোট সংরক্ষণ ও সম্পাদনা", "OPEN", () -> showPage("Smart Notes"));
+        utilityAction("Smart Planner", "কাজ যোগ, সম্পাদনা ও সম্পন্ন করা", "OPEN", () -> showPage("Smart Planner"));
+        utilityAction("Smart File Center", "Android document picker দিয়ে ফাইল বাছাই", "OPEN",
+                () -> showPage("Smart File Center"));
+        section("COMMUNITY & PERSONALIZATION", null, null);
+        utilityAction("Community Board", "অনুমোদিত public member profiles", "OPEN",
+                () -> showPage("Community Board"));
+        utilityAction("Personalization Studio", "Light/dark theme, wallpaper settings ও Reduce Motion", "OPEN",
+                () -> showPage("Personalization Studio"));
+        utilityAction("Notification Center", "প্রকাশিত ঘোষণা ও update তথ্য", "OPEN",
+                () -> showPage("Notification Center"));
+        usageSummaryCard("REAL FEATURE POLICY", "কোনো fake booster নয়",
+                "যে কাজ Android, Root বা Shizuku অনুমতি ছাড়া সম্ভব নয়, সেটি অনুমতি ছাড়া চালু দেখানো হবে না।");
+    }
+
+    private void buildRootShizukuCenter() {
+        banner("ROOT & SHIZUKU CENTER", "ডিভাইস সমর্থন করলে সীমিত ও reversible system controls", "RECHECK",
+                () -> showPage("Root & Shizuku Center", false));
+        TextView access = text("Root access পরীক্ষা হচ্ছে…", 12, MUTED, false);
+        body.addView(access, lp(-1, 42));
+        usageSummaryCard("SAFETY", "Thermal limit ও CPU/GPU frequency অপরিবর্তিত",
+                "এই প্যানেল overclock, thermal protection বন্ধ বা game/anti-cheat পরিবর্তন করে না।");
+        utilityAction("Root access status", "su অনুমতি পাওয়া গেলে UID 0 যাচাই হবে", "CHECK", () -> {
+            access.setText("Root access পরীক্ষা হচ্ছে…");
+            new Thread(() -> {
+                boolean ok = new RootPerformanceController(getApplicationContext()).hasRootAccess();
+                runOnUiThread(() -> access.setText(ok ? "ROOT: অনুমতি পাওয়া গেছে" :
+                        "ROOT: পাওয়া যায়নি বা অনুমতি দেওয়া হয়নি"));
+            }).start();
+        });
+        utilityAction("Kernel governor support", "শুধু kernel যে governor node প্রকাশ করে সেগুলো গণনা", "SCAN", () -> {
+            access.setText("Kernel support পরীক্ষা হচ্ছে…");
+            new Thread(() -> {
+                RootPerformanceController ctl = new RootPerformanceController(getApplicationContext());
+                String result = ctl.getGovernorSupportSummary();
+                runOnUiThread(() -> access.setText("Kernel support: " + result));
+            }).start();
+        });
+        utilityAction("Safe adaptive profile", "অতিরিক্ত গরম বা low-memory হলে সমর্থিত power-saving governor", "APPLY", () -> {
+            new Thread(() -> {
+                RootPerformanceController ctl = new RootPerformanceController(getApplicationContext());
+                android.content.Intent battery = registerReceiver(null,
+                        new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                int temp = battery == null ? 0 : battery.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0);
+                int thermal = 0;
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    try { thermal = getSystemService(android.os.PowerManager.class).getCurrentThermalStatus(); }
+                    catch (Exception ignored) {}
+                }
+                android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+                ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(memory);
+                int changed = ctl.applySmartAdaptiveProfile(memory.lowMemory, thermal, temp);
+                runOnUiThread(() -> showIOSMessage(changed > 0
+                        ? "সমর্থিত safe profile প্রয়োগ হয়েছে: " + changed
+                        : "পরিবর্তনের প্রয়োজন নেই বা kernel support নেই", Toast.LENGTH_LONG).show());
+            }).start();
+        });
+        utilityAction("Restore saved governor values", "এই অ্যাপ আগে যে মান সংরক্ষণ করেছে সেগুলো ফিরিয়ে দাও", "RESTORE", () -> {
+            new Thread(() -> {
+                int restored = new RootPerformanceController(getApplicationContext()).restoreOriginal();
+                runOnUiThread(() -> showIOSMessage("Restored: " + restored, Toast.LENGTH_LONG).show());
+            }).start();
+        });
+        utilityAction("Shizuku permission", "Shizuku service-এর অনুমতি ও অবস্থা Android-এর মাধ্যমে যাচাই", "OPEN",
+                () -> {
+                    try { startActivity(new Intent("moe.shizuku.manager.action.MANAGER")); }
+                    catch (Exception e) { showIOSMessage("Shizuku Manager ইনস্টল/চালু নেই", Toast.LENGTH_LONG).show(); }
+                });
+        usageSummaryCard("DEVICE COMPATIBILITY", "সব ফোনে সব control থাকবে না",
+                "Root prompt প্রথমবার এলে শুধু বিশ্বস্ত OVI X build-এর জন্য অনুমতি দেবে। Kernel node না থাকলে কোনো governor পরিবর্তন হবে না।");
     }
 
     private void buildDeviceHealthCenter() {
