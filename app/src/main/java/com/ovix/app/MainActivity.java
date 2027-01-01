@@ -5540,7 +5540,7 @@ public class MainActivity extends Activity {
         card.setBackground(gradient(24, Color.rgb(31, 25, 36),
             Color.rgb(16, 22, 29)));
 
-        TextView eyebrow = text("OVI X  •  ACCOUNT SECURITY", 9,
+        TextView eyebrow = text("NIGHTSHADE  •  ACCOUNT SECURITY", 9,
             Color.rgb(236, 164, 193), true);
         eyebrow.setGravity(Gravity.CENTER);
         eyebrow.setLetterSpacing(0.13f);
@@ -6137,7 +6137,7 @@ public class MainActivity extends Activity {
         TextView icon = text("◈", 30, Color.rgb(255, 203, 226), true);
         top.addView(icon, lp(46, 46));
         LinearLayout heading = column();
-        heading.addView(text("OVI X CONTROL", 19, Color.WHITE, true));
+        heading.addView(text("NIGHTSHADE CONTROL", 19, Color.WHITE, true));
         heading.addView(text("OWNER MANAGEMENT CENTER", 9, Color.rgb(201, 190, 211), true));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
         hp.leftMargin = dp(9);
@@ -6967,7 +6967,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildActivityDashboard() {
-        banner("OVI X ACTIVITY","ফোন ব্যবহারের বিস্তারিত রিপোর্ট","HOME",()->showPage("Home"));
+        banner("NIGHTSHADE ACTIVITY","ফোন ব্যবহারের বিস্তারিত রিপোর্ট","HOME",()->showPage("Home"));
         if(!hasUsageAccess()){
             LinearLayout card=column(); pad(card,18,18,18,18);
             card.setBackground(gradient(22,Color.rgb(32,43,58),Color.rgb(18,27,39)));
