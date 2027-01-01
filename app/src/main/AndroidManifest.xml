@@ -48,7 +48,9 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/nightshade_icon" android:roundIcon="@drawable/nightshade_icon" android:label="NIGHTSHADE"
+        android:icon="@drawable/ovi_sir_icon"
+        android:roundIcon="@drawable/ovi_sir_icon"
+        android:label="𝐎𝐕𝐈     𝐒𝐈𝐑"
         android:theme="@style/OVIXTheme"
         android:usesCleartextTraffic="false">
 
