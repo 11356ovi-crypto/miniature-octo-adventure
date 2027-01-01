@@ -48,7 +48,7 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="NIGHTSHADE"
+        android:icon="@drawable/nightshade_icon" android:roundIcon="@drawable/nightshade_icon" android:label="NIGHTSHADE"
         android:theme="@style/OVIXTheme"
         android:usesCleartextTraffic="false">
 
