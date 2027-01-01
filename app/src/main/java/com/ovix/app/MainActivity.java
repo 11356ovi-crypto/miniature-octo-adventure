@@ -564,17 +564,24 @@ public class MainActivity extends Activity {
     }
 
     private void animatePress(View view) {
-        // Subtle tactile feedback without changing the surrounding layout.
+        if (view == null) return;
         view.animate().cancel();
+        if (localPrefs().getBoolean("reduce_motion", false)) {
+            view.setAlpha(1f);
+            view.setScaleX(1f);
+            view.setScaleY(1f);
+            return;
+        }
+        // Short, restrained spring feedback; never changes the view's layout size.
         view.setAlpha(1f);
         view.setScaleX(1f);
         view.setScaleY(1f);
-        view.animate().alpha(0.88f).scaleX(0.975f).scaleY(0.975f)
-            .setDuration(85)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+        view.animate().alpha(0.94f).scaleX(0.982f).scaleY(0.982f)
+            .setDuration(105L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
             .withEndAction(() -> view.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setDuration(170)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(0.7f))
+                .setDuration(190L)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.55f))
                 .start())
             .start();
     }
@@ -1401,7 +1408,8 @@ public class MainActivity extends Activity {
                     "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Downloads",
                     "Video & Editing", "Photo & Design", "Music & Audio",
                     "Social & Communication", "Productivity", "Wallpapers & Themes",
-                    "Books & PDF", "Admission & Study", "Activity", "Profile", "Settings"};
+                    "Books & PDF", "Admission & Study", "Activity", "Smart Notes",
+                    "Smart Planner", "Community Board", "Profile", "Settings"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -1497,6 +1505,9 @@ public class MainActivity extends Activity {
             case "Device Diagnostics": buildDeviceDiagnostics(); break;
             case "Free Fire UID Checker": buildFreeFireUidChecker(); break;
             case "Activity": buildActivityDashboard(); break;
+            case "Smart Notes": buildSmartNotes(); break;
+            case "Smart Planner": buildSmartPlanner(); break;
+            case "Community Board": buildCommunityBoard(); break;
             case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
             case "Videos & Music": buildVideosMusic(); break;
@@ -1537,11 +1548,12 @@ public class MainActivity extends Activity {
 
         if (!page.equals("Login")) buildBottom();
         attachClickSounds(root);
-        root.setAlpha(0f);
-        root.setTranslationY(dp(14));
-        root.setScaleX(0.985f);
-        root.setScaleY(0.985f);
-        root.setRotationX(1.2f);
+        boolean reduceMotion = localPrefs().getBoolean("reduce_motion", false);
+        root.setAlpha(reduceMotion ? 1f : 0f);
+        root.setTranslationY(reduceMotion ? 0f : dp(9));
+        root.setScaleX(reduceMotion ? 1f : 0.992f);
+        root.setScaleY(reduceMotion ? 1f : 0.992f);
+        root.setRotationX(0f);
         // Keep one app shell and one video surface alive while pages change.
         // Only the page content is replaced, so the Anime video never restarts on navigation.
         if (pageContainer == null) {
@@ -1555,9 +1567,12 @@ public class MainActivity extends Activity {
         }
         root.setTag("ovix_page_content");
         pageContainer.addView(root, new FrameLayout.LayoutParams(-1, -1));
-        root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .rotationX(0f).setDuration(320)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (!reduceMotion) {
+            root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(265L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.35f))
+                .start();
+        }
     }
 
     private void addImageBanner(int resId, int height) {
@@ -4626,10 +4641,12 @@ public class MainActivity extends Activity {
         addSearch("Search featured collection...");
         banner("OVI X VIP ZONE", "বিশেষভাবে সাজানো রিসোর্স ও জনপ্রিয় সার্ভিসের সংগ্রহ",
             "REFRESH", () -> showPage("VIP Zone"));
-        TextView notice=text("VIP ডিজাইনটি এখন প্রিভিউ। এখানে বাস্তব টাকা কাটা বা পেইড সদস্যপদ চালু নেই।",10,MUTED,false);
+        TextView notice=text("এখানে কোনো পেমেন্ট বা VIP কেনাকাটা চালু নেই। সদস্য পরিচিতি ও প্রকাশিত রিসোর্স ব্যবহার করা যাবে।",10,MUTED,false);
         pad(notice,12,10,12,10);
         notice.setBackground(shape(PANEL,Color.rgb(61,105,100),14));
         body.addView(notice,lp(-1,-2));
+        section("COMMUNITY","সদস্য পরিচিতি",null);
+        addSettingsAction("Community Board","শুধু নিজের Discovery চালু করা সদস্যদের তালিকা","explore",()->showPage("Community Board"),false);
         section("CREATE & DESIGN","",null);
         addWebEntry("Canva","ডিজাইন, পোস্টার ও টেমপ্লেট","https://www.canva.com","Online","Create");
         addWebEntry("CapCut","ভিডিও এডিটিং ও ক্রিয়েটিভ টুল","https://www.capcut.com","Online","Create");
@@ -4648,23 +4665,42 @@ public class MainActivity extends Activity {
     }
 
     private void addVipMembershipCard() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        boolean signedIn = user != null && !user.isAnonymous();
+        String displayName = signedIn && user.getDisplayName() != null
+            && !user.getDisplayName().trim().isEmpty() ? user.getDisplayName().trim() : "OVI X Member";
         LinearLayout card=column();
-        pad(card,16,15,16,15);
-        card.setBackground(gradient(22,Color.rgb(77,24,57),Color.rgb(31,16,34),Color.rgb(13,12,20)));
-        card.setElevation(dp(7));
+        pad(card,18,17,18,17);
+        card.setBackground(gradient(24,Color.rgb(87,35,76),Color.rgb(42,24,53),Color.rgb(17,17,28)));
+        card.setElevation(dp(8));
         LinearLayout top=row();
-        TextView brand=text("OVI X",25,WHITE,true);
-        top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        top.addView(text("◇",30,Color.rgb(255,125,183),true));
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout brandBox=column();
+        brandBox.addView(text("OVI X",25,Color.WHITE,true));
+        brandBox.addView(text("ROYAL MEMBER CARD",9,Color.rgb(238,198,224),true));
+        top.addView(brandBox,new LinearLayout.LayoutParams(0,-2,1));
+        TextView emblem=text("✦",30,Color.rgb(255,211,145),true);
+        emblem.setGravity(Gravity.CENTER);
+        top.addView(emblem,lp(42,42));
         card.addView(top);
-        card.addView(text("VIP MEMBER PREVIEW",13,Color.rgb(255,195,215),true));
-        TextView sub=text("Premium look • Personal profile • Member benefits",10,MUTED,false);
-        LinearLayout.LayoutParams sp=lp(-1,-2); sp.topMargin=dp(9); card.addView(sub,sp);
-        TextView status=text("VIP DESIGN PREVIEW",9,Color.rgb(255,210,225),true);
-        status.setGravity(Gravity.CENTER); status.setPadding(dp(12),dp(7),dp(12),dp(7));
-        status.setBackground(shape(Color.rgb(72,27,53),Color.rgb(236,164,193),18));
-        LinearLayout.LayoutParams st=lp(-2,30); st.topMargin=dp(12); card.addView(status,st);
-        LinearLayout.LayoutParams p=lp(-1,-2); p.bottomMargin=dp(12); body.addView(card,p);
+        TextView name=text(displayName,19,Color.WHITE,true);
+        LinearLayout.LayoutParams nameParams=lp(-1,-2);nameParams.topMargin=dp(18);card.addView(name,nameParams);
+        TextView memberId=text(signedIn ? "MEMBER ID  •  "+getOviMemberId(user) : "SIGN IN TO GET YOUR MEMBER ID",
+            10,Color.rgb(226,211,230),true);
+        LinearLayout.LayoutParams idParams=lp(-1,-2);idParams.topMargin=dp(5);card.addView(memberId,idParams);
+        LinearLayout details=row();details.setGravity(Gravity.CENTER_VERTICAL);
+        TextView status=text(signedIn ? "COMMUNITY MEMBER" : "GUEST ACCESS",9,Color.rgb(255,224,190),true);
+        status.setPadding(dp(11),dp(7),dp(11),dp(7));
+        status.setBackground(shape(Color.rgb(76,47,72),Color.rgb(171,117,155),18));
+        details.addView(status,new LinearLayout.LayoutParams(0,-2,1));
+        TextView action=text(signedIn ? "PROFILE  ›" : "SIGN IN  ›",10,Color.WHITE,true);
+        action.setGravity(Gravity.CENTER);
+        action.setPadding(dp(12),dp(8),dp(12),dp(8));
+        action.setBackground(shape(Color.rgb(103,63,95),Color.rgb(191,137,168),15));
+        details.addView(action);
+        LinearLayout.LayoutParams detailsParams=lp(-1,-2);detailsParams.topMargin=dp(18);card.addView(details,detailsParams);
+        action.setOnClickListener(v->showPage(signedIn ? "Profile" : "Login"));
+        LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(12);body.addView(card,p);
     }
 
     private void addCoinWallet() {
@@ -4883,6 +4919,21 @@ public class MainActivity extends Activity {
                 if(next) playUiSound(0);
                 showPage("Settings",false);
             },false);
+
+        section("MOTION & FEEDBACK","অ্যানিমেশন ও ব্যবহার অভিজ্ঞতা",null);
+        boolean reduceMotion = localPrefs().getBoolean("reduce_motion", false);
+        addSettingsAction("Reduce Motion", reduceMotion
+            ? "কম অ্যানিমেশন চালু আছে" : "Soft page ও button animation চালু আছে",
+            "activity", () -> {
+                boolean next = !localPrefs().getBoolean("reduce_motion", false);
+                localPrefs().edit().putBoolean("reduce_motion", next).apply();
+                showPage("Settings", false);
+            }, false);
+
+        section("SMART TOOLS","দৈনন্দিন কাজে ব্যবহারযোগ্য টুল",null);
+        addSettingsAction("Smart Notes","নিজের নোট ফোনেই সংরক্ষণ করো","file",()->showPage("Smart Notes"),false);
+        addSettingsAction("Smart Planner","কাজের তালিকা তৈরি ও সম্পন্ন চিহ্নিত করো","activity",()->showPage("Smart Planner"),false);
+        addSettingsAction("Community Board","সদস্যদের opt-in public directory","explore",()->showPage("Community Board"),false);
 
         section("GAMING & ACTIVITY","গেমিং ও ব্যবহার রিপোর্ট",null);
         addSettingsAction("Game Mode","Game detection, DND ও gaming preferences","boost",()->showPage("Game Mode"),false);
@@ -6237,6 +6288,131 @@ public class MainActivity extends Activity {
         try{return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}
         catch(Exception e){return pkg;}
     }
+    // Local-first Smart Notes: notes stay on this device and are not uploaded.
+    private org.json.JSONArray readLocalItems(String key) {
+        try { return new org.json.JSONArray(localPrefs().getString(key, "[]")); }
+        catch (Exception ignored) { return new org.json.JSONArray(); }
+    }
+
+    private void buildSmartNotes() {
+        banner("SMART NOTES","নিজের নোট এই ফোনে সংরক্ষণ করো","REFRESH",()->showPage("Smart Notes",false));
+        TextView add=text("+  নতুন নোট তৈরি করো",13,Color.WHITE,true);
+        add.setGravity(Gravity.CENTER);
+        add.setBackground(gradient(16,Color.rgb(111,72,151),Color.rgb(68,51,112)));
+        LinearLayout.LayoutParams addParams=lp(-1,50);addParams.bottomMargin=dp(12);body.addView(add,addParams);
+        add.setOnClickListener(v->showSmartNoteEditor(-1,null,""));
+        org.json.JSONArray notes=readLocalItems("smart_notes");
+        if(notes.length()==0) usageSummaryCard("NO NOTES YET","প্রথম নোট তৈরি করো","তোমার নোট শুধু এই ডিভাইসেই থাকবে।");
+        for(int i=0;i<notes.length();i++){
+            org.json.JSONObject note=notes.optJSONObject(i);if(note==null)continue;
+            final int index=i;
+            String title=note.optString("title","Untitled");
+            String content=note.optString("content","");
+            LinearLayout card=column();pad(card,14,13,14,13);card.setBackground(shape(PANEL,PURPLE2,17));
+            card.addView(text(title,14,WHITE,true));
+            TextView bodyText=text(content,11,MUTED,false);bodyText.setMaxLines(4);
+            LinearLayout.LayoutParams bp=lp(-1,-2);bp.topMargin=dp(5);card.addView(bodyText,bp);
+            TextView hint=text("TAP TO EDIT  •  LONG PRESS TO DELETE",8,MUTED,true);
+            LinearLayout.LayoutParams hp=lp(-1,-2);hp.topMargin=dp(9);card.addView(hint,hp);
+            LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(8);body.addView(card,cp);
+            card.setOnClickListener(v->showSmartNoteEditor(index,title,content));
+            card.setOnLongClickListener(v->{new android.app.AlertDialog.Builder(this)
+                .setTitle("নোট মুছবে?")
+                .setMessage("এই নোটটি এই ফোন থেকে মুছে যাবে।")
+                .setNegativeButton("বাতিল",null)
+                .setPositiveButton("মুছুন",(d,w)->{org.json.JSONArray all=readLocalItems("smart_notes");if(index<all.length()){all.remove(index);localPrefs().edit().putString("smart_notes",all.toString()).apply();showPage("Smart Notes",false);}})
+                .show();return true;});
+        }
+        usageSummaryCard("PRIVACY","শুধু এই ডিভাইসে","নোটগুলো Firebase বা অন্য কোনো সার্ভারে পাঠানো হয় না।");
+    }
+
+    private void showSmartNoteEditor(int index,String oldTitle,String oldContent) {
+        LinearLayout panel=column();pad(panel,18,16,18,14);
+        panel.setBackground(shape(PANEL,PURPLE2,20));
+        EditText title=new EditText(this);title.setSingleLine(true);title.setTextColor(WHITE);title.setHintTextColor(MUTED);title.setHint("নোটের শিরোনাম");title.setText(oldTitle==null?"":oldTitle);
+        panel.addView(title,lp(-1,50));
+        EditText content=new EditText(this);content.setTextColor(WHITE);content.setHintTextColor(MUTED);content.setGravity(Gravity.TOP|Gravity.START);content.setMinLines(5);content.setHint("এখানে তোমার নোট লেখো");content.setText(oldContent==null?"":oldContent);
+        LinearLayout.LayoutParams contentParams=lp(-1,dp(150));contentParams.topMargin=dp(8);panel.addView(content,contentParams);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(index<0?"নতুন নোট":"নোট সম্পাদনা")
+            .setView(panel).setNegativeButton("বাতিল",null).setPositiveButton("সংরক্ষণ",null).create();
+        dialog.setOnShowListener(v->{dialog.getButton(-1).setOnClickListener(button->{
+            String t=title.getText().toString().trim(),c=content.getText().toString().trim();
+            if(t.isEmpty()||c.isEmpty()){showIOSMessage("শিরোনাম ও নোট লিখো",Toast.LENGTH_SHORT).show();return;}
+            org.json.JSONArray all=readLocalItems("smart_notes");org.json.JSONObject item=new org.json.JSONObject();
+            try{item.put("title",t);item.put("content",c);item.put("updatedAt",System.currentTimeMillis());if(index>=0&&index<all.length())all.put(index,item);else all.put(item);}
+            catch(Exception ignored){}
+            localPrefs().edit().putString("smart_notes",all.toString()).apply();dialog.dismiss();showPage("Smart Notes",false);
+        });});dialog.show();
+        if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+    }
+
+    // Smart Planner stores a simple checklist locally; no background alarms are scheduled.
+    private void buildSmartPlanner() {
+        banner("SMART PLANNER","কাজের তালিকা তৈরি ও অগ্রগতি রাখো","REFRESH",()->showPage("Smart Planner",false));
+        TextView add=text("+  নতুন কাজ যোগ করো",13,Color.WHITE,true);add.setGravity(Gravity.CENTER);
+        add.setBackground(gradient(16,Color.rgb(111,72,151),Color.rgb(68,51,112)));
+        LinearLayout.LayoutParams ap=lp(-1,50);ap.bottomMargin=dp(12);body.addView(add,ap);
+        add.setOnClickListener(v->showPlannerEditor(-1,"",""));
+        org.json.JSONArray tasks=readLocalItems("smart_planner");int completed=0;
+        for(int i=0;i<tasks.length();i++){org.json.JSONObject task=tasks.optJSONObject(i);if(task!=null&&task.optBoolean("done",false))completed++;}
+        usageSummaryCard("YOUR PROGRESS",completed+" / "+tasks.length()+" সম্পন্ন","এই তালিকা শুধু এই ফোনে সংরক্ষিত থাকে।");
+        if(tasks.length()==0)usageSummaryCard("NO TASKS YET","প্রথম কাজ যোগ করো","ছোট ছোট কাজ লিখে সম্পন্ন চিহ্নিত করো।");
+        for(int i=0;i<tasks.length();i++){
+            org.json.JSONObject task=tasks.optJSONObject(i);if(task==null)continue;final int index=i;
+            String name=task.optString("title","Untitled"),detail=task.optString("detail","");
+            LinearLayout card=row();card.setGravity(Gravity.CENTER_VERTICAL);pad(card,12,10,12,10);card.setBackground(shape(PANEL,PURPLE2,16));
+            CheckBox check=new CheckBox(this);check.setButtonTintList(android.content.res.ColorStateList.valueOf(PURPLE));check.setChecked(task.optBoolean("done",false));
+            card.addView(check,lp(38,42));LinearLayout info=column();
+            TextView taskName=text(name,13,WHITE,true);if(task.optBoolean("done",false))taskName.setPaintFlags(taskName.getPaintFlags()|android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+            info.addView(taskName);if(!detail.isEmpty()){TextView sub=text(detail,10,MUTED,false);LinearLayout.LayoutParams sp=lp(-1,-2);sp.topMargin=dp(3);info.addView(sub,sp);}
+            card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);body.addView(card,cp);
+            check.setOnCheckedChangeListener((button,checked)->{org.json.JSONArray all=readLocalItems("smart_planner");org.json.JSONObject obj=all.optJSONObject(index);if(obj!=null){try{obj.put("done",checked);}catch(Exception ignored){}localPrefs().edit().putString("smart_planner",all.toString()).apply();showPage("Smart Planner",false);}});
+            card.setOnClickListener(v->showPlannerEditor(index,name,detail));
+            card.setOnLongClickListener(v->{new android.app.AlertDialog.Builder(this).setTitle("কাজটি মুছবে?").setNegativeButton("বাতিল",null).setPositiveButton("মুছুন",(d,w)->{org.json.JSONArray all=readLocalItems("smart_planner");if(index<all.length()){all.remove(index);localPrefs().edit().putString("smart_planner",all.toString()).apply();showPage("Smart Planner",false);}}).show();return true;});
+        }
+    }
+
+    private void showPlannerEditor(int index,String oldTitle,String oldDetail) {
+        LinearLayout panel=column();pad(panel,16,14,16,12);panel.setBackground(shape(PANEL,PURPLE2,18));
+        EditText title=new EditText(this);title.setSingleLine(true);title.setTextColor(WHITE);title.setHintTextColor(MUTED);title.setHint("কাজের নাম");title.setText(oldTitle);panel.addView(title,lp(-1,50));
+        EditText detail=new EditText(this);detail.setTextColor(WHITE);detail.setHintTextColor(MUTED);detail.setHint("বিস্তারিত (ঐচ্ছিক)");detail.setText(oldDetail);LinearLayout.LayoutParams dp=lp(-1,90);dp.topMargin=dp(7);panel.addView(detail,dp);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(index<0?"নতুন কাজ":"কাজ সম্পাদনা").setView(panel).setNegativeButton("বাতিল",null).setPositiveButton("সংরক্ষণ",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(button->{String t=title.getText().toString().trim();if(t.isEmpty()){showIOSMessage("কাজের নাম লিখো",Toast.LENGTH_SHORT).show();return;}
+            org.json.JSONArray all=readLocalItems("smart_planner");org.json.JSONObject item=index>=0&&index<all.length()?all.optJSONObject(index):new org.json.JSONObject();if(item==null)item=new org.json.JSONObject();
+            try{item.put("title",t);item.put("detail",detail.getText().toString().trim());if(index<0)item.put("done",false);item.put("updatedAt",System.currentTimeMillis());if(index>=0&&index<all.length())all.put(index,item);else all.put(item);}catch(Exception ignored){}
+            localPrefs().edit().putString("smart_planner",all.toString()).apply();dialog.dismiss();showPage("Smart Planner",false);
+        }));dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+    }
+
+    // Privacy-respecting directory: only profiles that explicitly enabled discovery are queried.
+    private void buildCommunityBoard() {
+        banner("COMMUNITY BOARD","যেসব সদস্য নিজের পরিচিতি প্রকাশে সম্মতি দিয়েছেন","REFRESH",()->showPage("Community Board",false));
+        usageSummaryCard("MEMBER PRIVACY","Opt-in only","শুধু Discovery চালু করা নাম ও Member ID দেখা যাবে। ইমেইল বা ব্যক্তিগত তথ্য নয়।");
+        LinearLayout loading=column();pad(loading,16,14,16,14);loading.setBackground(shape(PANEL,PURPLE2,16));
+        loading.addView(text("সদস্যদের তালিকা লোড হচ্ছে…",12,WHITE,true));body.addView(loading,lp(-1,-2));
+        FirebaseAuth auth=FirebaseAuth.getInstance();if(auth.getCurrentUser()==null){loading.removeAllViews();loading.addView(text("সদস্য তালিকা দেখতে Login করো।",12,WHITE,true));return;}
+        FirebaseFirestore.getInstance().collection("public_profiles").whereEqualTo("discoveryEnabled",true).limit(100).get()
+            .addOnSuccessListener(snapshot->{if(!"Community Board".equals(currentPage))return;loading.removeAllViews();
+                if(snapshot.isEmpty()){loading.addView(text("এখনো কোনো সদস্য Discovery চালু করেনি।",12,MUTED,false));return;}
+                ArrayList<com.google.firebase.firestore.DocumentSnapshot> members=new ArrayList<>(snapshot.getDocuments());
+                java.util.Collections.sort(members,(a,b)->String.CASE_INSENSITIVE_ORDER.compare(
+                    a.getString("displayName")==null?"":a.getString("displayName"),
+                    b.getString("displayName")==null?"":b.getString("displayName")));
+                for(com.google.firebase.firestore.DocumentSnapshot member:members){
+                    String name=member.getString("displayName"),id=member.getString("memberId");
+                    LinearLayout row=row();row.setGravity(Gravity.CENTER_VERTICAL);pad(row,12,10,12,10);row.setBackground(shape(PANEL2,0,14));
+                    TextView initial=text(name==null||name.isEmpty()?"O":name.substring(0,1).toUpperCase(java.util.Locale.ROOT),16,WHITE,true);
+                    initial.setGravity(Gravity.CENTER);initial.setBackground(shape(PANEL,PURPLE2,14));row.addView(initial,lp(40,40));
+                    LinearLayout details=column();TextView nm=text(name==null?"OVI X Member":name,12,WHITE,true);details.addView(nm);
+                    details.addView(text("MEMBER ID  •  "+(id==null?"Unavailable":id),9,MUTED,true));
+                    LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(0,-2,1);dlp.leftMargin=dp(10);row.addView(details,dlp);
+                    loading.addView(row,lp(-1,-2));
+                    LinearLayout.LayoutParams rp=(LinearLayout.LayoutParams)row.getLayoutParams();rp.bottomMargin=dp(6);row.setLayoutParams(rp);
+                }
+            }).addOnFailureListener(error->{if(!"Community Board".equals(currentPage))return;loading.removeAllViews();loading.addView(text("সদস্য তালিকা লোড করা যায়নি। আবার চেষ্টা করো।",12,MUTED,false));});
+    }
+
     private void buildActivityDashboard() {
         banner("OVI X ACTIVITY","ফোন ব্যবহারের বিস্তারিত রিপোর্ট","HOME",()->showPage("Home"));
         if(!hasUsageAccess()){
