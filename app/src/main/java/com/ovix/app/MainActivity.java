@@ -1712,8 +1712,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildDeviceHealthCenter() {
-        banner("DEVICE HEALTH CENTER", "ফোনের hardware ও system status", "RESCAN",
-                () -> showPage("Device Health Center", false));
+        // Reuse the existing diagnostics implementation so health readings stay consistent.
         buildDeviceDiagnostics();
         usageSummaryCard("PROCESSOR", android.os.Build.HARDWARE,
                 android.os.Build.SUPPORTED_ABIS == null ? "CPU architecture unavailable"
@@ -3890,8 +3889,9 @@ public class MainActivity extends Activity {
     }
 
     private void buildDeviceDiagnostics() {
-        banner("DEVICE DIAGNOSTICS", "Live hardware and battery information", "RESCAN",
-                () -> showPage("Device Diagnostics", false));
+        banner("Device Health Center".equals(currentPage) ? "DEVICE HEALTH CENTER" : "DEVICE DIAGNOSTICS",
+                "Live hardware and battery information", "RESCAN",
+                () -> showPage(currentPage, false));
 
         String deviceName = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
         usageSummaryCard("DEVICE", deviceName,
