@@ -247,6 +247,11 @@ public class MainActivity extends Activity {
         if (requestCode == 9003 && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             checkForNewNoticeNotification();
+        } else if (requestCode == 9311 && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            togglePhoneFlashlight();
+        } else if (requestCode == 9311) {
+            showIOSMessage("Flashlight-এর জন্য Camera permission প্রয়োজন", Toast.LENGTH_SHORT).show();
         }
     }
 
