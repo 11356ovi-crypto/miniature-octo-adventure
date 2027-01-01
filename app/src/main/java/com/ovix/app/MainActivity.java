@@ -182,8 +182,8 @@ public class MainActivity extends Activity {
         if (updateRequired) {
             showUpdateNotice("", "নতুন সংস্করণ ব্যবহার করতে Telegram চ্যানেল থেকে আপডেট ইনস্টল করো।", DEFAULT_CHANNEL_URL);
         } else {
-            // Open Home only when no previously published mandatory update is cached.
-            showPage("Home");
+            // First launch: show the animated welcome, then require a real account sign-in.
+            showLaunchSplash();
         }
         getWindow().getDecorView().postDelayed(this::requestGameNotificationPermission, 900);
         getWindow().getDecorView().postDelayed(this::checkForUpdateNotice, 250);
@@ -1368,6 +1368,12 @@ public class MainActivity extends Activity {
                 showUpdateNotice("", "নতুন সংস্করণ ব্যবহার করতে Telegram চ্যানেল থেকে আপডেট ইনস্টল করো।", DEFAULT_CHANNEL_URL);
             }
             return;
+        }
+        FirebaseUser activeAccount = FirebaseAuth.getInstance().getCurrentUser();
+        if (!"Login".equals(page) && (activeAccount == null || activeAccount.isAnonymous())) {
+            page = "Login";
+            rememberCurrent = false;
+            pageHistory.clear();
         }
         if (rememberCurrent && currentPage != null && !currentPage.equals(page)) {
             pageHistory.add(currentPage);
@@ -6547,69 +6553,184 @@ public class MainActivity extends Activity {
         return field;
     }
 
+    private void showLaunchSplash() {
+        FrameLayout splash = new FrameLayout(this);
+        splash.setBackground(gradient(0, Color.rgb(8, 5, 18), Color.rgb(34, 13, 61)));
+        LinearLayout content = column();
+        content.setGravity(Gravity.CENTER);
+        pad(content, 28, 24, 28, 24);
+        android.widget.ImageView artwork = new android.widget.ImageView(this);
+        int imageId = getResources().getIdentifier("ovi_sir_icon", "drawable", getPackageName());
+        if (imageId != 0) {
+            artwork.setImageResource(imageId);
+            artwork.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            artwork.setBackground(shape(PANEL, PURPLE, 100));
+            artwork.setClipToOutline(true);
+            artwork.setElevation(dp(18));
+            content.addView(artwork, lp(164, 164));
+        }
+        TextView brand = text("𝐎𝐕𝐈     𝐒𝐈𝐑", 30, WHITE, true);
+        brand.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams bp = lp(-1, -2); bp.topMargin = dp(22); content.addView(brand, bp);
+        TextView tagline = text("Your Phone, Your Control", 13, Color.rgb(205, 174, 255), true);
+        tagline.setGravity(Gravity.CENTER);
+        content.addView(tagline, lp(-1, 34));
+        TextView loading = text("WELCOME", 10, MUTED, true);
+        loading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams sp = lp(-1, 42); sp.topMargin = dp(26); content.addView(loading, sp);
+        splash.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(splash);
+        content.setAlpha(0f); content.setScaleX(.94f); content.setScaleY(.94f);
+        content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(620L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (imageId != 0) {
+            artwork.animate().scaleX(1.045f).scaleY(1.045f).setDuration(900L)
+                .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+                .withEndAction(() -> artwork.animate().scaleX(1f).scaleY(1f).setDuration(900L).start()).start();
+        }
+        boolean signedIn = FirebaseAuth.getInstance().getCurrentUser() != null
+            && !FirebaseAuth.getInstance().getCurrentUser().isAnonymous();
+        getWindow().getDecorView().postDelayed(
+            () -> showPage(signedIn ? "Home" : "Login", false), 1450L);
+    }
+
+    private void showLoginSuccessThenHome() {
+        LinearLayout success = column();
+        success.setGravity(Gravity.CENTER);
+        pad(success, 28, 28, 28, 28);
+        success.setBackground(gradient(24, Color.rgb(23, 12, 43), Color.rgb(8, 7, 17)));
+        TextView check = text("✓", 54, Color.rgb(210, 170, 255), true);
+        check.setGravity(Gravity.CENTER);
+        success.addView(check, lp(-1, 86));
+        TextView title = text("Welcome to OVI SIR!", 23, WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        success.addView(title, lp(-1, 48));
+        TextView subtitle = text("Login Successful", 13, Color.rgb(205, 174, 255), true);
+        subtitle.setGravity(Gravity.CENTER);
+        success.addView(subtitle, lp(-1, 34));
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+            .setView(success).create();
+        dialog.setCancelable(false);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(48), dp(340)), -2);
+        }
+        success.setScaleX(.82f); success.setScaleY(.82f); success.setAlpha(0f);
+        success.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(360L)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();
+        getWindow().getDecorView().postDelayed(() -> {
+            if (dialog.isShowing()) dialog.dismiss();
+            showPage("Home", false);
+        }, 1050L);
+    }
+
+    private boolean loginCreateMode = false;
+
+    private EditText authInput(String hint, int inputType) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setTextSize(14);
+        field.setTextColor(WHITE);
+        field.setHintTextColor(MUTED);
+        field.setHint(hint);
+        field.setInputType(inputType);
+        pad(field, 14, 1, 14, 1);
+        field.setBackground(shape(PANEL2, PURPLE2, 14));
+        return field;
+    }
+
     private void buildLogin() {
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        space(10);
+        space(12);
         LinearLayout hero = column();
         hero.setGravity(Gravity.CENTER);
-        pad(hero, 18, 20, 18, 18);
-        hero.setBackground(gradient(24, Color.rgb(39, 20, 34), Color.rgb(13, 12, 19)));
-        TextView mark = text("X", 38, Color.rgb(255, 190, 211), true);
-        mark.setGravity(Gravity.CENTER);
-        hero.addView(mark, lp(-1, 48));
-        TextView welcome = text(loginCreateMode ? "Create your OVI X account" : "Welcome to OVI X", 23, WHITE, true);
+        pad(hero, 20, 20, 20, 20);
+        hero.setBackground(gradient(26, Color.rgb(35, 17, 60), Color.rgb(11, 8, 20)));
+        android.widget.ImageView artwork = new android.widget.ImageView(this);
+        int imageId = getResources().getIdentifier("ovi_sir_icon", "drawable", getPackageName());
+        if (imageId != 0) {
+            artwork.setImageResource(imageId);
+            artwork.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            artwork.setBackground(shape(PANEL, PURPLE, 90));
+            artwork.setClipToOutline(true);
+            artwork.setElevation(dp(12));
+            hero.addView(artwork, lp(116, 116));
+        }
+        TextView brand = text("𝐎𝐕𝐈     𝐒𝐈𝐑", 27, WHITE, true);
+        brand.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams bp = lp(-1, 44); bp.topMargin = dp(13); hero.addView(brand, bp);
+        TextView welcome = text(loginCreateMode ? "Create your account" : "Welcome Back", 20, WHITE, true);
         welcome.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams wp = lp(-1, -2); wp.topMargin = dp(5); hero.addView(welcome, wp);
-        TextView sub = text(loginCreateMode ? "একটি অ্যাকাউন্ট তৈরি করে OVI X-এর সদস্য হও" : "তোমার অ্যাকাউন্টে নিরাপদে প্রবেশ করো", 12, MUTED, false);
+        hero.addView(welcome, lp(-1, 34));
+        TextView sub = text(loginCreateMode ? "একটি অ্যাকাউন্ট তৈরি করে এগিয়ে যাও" : "তোমার Google Account দিয়ে নিরাপদে প্রবেশ করো", 12, MUTED, false);
         sub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams sp = lp(-1, -2); sp.topMargin = dp(6); hero.addView(sub, sp);
+        hero.addView(sub, lp(-1, 30));
         body.addView(hero, lp(-1, -2));
+        hero.setAlpha(0f); hero.setTranslationY(dp(12));
+        hero.animate().alpha(1f).translationY(0f).setDuration(420L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         space(14);
 
         LinearLayout panel = column();
         pad(panel, 16, 16, 16, 16);
-        panel.setBackground(shape(PANEL, PURPLE2, 20));
-        panel.setElevation(dp(3));
+        panel.setBackground(shape(PANEL, PURPLE2, 22));
+        panel.setElevation(dp(5));
+
+        TextView googleButton = text("G     CONTINUE WITH GOOGLE", 13, Color.WHITE, true);
+        googleButton.setGravity(Gravity.CENTER);
+        googleButton.setBackground(gradient(16, Color.rgb(112, 45, 205), Color.rgb(77, 29, 151)));
+        panel.addView(googleButton, lp(-1, 52));
+        googleButton.setOnClickListener(v -> {
+            animatePress(googleButton);
+            googleButton.setEnabled(false);
+            startGoogleLogin();
+            googleButton.postDelayed(() -> googleButton.setEnabled(true), 900L);
+        });
+
+        TextView divider = text("OR CONTINUE WITH EMAIL", 10, MUTED, true);
+        divider.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dpv = lp(-1, 42); dpv.topMargin = dp(4); panel.addView(divider, dpv);
 
         EditText nameInput = null;
         if (loginCreateMode) {
             panel.addView(text("তোমার নাম", 11, MUTED, true));
-            nameInput = authInput("যেমন: OVI X User", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-            LinearLayout.LayoutParams np = lp(-1, 50); np.topMargin = dp(6); np.bottomMargin = dp(13); panel.addView(nameInput, np);
+            nameInput = authInput("যেমন: OVI SIR", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            LinearLayout.LayoutParams np = lp(-1, 49); np.topMargin = dp(6); np.bottomMargin = dp(12); panel.addView(nameInput, np);
         }
         panel.addView(text("ইমেইল / Gmail", 11, MUTED, true));
         EditText emailInput = authInput("name@gmail.com", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        LinearLayout.LayoutParams ep = lp(-1, 50); ep.topMargin = dp(6); ep.bottomMargin = dp(13); panel.addView(emailInput, ep);
+        LinearLayout.LayoutParams ep = lp(-1, 49); ep.topMargin = dp(6); ep.bottomMargin = dp(12); panel.addView(emailInput, ep);
         panel.addView(text("পাসওয়ার্ড", 11, MUTED, true));
         EditText passwordInput = authInput(loginCreateMode ? "কমপক্ষে ৬ অক্ষর" : "তোমার পাসওয়ার্ড",
             android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        LinearLayout.LayoutParams pp = lp(-1, 50); pp.topMargin = dp(6); pp.bottomMargin = dp(15); panel.addView(passwordInput, pp);
+        LinearLayout.LayoutParams pp = lp(-1, 49); pp.topMargin = dp(6); pp.bottomMargin = dp(12); panel.addView(passwordInput, pp);
 
-        TextView primary = text(loginCreateMode ? "CREATE ACCOUNT  ›" : "LOGIN  ›", 12, WHITE, true);
+        TextView primary = text(loginCreateMode ? "CREATE ACCOUNT  ›" : "LOGIN WITH EMAIL  ›", 12, WHITE, true);
         primary.setGravity(Gravity.CENTER);
-        primary.setBackground(gradient(16, Color.rgb(205, 91, 128), Color.rgb(130, 57, 91)));
-        panel.addView(primary, lp(-1, 49));
+        primary.setBackground(shape(PANEL2, PURPLE, 15));
+        panel.addView(primary, lp(-1, 47));
         final EditText createNameInput = nameInput;
         primary.setOnClickListener(v -> {
             String email = emailInput.getText().toString().trim();
             String password = passwordInput.getText().toString();
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                showIOSMessage( "সঠিক ইমেইল ঠিকানা দাও", Toast.LENGTH_LONG).show(); return;
+                showIOSMessage("সঠিক ইমেইল ঠিকানা দাও", Toast.LENGTH_LONG).show(); return;
             }
             if (password.isEmpty() || (loginCreateMode && password.length() < 6)) {
-                showIOSMessage( loginCreateMode ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" : "পাসওয়ার্ড লিখো", Toast.LENGTH_LONG).show(); return;
+                showIOSMessage(loginCreateMode ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" : "পাসওয়ার্ড লিখো", Toast.LENGTH_LONG).show(); return;
             }
+            primary.setEnabled(false);
             if (loginCreateMode) {
                 String name = createNameInput == null ? "" : createNameInput.getText().toString().trim();
                 if (name.isEmpty() || name.length() > 30) {
-                    showIOSMessage( "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও", Toast.LENGTH_LONG).show(); return;
+                    primary.setEnabled(true); showIOSMessage("নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও", Toast.LENGTH_LONG).show(); return;
                 }
-                primary.setEnabled(false);
                 FirebaseAuth.getInstance().createUserWithEmailAndPassword(email, password).addOnCompleteListener(this, task -> {
                     primary.setEnabled(true);
                     if (!task.isSuccessful()) {
                         String error = task.getException() == null ? "" : task.getException().getMessage();
-                        showIOSMessage( "অ্যাকাউন্ট তৈরি হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); return;
+                        showIOSMessage("অ্যাকাউন্ট তৈরি হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); return;
                     }
                     FirebaseUser created = FirebaseAuth.getInstance().getCurrentUser();
                     if (created != null) {
@@ -6623,19 +6744,15 @@ public class MainActivity extends Activity {
                         localPrefs().edit().putString(localAccountKey("profile_display_name"), name).apply();
                     }
                     loginCreateMode = false;
-                    showIOSMessage( "OVI X অ্যাকাউন্ট তৈরি হয়েছে!", Toast.LENGTH_SHORT).show();
-                    showPage("Profile");
+                    showLoginSuccessThenHome();
                 });
             } else {
-                primary.setEnabled(false);
                 FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password).addOnCompleteListener(this, task -> {
                     primary.setEnabled(true);
-                    if (task.isSuccessful()) {
-                        showIOSMessage( "Login Successful!", Toast.LENGTH_SHORT).show();
-                        showPage("Profile");
-                    } else {
+                    if (task.isSuccessful()) showLoginSuccessThenHome();
+                    else {
                         String error = task.getException() == null ? "" : task.getException().getMessage();
-                        showIOSMessage( "Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show();
+                        showIOSMessage("Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -6644,44 +6761,27 @@ public class MainActivity extends Activity {
         if (!loginCreateMode) {
             TextView forgot = text("পাসওয়ার্ড ভুলে গেছো? Reset email পাঠাও", 11, MUTED, true);
             forgot.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams fp = lp(-1, 40); fp.topMargin = dp(4); panel.addView(forgot, fp);
+            LinearLayout.LayoutParams fp = lp(-1, 38); fp.topMargin = dp(3); panel.addView(forgot, fp);
             forgot.setOnClickListener(v -> {
                 String email = emailInput.getText().toString().trim();
                 if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    showIOSMessage( "আগে ইমেইল ঠিকানা লিখো", Toast.LENGTH_LONG).show(); return;
+                    showIOSMessage("আগে ইমেইল ঠিকানা লিখো", Toast.LENGTH_LONG).show(); return;
                 }
                 FirebaseAuth.getInstance().sendPasswordResetEmail(email)
-                    .addOnSuccessListener(unused -> showIOSMessage( "পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে", Toast.LENGTH_LONG).show())
-                    .addOnFailureListener(error -> showIOSMessage( "রিসেট ইমেইল পাঠানো যায়নি: " + authErrorMessage(error.getMessage()), Toast.LENGTH_LONG).show());
+                    .addOnSuccessListener(unused -> showIOSMessage("পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে", Toast.LENGTH_LONG).show())
+                    .addOnFailureListener(error -> showIOSMessage("রিসেট ইমেইল পাঠানো যায়নি: " + authErrorMessage(error.getMessage()), Toast.LENGTH_LONG).show());
             });
         }
-
-        TextView switchMode = text(loginCreateMode ? "আগে থেকেই অ্যাকাউন্ট আছে? Login করো" : "নতুন? Create Account করো", 12, PURPLE, true);
+        TextView switchMode = text(loginCreateMode ? "আগে থেকেই অ্যাকাউন্ট আছে? Login করো" : "নতুন? Email Account তৈরি করো", 12, PURPLE, true);
         switchMode.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams sm = lp(-1, 46); sm.topMargin = dp(5); panel.addView(switchMode, sm);
+        LinearLayout.LayoutParams sm = lp(-1, 42); panel.addView(switchMode, sm);
         switchMode.setOnClickListener(v -> { loginCreateMode = !loginCreateMode; showPage("Login", false); });
-
-        TextView divider = text("OR CONTINUE WITH", 10, MUTED, true);
-        divider.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams dp = lp(-1, 38); dp.topMargin = dp(7); panel.addView(divider, dp);
-        TextView googleButton = text("G     CONTINUE WITH GOOGLE", 12, WHITE, true);
-        googleButton.setGravity(Gravity.CENTER); googleButton.setBackground(shape(PANEL2, PURPLE2, 15));
-        panel.addView(googleButton, lp(-1, 49));
-        googleButton.setOnClickListener(v -> { animatePress(googleButton); startGoogleLogin(); });
-
-        TextView guestButton = text("CONTINUE AS GUEST", 11, MUTED, true);
-        guestButton.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams gp = lp(-1, 42); gp.topMargin = dp(7); panel.addView(guestButton, gp);
-        guestButton.setOnClickListener(v -> FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener(this, task -> {
-            if (task.isSuccessful()) { loginCreateMode = false; showIOSMessage( "Guest Login Successful!", Toast.LENGTH_SHORT).show(); showPage("Home"); }
-            else { String error = task.getException() == null ? "" : task.getException().getMessage(); showIOSMessage( "Guest Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); }
-        }));
         body.addView(panel, lp(-1, -2));
         space(12);
-        TextView privacy = text("তোমার পাসওয়ার্ড Firebase Authentication-এ যাচাই হয়; OVI X-এ পাসওয়ার্ড সংরক্ষণ করা হয় না।", 10, MUTED, false);
+        TextView privacy = text("তোমার Google Login Firebase Authentication দিয়ে যাচাই হয়। পাসওয়ার্ড OVI SIR-এ সংরক্ষণ করা হয় না।", 10, MUTED, false);
         privacy.setGravity(Gravity.CENTER); body.addView(privacy);
         space(10);
-        TextView foot = text("POWERED BY OVI X  •  VERSION " + BuildConfig.VERSION_NAME, 9, MUTED, true);
+        TextView foot = text("SECURE SIGN-IN  •  VERSION " + BuildConfig.VERSION_NAME, 9, MUTED, true);
         foot.setGravity(Gravity.CENTER); body.addView(foot);
     }
 
@@ -6751,9 +6851,7 @@ public class MainActivity extends Activity {
             FirebaseAuth.getInstance().signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        showIOSMessage( "Google Login Successful!",
-                            Toast.LENGTH_SHORT).show();
-                        showPage("Profile");
+                        showLoginSuccessThenHome();
                     } else {
                         String error = task.getException() == null
                             ? "Unknown error" : task.getException().getMessage();
