@@ -2,7 +2,7 @@ name: OVI X APK Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/ovix-premium-experience]
   pull_request:
     branches: [main]
   workflow_dispatch:
