@@ -2591,15 +2591,88 @@ public class MainActivity extends Activity {
         return launch;
     }
 
+    // A clean iOS-inspired launch handoff: no fake RAM/FPS claims or spinning game logo.
+    private void showGameLaunchTransition(String gameName, String packageName, Intent launch) {
+        final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        final FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(Color.rgb(8, 7, 15));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setGravity(Gravity.CENTER);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(28), dp(28), dp(28), dp(28));
+        FrameLayout.LayoutParams contentParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER);
+        overlay.addView(content, contentParams);
+
+        ImageView icon = new ImageView(this);
+        try { icon.setImageDrawable(getPackageManager().getApplicationIcon(packageName)); }
+        catch (Exception ignored) { icon.setImageResource(android.R.drawable.sym_def_app_icon); }
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setPadding(dp(12), dp(12), dp(12), dp(12));
+        icon.setBackground(shape(Color.rgb(28, 20, 45), PURPLE, 26));
+        content.addView(icon, lp(82, 82));
+
+        TextView title = text(gameName, 21, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleParams = lp(-1, -2);
+        titleParams.topMargin = dp(22);
+        content.addView(title, titleParams);
+
+        TextView subtitle = text("Opening your game", 13, Color.rgb(190, 183, 207), false);
+        subtitle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams subtitleParams = lp(-1, -2);
+        subtitleParams.topMargin = dp(7);
+        content.addView(subtitle, subtitleParams);
+
+        View track = new View(this);
+        track.setBackground(shape(Color.rgb(48, 39, 65), Color.TRANSPARENT, 20));
+        LinearLayout.LayoutParams trackParams = lp(150, 3);
+        trackParams.topMargin = dp(25);
+        content.addView(track, trackParams);
+
+        View progress = new View(this);
+        progress.setBackground(gradient(20, Color.rgb(190, 120, 255), Color.rgb(111, 65, 220)));
+        FrameLayout progressFrame = new FrameLayout(this);
+        progressFrame.addView(progress, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        track.setVisibility(View.INVISIBLE);
+        content.addView(progressFrame, new LinearLayout.LayoutParams(dp(150), dp(3)));
+        progress.setScaleX(0.02f);
+        progress.setPivotX(0f);
+
+        decor.addView(overlay, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.setAlpha(0f);
+        content.setScaleX(0.96f);
+        content.setScaleY(0.96f);
+        overlay.animate().alpha(1f).setDuration(180).start();
+        content.animate().scaleX(1f).scaleY(1f).setDuration(360).start();
+        progress.animate().scaleX(1f).setDuration(650).setInterpolator(new LinearInterpolator()).start();
+
+        overlay.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            try {
+                decor.removeView(overlay);
+                startActivity(launch, android.app.ActivityOptions.makeCustomAnimation(
+                        this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle());
+            } catch (Exception error) {
+                try { decor.removeView(overlay); } catch (Exception ignored) {}
+                showIOSMessage("গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }, 760);
+    }
+
     private void launchGameNormally(String gameName, String packageName) {
         try {
             Intent launch = getGameLaunchIntent(gameName, packageName);
             if (launch == null) return;
             localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
             stopService(new Intent(this, GameModeService.class));
-            startActivity(launch);
+            showGameLaunchTransition(gameName, packageName, launch);
         } catch (Exception error) {
-            showIOSMessage( "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            showIOSMessage("গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2608,15 +2681,15 @@ public class MainActivity extends Activity {
             Intent launch = getGameLaunchIntent(gameName, packageName);
             if (launch == null) return;
             if (!hasGameModeAccess()) {
-                showIOSMessage( "গেম মোডের জন্য Root অথবা Shizuku অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
+                showIOSMessage("গেম মোডের জন্য Root অথবা Shizuku অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
                 requestGameModeAccess();
                 return;
             }
             localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
             startGameModeMonitor();
-            startActivity(launch);
+            showGameLaunchTransition(gameName, packageName, launch);
         } catch (Exception error) {
-            showIOSMessage( "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            showIOSMessage("গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
