@@ -5498,8 +5498,8 @@ public class MainActivity extends Activity {
 
         section("HELP & APP INFORMATION","সহায়তা ও অ্যাপের তথ্য",null);
         addSettingsAction("Help & Support","সহায়তা ও যোগাযোগ","chat",()->showPage("Support"),false);
-        addSettingsAction("App Version","OVI X • Version "+BuildConfig.VERSION_NAME,"info",
-            ()->showIOSMessage("OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
+        addSettingsAction("App Version","NIGHTSHADE • Version "+BuildConfig.VERSION_NAME,"info",
+            ()->showIOSMessage("NIGHTSHADE • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
         addSettingsAction(signedIn?"Sign Out":"Login","অ্যাকাউন্ট সেশন পরিচালনা করো","logout",
             ()->{if(signedIn)showSignOutDialog();else showPage("Login");},true);
 
@@ -5892,7 +5892,7 @@ public class MainActivity extends Activity {
     }
 
     private void playUiSound(int type) {
-        if (!localPrefs().getBoolean("ui_sounds_enabled", true)) return;
+        if (!localPrefs().getBoolean("ui_sounds_enabled", false)) return;
         try {
             if (uiToneGenerator == null) {
                 uiToneGenerator = new ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 38);
