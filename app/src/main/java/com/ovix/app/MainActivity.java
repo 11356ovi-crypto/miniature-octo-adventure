@@ -182,8 +182,8 @@ public class MainActivity extends Activity {
         if (updateRequired) {
             showUpdateNotice("", "নতুন সংস্করণ ব্যবহার করতে Telegram চ্যানেল থেকে আপডেট ইনস্টল করো।", DEFAULT_CHANNEL_URL);
         } else {
-            // Open Home only when no previously published mandatory update is cached.
-            showPage("Home");
+            // First launch: show the animated welcome, then require a real account sign-in.
+            showLaunchSplash();
         }
         getWindow().getDecorView().postDelayed(this::requestGameNotificationPermission, 900);
         getWindow().getDecorView().postDelayed(this::checkForUpdateNotice, 250);
@@ -247,6 +247,11 @@ public class MainActivity extends Activity {
         if (requestCode == 9003 && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             checkForNewNoticeNotification();
+        } else if (requestCode == 9311 && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            togglePhoneFlashlight();
+        } else if (requestCode == 9311) {
+            showIOSMessage("Flashlight-এর জন্য Camera permission প্রয়োজন", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -564,17 +569,24 @@ public class MainActivity extends Activity {
     }
 
     private void animatePress(View view) {
-        // Subtle tactile feedback without changing the surrounding layout.
+        if (view == null) return;
         view.animate().cancel();
+        if (localPrefs().getBoolean("reduce_motion", false)) {
+            view.setAlpha(1f);
+            view.setScaleX(1f);
+            view.setScaleY(1f);
+            return;
+        }
+        // Short, restrained spring feedback; never changes the view's layout size.
         view.setAlpha(1f);
         view.setScaleX(1f);
         view.setScaleY(1f);
-        view.animate().alpha(0.88f).scaleX(0.975f).scaleY(0.975f)
-            .setDuration(85)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+        view.animate().alpha(0.94f).scaleX(0.982f).scaleY(0.982f)
+            .setDuration(105L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
             .withEndAction(() -> view.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setDuration(170)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(0.7f))
+                .setDuration(190L)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.55f))
                 .start())
             .start();
     }
@@ -1357,6 +1369,12 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        FirebaseUser activeAccount = FirebaseAuth.getInstance().getCurrentUser();
+        if (!"Login".equals(page) && (activeAccount == null || activeAccount.isAnonymous())) {
+            page = "Login";
+            rememberCurrent = false;
+            pageHistory.clear();
+        }
         if (rememberCurrent && currentPage != null && !currentPage.equals(page)) {
             pageHistory.add(currentPage);
             if (pageHistory.size() > 24) pageHistory.remove(0);
@@ -1395,8 +1413,14 @@ public class MainActivity extends Activity {
                     return;
                 }
                 PopupMenu navMenu = new PopupMenu(this, back);
-                String[] destinations = {"Home", "Games", "Apps", "Community", "Messenger",
-                    "Files", "Education", "Online", "Marketplace", "How to Use", "Connection Check", "Smart Auto Optimizer", "VIP Zone", "Wallet", "Saved Items", "Recent Activity", "Support", "Profile"};
+                String[] destinations = {"Home", "Game Mode", "Smart Auto Optimizer", "Device Diagnostics", "Free Fire UID Checker", "Games", "Apps",
+                    "Online", "Reels", "Videos & Music", "Community", "Messenger", "Files",
+                    "Education", "Marketplace", "Connection Check", "How to Use", "Support",
+                    "Saved Items", "Recent Activity", "VIP Zone", "Wallet", "Downloads",
+                    "Video & Editing", "Photo & Design", "Music & Audio",
+                    "Social & Communication", "Productivity", "Wallpapers & Themes",
+                    "Books & PDF", "Admission & Study", "Activity", "Smart Notes",
+                    "Smart Planner", "Community Board", "Phone Control Center", "Device Health Center", "Smart App Manager", "Network Analyzer", "Game Dashboard", "Personalization Studio", "Notification Center", "Smart File Center", "Profile", "Settings"};
                 for (String destination : destinations) {
                     navMenu.getMenu().add(destination).setOnMenuItemClickListener(item -> {
                         showPage(item.getTitle().toString());
@@ -1487,9 +1511,24 @@ public class MainActivity extends Activity {
 
         switch (page) {
             case "Home": buildHome(); break;
+            case "Explore": buildExplore(); break;
+            case "Root & Shizuku Center": buildRootShizukuCenter(); break;
             case "Game Mode": case "Boost": buildGameMode(); break;
             case "Smart Auto Optimizer": buildSmartAutoOptimizer(); break;
+            case "Device Diagnostics": buildDeviceDiagnostics(); break;
+            case "Free Fire UID Checker": buildFreeFireUidChecker(); break;
             case "Activity": buildActivityDashboard(); break;
+            case "Smart Notes": buildSmartNotes(); break;
+            case "Smart Planner": buildSmartPlanner(); break;
+            case "Community Board": buildCommunityBoard(); break;
+            case "Phone Control Center": buildPhoneControlCenter(); break;
+            case "Device Health Center": buildDeviceHealthCenter(); break;
+            case "Smart App Manager": buildSmartAppManager(); break;
+            case "Network Analyzer": buildNetworkAnalyzer(); break;
+            case "Game Dashboard": buildGameDashboard(); break;
+            case "Personalization Studio": buildPersonalizationStudio(); break;
+            case "Notification Center": buildNotificationCenter(); break;
+            case "Smart File Center": buildSmartFileCenter(); break;
             case "App History": buildAppHistoryPage(); break;
             case "Reels": buildReels(); break;
             case "Videos & Music": buildVideosMusic(); break;
@@ -1505,7 +1544,7 @@ public class MainActivity extends Activity {
             case "Education": buildEducation(); break;
             case "Books & PDF": buildEducation("Books"); break;
             case "Admission & Study": buildEducation("School"); break;
-            case "Online": case "Explore": case "Tools": buildOnline(); break;
+            case "Online": case "Tools": buildOnline(); break;
             case "Video & Editing": buildOnline("Video"); break;
             case "Photo & Design": buildOnline("Design"); break;
             case "Music & Audio": buildOnline("Music"); break;
@@ -1530,11 +1569,12 @@ public class MainActivity extends Activity {
 
         if (!page.equals("Login")) buildBottom();
         attachClickSounds(root);
-        root.setAlpha(0f);
-        root.setTranslationY(dp(14));
-        root.setScaleX(0.985f);
-        root.setScaleY(0.985f);
-        root.setRotationX(1.2f);
+        boolean reduceMotion = localPrefs().getBoolean("reduce_motion", false);
+        root.setAlpha(reduceMotion ? 1f : 0f);
+        root.setTranslationY(reduceMotion ? 0f : dp(9));
+        root.setScaleX(reduceMotion ? 1f : 0.992f);
+        root.setScaleY(reduceMotion ? 1f : 0.992f);
+        root.setRotationX(0f);
         // Keep one app shell and one video surface alive while pages change.
         // Only the page content is replaced, so the Anime video never restarts on navigation.
         if (pageContainer == null) {
@@ -1548,9 +1588,476 @@ public class MainActivity extends Activity {
         }
         root.setTag("ovix_page_content");
         pageContainer.addView(root, new FrameLayout.LayoutParams(-1, -1));
-        root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .rotationX(0f).setDuration(320)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (!reduceMotion) {
+            root.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(265L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.35f))
+                .start();
+        }
+    }
+
+
+    // Practical Android utilities. Every system change is initiated by the user and
+    // uses Android's supported APIs/settings screens.
+    private void utilityAction(String title, String detail, String action, Runnable run) {
+        LinearLayout card = row();
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        pad(card, 13, 11, 13, 11);
+        card.setBackground(shape(PANEL, PURPLE2, 16));
+        LinearLayout info = column();
+        info.addView(text(title, 13, WHITE, true));
+        TextView sub = text(detail, 10, MUTED, false);
+        LinearLayout.LayoutParams sp = lp(-1, -2);
+        sp.topMargin = dp(3);
+        info.addView(sub, sp);
+        card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView button = text(action + "  ›", 10, PURPLE, true);
+        button.setGravity(Gravity.CENTER);
+        card.addView(button, lp(76, 36));
+        LinearLayout.LayoutParams cp = lp(-1, -2);
+        cp.bottomMargin = dp(8);
+        body.addView(card, cp);
+        card.setOnClickListener(v -> { animatePress(card); if (run != null) run.run(); });
+    }
+
+    private void openWallpaperPicker() {
+        try { startActivity(new Intent(Intent.ACTION_SET_WALLPAPER)); }
+        catch (Exception e) { showIOSMessage("Wallpaper picker খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void openAndroidSettings(String action) {
+        try { startActivity(new Intent(action)); }
+        catch (Exception e) { showIOSMessage("এই Settings পেজটি খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void buildPhoneControlCenter() {
+        banner("PHONE CONTROL CENTER", "ফোনের সাধারণ সেটিংস দ্রুত নিয়ন্ত্রণ করো", "REFRESH",
+                () -> showPage("Phone Control Center", false));
+        section("DISPLAY BRIGHTNESS", "SYSTEM SETTINGS", () -> openAndroidSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+        int brightness = 128;
+        try { brightness = android.provider.Settings.System.getInt(getContentResolver(),
+                android.provider.Settings.System.SCREEN_BRIGHTNESS, 128); } catch (Exception ignored) {}
+        TextView brightnessValue = text("বর্তমান: " + brightness + " / 255", 11, MUTED, false);
+        body.addView(brightnessValue);
+        SeekBar brightnessBar = new SeekBar(this);
+        brightnessBar.setMax(255);
+        brightnessBar.setProgress(Math.max(0, Math.min(255, brightness)));
+        body.addView(brightnessBar, lp(-1, 42));
+        brightnessBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar seekBar, int value, boolean fromUser) {
+                brightnessValue.setText("নির্বাচিত: " + value + " / 255");
+            }
+            public void onStartTrackingTouch(SeekBar seekBar) {}
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                if (android.provider.Settings.System.canWrite(MainActivity.this)) {
+                    try {
+                        android.provider.Settings.System.putInt(getContentResolver(),
+                                android.provider.Settings.System.SCREEN_BRIGHTNESS, seekBar.getProgress());
+                        showIOSMessage("Brightness পরিবর্তন হয়েছে", Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) { showIOSMessage("Brightness পরিবর্তন করা যায়নি", Toast.LENGTH_SHORT).show(); }
+                } else {
+                    showIOSMessage("Brightness নিয়ন্ত্রণের অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
+                    try {
+                        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception ignored) {}
+                }
+            }
+        });
+        section("SOUND", null, null);
+        android.media.AudioManager audio = (android.media.AudioManager)getSystemService(AUDIO_SERVICE);
+        int maxVolume = audio == null ? 15 : Math.max(1, audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+        int currentVolume = audio == null ? 0 : audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+        TextView volumeValue = text("Media volume: " + currentVolume + " / " + maxVolume, 11, MUTED, false);
+        body.addView(volumeValue);
+        SeekBar volumeBar = new SeekBar(this);
+        volumeBar.setMax(maxVolume); volumeBar.setProgress(currentVolume);
+        body.addView(volumeBar, lp(-1, 42));
+        volumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b, int value, boolean user) { volumeValue.setText("Media volume: " + value + " / " + maxVolume); }
+            public void onStartTrackingTouch(SeekBar b) {}
+            public void onStopTrackingTouch(SeekBar b) {
+                if (audio != null) audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                        b.getProgress(), 0);
+            }
+        });
+        section("QUICK SETTINGS", null, null);
+        utilityAction("Flashlight", "Android camera permission may be requested", "TOGGLE", () -> togglePhoneFlashlight());
+        utilityAction("Wi-Fi settings", "নেটওয়ার্ক নির্বাচন ও সংযোগ পরিচালনা", "OPEN",
+                () -> openAndroidSettings(android.provider.Settings.ACTION_WIFI_SETTINGS));
+        utilityAction("Bluetooth settings", "ডিভাইস pair ও connection পরিচালনা", "OPEN",
+                () -> openAndroidSettings(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+        utilityAction("Rotation & display", "Auto-rotate সহ display settings", "OPEN",
+                () -> openAndroidSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+        usageSummaryCard("ANDROID SECURITY", "সিস্টেমের অনুমতি ছাড়া কোনো গোপন নিয়ন্ত্রণ নয়",
+                "Wi-Fi/Bluetooth toggle-এর মতো কিছু কাজ Android নিজস্ব Settings-এ সম্পন্ন করতে দেয়।");
+    }
+
+    private void togglePhoneFlashlight() {
+        if (android.os.Build.VERSION.SDK_INT < 23) {
+            showIOSMessage("এই Android সংস্করণে Flashlight API নেই", Toast.LENGTH_SHORT).show(); return;
+        }
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.CAMERA}, 9311); return;
+        }
+        try {
+            android.hardware.camera2.CameraManager cm =
+                    (android.hardware.camera2.CameraManager)getSystemService(CAMERA_SERVICE);
+            String[] ids = cm.getCameraIdList();
+            for (String id : ids) {
+                android.hardware.camera2.CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                Boolean flash = c.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                Integer facing = c.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING);
+                if (Boolean.TRUE.equals(flash) && facing != null
+                        && facing == android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK) {
+                    boolean next = !localPrefs().getBoolean("ovix_flashlight_on", false);
+                    cm.setTorchMode(id, next);
+                    localPrefs().edit().putBoolean("ovix_flashlight_on", next).apply();
+                    showIOSMessage(next ? "Flashlight চালু" : "Flashlight বন্ধ", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
+            showIOSMessage("Flashlight পাওয়া যায়নি", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            showIOSMessage("Flashlight চালু করা যায়নি", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void buildExplore() {
+        banner("OVI X EXPLORE", "বাস্তব ফোন টুলস, গেমিং ও দৈনন্দিন সুবিধা এক জায়গায়", "REFRESH",
+                () -> showPage("Explore", false));
+        addSearch("ফিচার খুঁজুন...");
+        section("PHONE & DEVICE", "ডিভাইস টুলস", null);
+        utilityAction("Phone Control Center", "Brightness, volume ও Android settings", "OPEN",
+                () -> showPage("Phone Control Center"));
+        utilityAction("Device Health Center", "Battery, storage, memory ও device diagnostics", "OPEN",
+                () -> showPage("Device Health Center"));
+        utilityAction("Root & Shizuku Center", "Root status, supported kernel controls ও safe restore", "OPEN",
+                () -> showPage("Root & Shizuku Center"));
+        utilityAction("Smart App Manager", "ইনস্টল করা অ্যাপ খোঁজা, চালু ও App Info", "OPEN",
+                () -> showPage("Smart App Manager"));
+        utilityAction("Network Analyzer", "Connection status, local IP ও reachability test", "OPEN",
+                () -> showPage("Network Analyzer"));
+        section("GAMING", "গেমিং টুলস", null);
+        utilityAction("Game Dashboard", "Game library, Game Mode ও session activity", "OPEN",
+                () -> showPage("Game Dashboard"));
+        utilityAction("Game Mode", "বিদ্যমান Game Mode ও floating panel", "OPEN",
+                () -> showPage("Game Mode"));
+        section("PRODUCTIVITY", "দৈনন্দিন কাজ", null);
+        utilityAction("Smart Notes", "নিজের নোট সংরক্ষণ ও সম্পাদনা", "OPEN", () -> showPage("Smart Notes"));
+        utilityAction("Smart Planner", "কাজ যোগ, সম্পাদনা ও সম্পন্ন করা", "OPEN", () -> showPage("Smart Planner"));
+        utilityAction("Smart File Center", "Android document picker দিয়ে ফাইল বাছাই", "OPEN",
+                () -> showPage("Smart File Center"));
+        section("COMMUNITY & PERSONALIZATION", null, null);
+        utilityAction("Community Board", "অনুমোদিত public member profiles", "OPEN",
+                () -> showPage("Community Board"));
+        utilityAction("Personalization Studio", "Light/dark theme, wallpaper settings ও Reduce Motion", "OPEN",
+                () -> showPage("Personalization Studio"));
+        utilityAction("Notification Center", "প্রকাশিত ঘোষণা ও update তথ্য", "OPEN",
+                () -> showPage("Notification Center"));
+        usageSummaryCard("REAL FEATURE POLICY", "কোনো fake booster নয়",
+                "যে কাজ Android, Root বা Shizuku অনুমতি ছাড়া সম্ভব নয়, সেটি অনুমতি ছাড়া চালু দেখানো হবে না।");
+    }
+
+    private void buildRootShizukuCenter() {
+        banner("ROOT & SHIZUKU CENTER", "ডিভাইস সমর্থন করলে সীমিত ও reversible system controls", "RECHECK",
+                () -> showPage("Root & Shizuku Center", false));
+        TextView access = text("Root access পরীক্ষা হচ্ছে…", 12, MUTED, false);
+        body.addView(access, lp(-1, 42));
+        usageSummaryCard("SAFETY", "Thermal limit ও CPU/GPU frequency অপরিবর্তিত",
+                "এই প্যানেল overclock, thermal protection বন্ধ বা game/anti-cheat পরিবর্তন করে না।");
+        utilityAction("Root access status", "su অনুমতি পাওয়া গেলে UID 0 যাচাই হবে", "CHECK", () -> {
+            access.setText("Root access পরীক্ষা হচ্ছে…");
+            new Thread(() -> {
+                boolean ok = new RootPerformanceController(getApplicationContext()).hasRootAccess();
+                runOnUiThread(() -> access.setText(ok ? "ROOT: অনুমতি পাওয়া গেছে" :
+                        "ROOT: পাওয়া যায়নি বা অনুমতি দেওয়া হয়নি"));
+            }).start();
+        });
+        utilityAction("Kernel governor support", "শুধু kernel যে governor node প্রকাশ করে সেগুলো গণনা", "SCAN", () -> {
+            access.setText("Kernel support পরীক্ষা হচ্ছে…");
+            new Thread(() -> {
+                RootPerformanceController ctl = new RootPerformanceController(getApplicationContext());
+                String result = ctl.getGovernorSupportSummary();
+                runOnUiThread(() -> access.setText("Kernel support: " + result));
+            }).start();
+        });
+        utilityAction("Safe adaptive profile", "অতিরিক্ত গরম বা low-memory হলে সমর্থিত power-saving governor", "APPLY", () -> {
+            new Thread(() -> {
+                RootPerformanceController ctl = new RootPerformanceController(getApplicationContext());
+                android.content.Intent battery = registerReceiver(null,
+                        new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                int temp = battery == null ? 0 : battery.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0);
+                int thermal = 0;
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    try { thermal = getSystemService(android.os.PowerManager.class).getCurrentThermalStatus(); }
+                    catch (Exception ignored) {}
+                }
+                android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+                ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(memory);
+                int changed = ctl.applySmartAdaptiveProfile(memory.lowMemory, thermal, temp);
+                runOnUiThread(() -> showIOSMessage(changed > 0
+                        ? "সমর্থিত safe profile প্রয়োগ হয়েছে: " + changed
+                        : "পরিবর্তনের প্রয়োজন নেই বা kernel support নেই", Toast.LENGTH_LONG).show());
+            }).start();
+        });
+        utilityAction("Restore saved governor values", "এই অ্যাপ আগে যে মান সংরক্ষণ করেছে সেগুলো ফিরিয়ে দাও", "RESTORE", () -> {
+            new Thread(() -> {
+                int restored = new RootPerformanceController(getApplicationContext()).restoreOriginal();
+                runOnUiThread(() -> showIOSMessage("Restored: " + restored, Toast.LENGTH_LONG).show());
+            }).start();
+        });
+        utilityAction("Shizuku permission", "Shizuku service-এর অনুমতি ও অবস্থা Android-এর মাধ্যমে যাচাই", "OPEN",
+                () -> {
+                    try { startActivity(new Intent("moe.shizuku.manager.action.MANAGER")); }
+                    catch (Exception e) { showIOSMessage("Shizuku Manager ইনস্টল/চালু নেই", Toast.LENGTH_LONG).show(); }
+                });
+        usageSummaryCard("DEVICE COMPATIBILITY", "সব ফোনে সব control থাকবে না",
+                "Root prompt প্রথমবার এলে শুধু বিশ্বস্ত OVI X build-এর জন্য অনুমতি দেবে। Kernel node না থাকলে কোনো governor পরিবর্তন হবে না।");
+    }
+
+    private void buildDeviceHealthCenter() {
+        // Reuse the existing diagnostics implementation so health readings stay consistent.
+        buildDeviceDiagnostics();
+        usageSummaryCard("PROCESSOR", android.os.Build.HARDWARE,
+                android.os.Build.SUPPORTED_ABIS == null ? "CPU architecture unavailable"
+                        : android.os.Build.SUPPORTED_ABIS[0] + " • " + Runtime.getRuntime().availableProcessors() + " logical cores");
+        usageSummaryCard("ANDROID BUILD", android.os.Build.DISPLAY,
+                android.os.Build.VERSION.RELEASE + " • SDK " + android.os.Build.VERSION.SDK_INT);
+    }
+
+    private void buildSmartAppManager() {
+        banner("SMART APP MANAGER", "ইনস্টল করা অ্যাপ খুঁজে খোলো ও Android App Info দেখো", "REFRESH",
+                () -> showPage("Smart App Manager", false));
+        addSearch("অ্যাপের নাম লিখে খুঁজো...");
+        utilityAction("App permissions & defaults", "Android-এর মূল app settings", "OPEN",
+                () -> openAndroidSettings(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
+        List<ApplicationInfo> apps = new ArrayList<>();
+        try {
+            apps.addAll(getPackageManager().getInstalledApplications(PackageManager.GET_META_DATA));
+            java.util.Collections.sort(apps, (a,b) -> {
+                String an = getPackageManager().getApplicationLabel(a).toString();
+                String bn = getPackageManager().getApplicationLabel(b).toString();
+                return an.compareToIgnoreCase(bn);
+            });
+        } catch (Exception e) {
+            usageSummaryCard("APP LIST", "তালিকা পাওয়া যায়নি", "Android App Settings থেকে অ্যাপ পরিচালনা করো।");
+            return;
+        }
+        section("INSTALLED APPS", apps.size() + " APPS", null);
+        int shown = 0;
+        for (ApplicationInfo app : apps) {
+            if (app == null || getPackageName().equals(app.packageName)) continue;
+            String name;
+            try { name = getPackageManager().getApplicationLabel(app).toString(); }
+            catch (Exception e) { name = app.packageName; }
+            final String packageName = app.packageName;
+            LinearLayout card = row(); card.setGravity(Gravity.CENTER_VERTICAL);
+            pad(card, 9, 8, 9, 8); card.setBackground(shape(PANEL, 0, 13));
+            ImageView icon = new ImageView(this);
+            try { icon.setImageDrawable(getPackageManager().getApplicationIcon(app)); } catch (Exception ignored) {}
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            card.addView(icon, lp(38, 38));
+            LinearLayout details = column();
+            LinearLayout.LayoutParams dpv = new LinearLayout.LayoutParams(0, -2, 1);
+            dpv.leftMargin = dp(10);
+            details.addView(text(name, 12, WHITE, true));
+            details.addView(text(packageName, 8, MUTED, false));
+            card.addView(details, dpv);
+            TextView info = text("INFO", 9, PURPLE, true); info.setGravity(Gravity.CENTER);
+            card.addView(info, lp(48, 34));
+            LinearLayout.LayoutParams cp = lp(-1, -2); cp.bottomMargin = dp(5); body.addView(card, cp);
+            addSearchable(card, name + " " + packageName);
+            card.setOnClickListener(v -> {
+                try { Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+                    if (launch != null) startActivity(launch);
+                    else openAppInfo(packageName);
+                } catch (Exception e) { openAppInfo(packageName); }
+            });
+            info.setOnClickListener(v -> openAppInfo(packageName));
+            shown++;
+            if (shown >= 120) break;
+        }
+        usageSummaryCard("PRIVACY", "শুধু অ্যাপের নাম ও আইকন",
+                "এই প্যানেল অন্য অ্যাপের private data, message বা password পড়তে পারে না।");
+    }
+
+    private void openAppInfo(String packageName) {
+        try { Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + packageName)); startActivity(i); }
+        catch (Exception e) { showIOSMessage("App Info খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void buildNetworkAnalyzer() {
+        banner("NETWORK ANALYZER", "বর্তমান সংযোগের অবস্থা পরীক্ষা করো", "RECHECK",
+                () -> showPage("Network Analyzer", false));
+        android.net.ConnectivityManager cm =
+                (android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+        android.net.Network active = cm == null ? null : cm.getActiveNetwork();
+        android.net.NetworkCapabilities caps = active == null || cm == null ? null : cm.getNetworkCapabilities(active);
+        boolean connected = caps != null && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        String transport = "No active connection";
+        if (caps != null) {
+            if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) transport = "Wi-Fi";
+            else if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)) transport = "Mobile data";
+            else if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) transport = "Ethernet";
+            else if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) transport = "VPN";
+            else transport = "Connected";
+        }
+        usageSummaryCard("CONNECTION STATUS", connected ? "Connected" : "Not connected",
+                transport + (caps != null && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                        ? " • Internet validated" : " • Internet not verified"));
+        String address = "Not available";
+        try {
+            android.net.LinkProperties lpv = cm == null || active == null ? null : cm.getLinkProperties(active);
+            if (lpv != null) for (java.net.InetAddress ip : lpv.getLinkAddresses().stream()
+                    .map(android.net.LinkAddress::getAddress).collect(java.util.stream.Collectors.toList())) {
+                if (!ip.isLoopbackAddress()) { address = ip.getHostAddress(); break; }
+            }
+        } catch (Exception ignored) {}
+        usageSummaryCard("LOCAL IP ADDRESS", address, "লোকাল নেটওয়ার্কের ঠিকানা; public IP নয়।");
+        utilityAction("Wi-Fi & mobile network", "সংযোগ ও data settings", "OPEN",
+                () -> openAndroidSettings(android.provider.Settings.ACTION_WIRELESS_SETTINGS));
+        utilityAction("VPN settings", "VPN connection পরিচালনা", "OPEN",
+                () -> openAndroidSettings(android.provider.Settings.ACTION_VPN_SETTINGS));
+        TextView test = text("RUN INTERNET REACHABILITY TEST", 12, WHITE, true);
+        test.setGravity(Gravity.CENTER); test.setBackground(gradient(18, Color.rgb(85,55,130), Color.rgb(42,35,76)));
+        body.addView(test, lp(-1, 48));
+        test.setOnClickListener(v -> {
+            test.setText("TESTING…");
+            new Thread(() -> {
+                long start = android.os.SystemClock.elapsedRealtime();
+                String result;
+                java.net.HttpURLConnection connection = null;
+                try {
+                    connection = (java.net.HttpURLConnection)new URL("https://connectivitycheck.gstatic.com/generate_204").openConnection();
+                    connection.setConnectTimeout(5000); connection.setReadTimeout(5000);
+                    connection.setUseCaches(false);
+                    int code = connection.getResponseCode();
+                    long ms = android.os.SystemClock.elapsedRealtime() - start;
+                    result = (code == 204 || (code >= 200 && code < 400))
+                            ? "Reachability OK • " + ms + " ms" : "Server response: " + code;
+                } catch (Exception e) { result = "Test failed • Internet/server unavailable"; }
+                finally { if (connection != null) connection.disconnect(); }
+                final String finalResult = result;
+                runOnUiThread(() -> { if (test.getParent() != null) test.setText(finalResult); });
+            }).start();
+        });
+        usageSummaryCard("TEST NOTE", "Latency is not a full speed test",
+                "এই পরীক্ষা শুধু একটি HTTPS endpoint-এ পৌঁছানো যাচ্ছে কি না ও আনুমানিক response time দেখায়।");
+    }
+
+    private void buildGameDashboard() {
+        banner("GAME DASHBOARD", "গেম ও device tools এক জায়গায়", "REFRESH",
+                () -> showPage("Game Dashboard", false));
+        utilityAction("Game Mode", "বিদ্যমান OVI X Game Mode controls", "OPEN", () -> showPage("Game Mode"));
+        utilityAction("Game library", "ইনস্টল করা ও তালিকাভুক্ত গেম", "OPEN", () -> showPage("Games"));
+        utilityAction("Device health", "Battery, RAM, storage ও thermal status", "OPEN", () -> showPage("Device Health Center"));
+        utilityAction("Game session activity", "Android Usage Access থাকলে usage report", "OPEN", () -> showPage("Activity"));
+        utilityAction("Floating Game Panel", "বিদ্যমান floating controls", "OPEN", () -> showPage("Game Mode"));
+        usageSummaryCard("PERFORMANCE INFO", "শুধু Android-প্রদত্ত তথ্য",
+                "FPS/MPS সব ফোনে third-party app থেকে নির্ভরযোগ্যভাবে পাওয়া যায় না; কোনো game file বা anti-cheat পরিবর্তন করা হয় না।");
+    }
+
+    private void buildPersonalizationStudio() {
+        banner("PERSONALIZATION STUDIO", "অ্যাপের থিম ও motion পছন্দমতো সাজাও", "REFRESH",
+                () -> showPage("Personalization Studio", false));
+        section("COLOR APPEARANCE", null, null);
+        LinearLayout themes = row();
+        String[] names = {"☀  LIGHT", "☾  DARK"};
+        for (int i=0;i<2;i++) {
+            final boolean dark = i == 1;
+            LinearLayout option = column(); option.setGravity(Gravity.CENTER);
+            pad(option, 12, 15, 12, 15);
+            option.setBackground(shape(darkMode == dark ? PANEL2 : PANEL, darkMode == dark ? PURPLE2 : 0, 15));
+            option.addView(text(names[i], 12, WHITE, true));
+            option.addView(text(darkMode == dark ? "ACTIVE" : "TAP TO APPLY", 8, MUTED, false));
+            LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(0, -2, 1);
+            op.setMargins(dp(3),0,dp(3),0); themes.addView(option, op);
+            option.setOnClickListener(v -> setDarkMode(dark));
+        }
+        body.addView(themes);
+        section("MOTION", null, null);
+        boolean reduced = localPrefs().getBoolean("reduce_motion", false);
+        Switch reduce = new Switch(this); reduce.setText("Reduce motion"); reduce.setTextColor(WHITE);
+        reduce.setChecked(reduced);
+        body.addView(reduce, lp(-1, 48));
+        reduce.setOnCheckedChangeListener((button, checked) -> {
+            localPrefs().edit().putBoolean("reduce_motion", checked).apply();
+            showIOSMessage(checked ? "কম অ্যানিমেশন চালু" : "স্বাভাবিক অ্যানিমেশন চালু", Toast.LENGTH_SHORT).show();
+        });
+        utilityAction("Wallpaper settings", "ডিভাইসের wallpaper picker/settings", "OPEN",
+                () -> openWallpaperPicker());
+        utilityAction("Display settings", "Font size, display size ও refresh rate", "OPEN",
+                () -> openAndroidSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+        usageSummaryCard("PREVIEW", "পরিবর্তন সঙ্গে সঙ্গে সংরক্ষিত",
+                "থিম ও Reduce Motion সেটিংস এই ফোনে local preference হিসেবে রাখা হয়।");
+    }
+
+    private void buildNotificationCenter() {
+        banner("NOTIFICATION CENTER", "OVI X-এর প্রকাশিত ঘোষণা ও update তথ্য", "REFRESH",
+                () -> showPage("Notification Center", false));
+        utilityAction("Check app update", "প্রকাশিত version metadata আবার পরীক্ষা করো", "CHECK",
+                () -> { checkForUpdateNotice(); showIOSMessage("Update check শুরু হয়েছে", Toast.LENGTH_SHORT).show(); });
+        section("LATEST ANNOUNCEMENTS", null, null);
+        TextView loading = text("ঘোষণা লোড হচ্ছে…", 11, MUTED, false);
+        body.addView(loading, lp(-1, 44));
+        FirebaseFirestore.getInstance().collection("notices")
+                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(50).get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!"Notification Center".equals(currentPage) || loading.getParent() == null) return;
+                    body.removeView(loading);
+                    if (snapshot.isEmpty()) {
+                        usageSummaryCard("NO ANNOUNCEMENTS", "এখনো কোনো ঘোষণা নেই",
+                                "Admin নতুন notice প্রকাশ করলে এখানে দেখা যাবে।");
+                        return;
+                    }
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                        String title = doc.getString("title");
+                        String message = doc.getString("message");
+                        if (title == null || title.trim().isEmpty()) title = "OVI X Notice";
+                        if (message == null) message = doc.getString("description");
+                        if (message == null) message = "";
+                        usageSummaryCard("ANNOUNCEMENT", title, message);
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    if (loading.getParent() != null) loading.setText("ঘোষণা পাওয়া যায়নি • Internet / Firestore access পরীক্ষা করো।");
+                });
+        usageSummaryCard("PRIVACY", "এখানে শুধু প্রকাশিত public notice",
+                "ব্যক্তিগত notification বা অন্য অ্যাপের message পড়া হয় না।");
+    }
+
+    private void pickLocalFiles(String mime, String title) {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(mime);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(i, 9412);
+        } catch (Exception e) { showIOSMessage(title + " picker খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void buildSmartFileCenter() {
+        banner("SMART FILE CENTER", "ফোনের ছবি, ভিডিও, অডিও ও ডকুমেন্ট বেছে নাও", "REFRESH",
+                () -> showPage("Smart File Center", false));
+        utilityAction("Photos & images", "Android photo picker / document provider", "BROWSE",
+                () -> pickLocalFiles("image/*", "Photo"));
+        utilityAction("Videos", "ডিভাইসের video files বেছে নাও", "BROWSE",
+                () -> pickLocalFiles("video/*", "Video"));
+        utilityAction("Audio", "Music ও audio files বেছে নাও", "BROWSE",
+                () -> pickLocalFiles("audio/*", "Audio"));
+        utilityAction("Documents", "PDF, DOC ও অন্যান্য ফাইল", "BROWSE",
+                () -> pickLocalFiles("*/*", "Document"));
+        utilityAction("OVI X published files", "অ্যাপের প্রকাশিত download তালিকা", "OPEN",
+                () -> showPage("Files"));
+        utilityAction("System downloads", "Android Downloads screen", "OPEN",
+                () -> { try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); }
+                    catch (Exception e) { showIOSMessage("Downloads খোলা যায়নি", Toast.LENGTH_SHORT).show(); } });
+        usageSummaryCard("FILE ACCESS", "তুমি নিজে যে ফাইল বেছে নেবে",
+                "Android file picker-এর মাধ্যমে নির্বাচিত ফাইলেই access থাকে; অন্য ফাইল গোপনে scan করা হয় না।");
     }
 
     private void addImageBanner(int resId, int height) {
@@ -1591,9 +2098,11 @@ public class MainActivity extends Activity {
         LinearLayout r = row();
         TextView a = text(title, 16, WHITE, true);
         r.addView(a, new LinearLayout.LayoutParams(0, dp(40), 1));
-        TextView b = text(action, 11, MUTED, true);
-        r.addView(b);
-        if (click != null) b.setOnClickListener(v -> click.run());
+        if (action != null && !action.trim().isEmpty()) {
+            TextView b = text(action, 11, MUTED, true);
+            r.addView(b);
+            if (click != null) b.setOnClickListener(v -> click.run());
+        }
         body.addView(r);
     }
 
@@ -2082,6 +2591,98 @@ public class MainActivity extends Activity {
             animatePress(floatingPanelCard);
             requestFloatingAlertPermission();
         });
+
+        // Feature directory is available from Settings so Home stays focused.
+    }
+
+    private void addHomeFeatureDirectory() {
+        section("FEATURE LIBRARY", "সব অ্যাপ ফিচার এক জায়গায়", null);
+        addHomeFeatureGroup("DISCOVER", new String[][]{
+            {"Games", "গেম খুঁজে নাও", "game", "Games"},
+            {"Apps", "অ্যাপ ও টুলস", "apps", "Apps"},
+            {"Online Tools", "অনলাইন সার্ভিস", "tools", "Online"},
+            {"Reels", "ছোট ভিডিও", "video", "Reels"}
+        });
+        addHomeFeatureGroup("COMMUNITY & MEDIA", new String[][]{
+            {"Community", "কমিউনিটির সঙ্গে যুক্ত হও", "chat", "Community"},
+            {"Messenger", "মেসেজ ও চ্যাট", "chat", "Messenger"},
+            {"Videos & Music", "ভিডিও ও মিউজিক", "music", "Videos & Music"},
+            {"Files", "ফাইল লাইব্রেরি", "files", "Files"}
+        });
+        addHomeFeatureGroup("TOOLS & ACCOUNT", new String[][]{
+            {"Education", "শেখা ও পড়াশোনা", "education", "Education"},
+            {"Marketplace", "কমিউনিটি মার্কেট", "apps", "Marketplace"},
+            {"Connection Check", "নেটওয়ার্ক পরীক্ষা", "tools", "Connection Check"},
+            {"Support", "সাহায্য ও যোগাযোগ", "info", "Support"},
+            {"Saved Items", "সেভ করা আইটেম", "saved", "Saved Items"},
+            {"Recent Activity", "সাম্প্রতিক কার্যক্রম", "activity", "Recent Activity"},
+            {"VIP Zone", "সদস্যদের জায়গা", "vip", "VIP Zone"},
+            {"Wallet", "ওয়ালেট ও পেমেন্ট", "vip", "Wallet"},
+            {"Downloads", "ডাউনলোড করা ফাইল", "download", "Downloads"},
+            {"How to Use", "ব্যবহার নির্দেশিকা", "info", "How to Use"},
+            {"Activity", "অ্যাপ ব্যবহারের রিপোর্ট", "activity", "Activity"},
+            {"Profile", "অ্যাকাউন্ট ও প্রোফাইল", "profile", "Profile"}
+        });
+        addHomeFeatureGroup("MORE CATEGORIES", new String[][]{
+            {"Video & Editing", "ভিডিও এডিটিং টুলস", "video", "Video & Editing"},
+            {"Photo & Design", "ছবি ও ডিজাইন টুলস", "design", "Photo & Design"},
+            {"Music & Audio", "মিউজিক ও অডিও টুলস", "music", "Music & Audio"},
+            {"Social & Communication", "সোশ্যাল অ্যাপ", "chat", "Social & Communication"},
+            {"Productivity", "কাজের ও প্রোডাক্টিভিটি টুলস", "tools", "Productivity"},
+            {"Wallpapers & Themes", "ওয়ালপেপার ও থিম", "apps", "Wallpapers & Themes"},
+            {"Books & PDF", "বই ও PDF", "books", "Books & PDF"},
+            {"Admission & Study", "ভর্তি ও পড়াশোনা", "education", "Admission & Study"}
+        });
+    }
+
+    private void addHomeFeatureGroup(String heading, String[][] features) {
+        section(heading, null, null);
+        for (int i = 0; i < features.length; i += 2) {
+            LinearLayout featureRow = row();
+            for (int j = i; j < Math.min(i + 2, features.length); j++) {
+                String[] feature = features[j];
+                String title = feature[0];
+                String subtitle = feature[1];
+                String iconKey = feature[2];
+                String destination = feature[3];
+
+                LinearLayout tile = row();
+                tile.setGravity(Gravity.CENTER_VERTICAL);
+                pad(tile, 10, 10, 9, 10);
+                tile.setBackground(shape(PANEL,
+                    darkMode ? Color.rgb(61, 64, 75) : Color.rgb(228, 230, 237), 17));
+                AppIconView icon = new AppIconView(iconKey, PURPLE);
+                tile.addView(icon, lp(36, 36));
+
+                LinearLayout labels = column();
+                LinearLayout.LayoutParams labelsParams =
+                    new LinearLayout.LayoutParams(0, -2, 1);
+                labelsParams.leftMargin = dp(9);
+                labels.addView(text(title, 11, WHITE, true));
+                TextView detail = text(subtitle, 9, MUTED, false);
+                detail.setMaxLines(2);
+                LinearLayout.LayoutParams detailParams = lp(-1, -2);
+                detailParams.topMargin = dp(3);
+                labels.addView(detail, detailParams);
+                tile.addView(labels, labelsParams);
+
+                LinearLayout.LayoutParams tileParams =
+                    new LinearLayout.LayoutParams(0, dp(70), 1);
+                tileParams.setMargins(dp(3), dp(3), dp(3), dp(3));
+                featureRow.addView(tile, tileParams);
+                tile.setContentDescription(title + ". " + subtitle);
+                tile.setOnClickListener(v -> {
+                    animatePress(tile);
+                    showPage(destination);
+                });
+            }
+            if (features.length % 2 != 0 && i + 1 >= features.length) {
+                View spacer = new View(this);
+                featureRow.addView(spacer,
+                    new LinearLayout.LayoutParams(0, dp(70), 1));
+            }
+            body.addView(featureRow);
+        }
     }
 
     private Intent getGameLaunchIntent(String gameName, String packageName) {
@@ -2096,15 +2697,88 @@ public class MainActivity extends Activity {
         return launch;
     }
 
+    // A clean iOS-inspired launch handoff: no fake RAM/FPS claims or spinning game logo.
+    private void showGameLaunchTransition(String gameName, String packageName, Intent launch) {
+        final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        final FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(Color.rgb(8, 7, 15));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setGravity(Gravity.CENTER);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(28), dp(28), dp(28), dp(28));
+        FrameLayout.LayoutParams contentParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER);
+        overlay.addView(content, contentParams);
+
+        ImageView icon = new ImageView(this);
+        try { icon.setImageDrawable(getPackageManager().getApplicationIcon(packageName)); }
+        catch (Exception ignored) { icon.setImageResource(android.R.drawable.sym_def_app_icon); }
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setPadding(dp(12), dp(12), dp(12), dp(12));
+        icon.setBackground(shape(Color.rgb(28, 20, 45), PURPLE, 26));
+        content.addView(icon, lp(82, 82));
+
+        TextView title = text(gameName, 21, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleParams = lp(-1, -2);
+        titleParams.topMargin = dp(22);
+        content.addView(title, titleParams);
+
+        TextView subtitle = text("Opening your game", 13, Color.rgb(190, 183, 207), false);
+        subtitle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams subtitleParams = lp(-1, -2);
+        subtitleParams.topMargin = dp(7);
+        content.addView(subtitle, subtitleParams);
+
+        View track = new View(this);
+        track.setBackground(shape(Color.rgb(48, 39, 65), Color.TRANSPARENT, 20));
+        LinearLayout.LayoutParams trackParams = lp(150, 3);
+        trackParams.topMargin = dp(25);
+        content.addView(track, trackParams);
+
+        View progress = new View(this);
+        progress.setBackground(gradient(20, Color.rgb(190, 120, 255), Color.rgb(111, 65, 220)));
+        FrameLayout progressFrame = new FrameLayout(this);
+        progressFrame.addView(progress, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        track.setVisibility(View.INVISIBLE);
+        content.addView(progressFrame, new LinearLayout.LayoutParams(dp(150), dp(3)));
+        progress.setScaleX(0.02f);
+        progress.setPivotX(0f);
+
+        decor.addView(overlay, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.setAlpha(0f);
+        content.setScaleX(0.96f);
+        content.setScaleY(0.96f);
+        overlay.animate().alpha(1f).setDuration(180).start();
+        content.animate().scaleX(1f).scaleY(1f).setDuration(360).start();
+        progress.animate().scaleX(1f).setDuration(650).setInterpolator(new LinearInterpolator()).start();
+
+        overlay.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            try {
+                decor.removeView(overlay);
+                startActivity(launch, android.app.ActivityOptions.makeCustomAnimation(
+                        this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle());
+            } catch (Exception error) {
+                try { decor.removeView(overlay); } catch (Exception ignored) {}
+                showIOSMessage("গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }, 760);
+    }
+
     private void launchGameNormally(String gameName, String packageName) {
         try {
             Intent launch = getGameLaunchIntent(gameName, packageName);
             if (launch == null) return;
             localPrefs().edit().putBoolean("game_mode_enabled", false).apply();
             stopService(new Intent(this, GameModeService.class));
-            startActivity(launch);
+            showGameLaunchTransition(gameName, packageName, launch);
         } catch (Exception error) {
-            showIOSMessage( "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            showIOSMessage("গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2113,15 +2787,15 @@ public class MainActivity extends Activity {
             Intent launch = getGameLaunchIntent(gameName, packageName);
             if (launch == null) return;
             if (!hasGameModeAccess()) {
-                showIOSMessage( "গেম মোডের জন্য Root অথবা Shizuku অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
+                showIOSMessage("গেম মোডের জন্য Root অথবা Shizuku অনুমতি প্রয়োজন", Toast.LENGTH_LONG).show();
                 requestGameModeAccess();
                 return;
             }
             localPrefs().edit().putBoolean("game_mode_enabled", true).apply();
             startGameModeMonitor();
-            startActivity(launch);
+            showGameLaunchTransition(gameName, packageName, launch);
         } catch (Exception error) {
-            showIOSMessage( "গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            showIOSMessage("গেম চালু করা যায়নি: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -3245,6 +3919,259 @@ public class MainActivity extends Activity {
         }, "OVIX-FullDeviceScan").start();
 
         section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        section("DEVICE DIAGNOSTICS", "OPEN", () -> showPage("Device Diagnostics"));
+    }
+
+    private void buildFreeFireUidChecker() {
+        banner("FREE FIRE UID CHECKER", "Look up public player profile information", "CLEAR",
+                () -> showPage("Free Fire UID Checker", false));
+
+        usageSummaryCard("PLAYER LOOKUP", "Search by UID",
+                "Enter a Free Fire player UID to request the profile from the external service.");
+
+        EditText uidInput = new EditText(this);
+        uidInput.setSingleLine(true);
+        uidInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        uidInput.setTextSize(16);
+        uidInput.setTextColor(WHITE);
+        uidInput.setHintTextColor(MUTED);
+        uidInput.setHint("Enter Player UID");
+        uidInput.setPadding(dp(15), 0, dp(15), 0);
+        uidInput.setBackground(shape(PANEL2, PURPLE2, 16));
+        LinearLayout.LayoutParams inputParams = lp(-1, 52);
+        inputParams.bottomMargin = dp(10);
+        body.addView(uidInput, inputParams);
+
+        TextView search = text("SEARCH PLAYER  →", 13, WHITE, true);
+        search.setGravity(Gravity.CENTER);
+        search.setBackground(gradient(16, Color.rgb(126, 67, 170), Color.rgb(67, 91, 185)));
+        body.addView(search, lp(-1, 48));
+
+        TextView status = text("Ready to search", 11, MUTED, false);
+        LinearLayout.LayoutParams statusParams = lp(-1, -2);
+        statusParams.topMargin = dp(10);
+        body.addView(status, statusParams);
+
+        LinearLayout results = column();
+        LinearLayout.LayoutParams resultsParams = lp(-1, -2);
+        resultsParams.topMargin = dp(12);
+        body.addView(results, resultsParams);
+
+        TextView privacy = text("Privacy: the UID you enter is sent to a third-party lookup API. Do not enter passwords, OTPs, or account credentials.",
+                10, MUTED, false);
+        privacy.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams privacyParams = lp(-1, -2);
+        privacyParams.topMargin = dp(15);
+        body.addView(privacy, privacyParams);
+
+        search.setOnClickListener(v -> {
+            String uid = uidInput.getText().toString().trim();
+            if (!uid.matches("[0-9]{5,15}")) {
+                uidInput.setError("Enter a valid numeric UID");
+                return;
+            }
+            search.setEnabled(false);
+            search.setAlpha(0.6f);
+            status.setText("Connecting to player info service…");
+            results.removeAllViews();
+
+            new Thread(() -> {
+                HttpURLConnection connection = null;
+                String responseText = "";
+                int responseCode = -1;
+                String errorMessage = null;
+                try {
+                    URL endpoint = new URL("https://auraffxserverinfocheckerapi.onrender.com/api/player?uid=" + Uri.encode(uid));
+                    connection = (HttpURLConnection) endpoint.openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(12000);
+                    connection.setReadTimeout(18000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "OVI-X-Panel");
+                    responseCode = connection.getResponseCode();
+                    InputStream stream = responseCode >= 200 && responseCode < 400
+                            ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream != null) {
+                        java.util.Scanner scanner = new java.util.Scanner(stream, "UTF-8").useDelimiter("\\A");
+                        responseText = scanner.hasNext() ? scanner.next() : "";
+                        scanner.close();
+                    }
+                    if (responseCode < 200 || responseCode >= 300) {
+                        errorMessage = "Service returned HTTP " + responseCode;
+                    }
+                } catch (Exception error) {
+                    errorMessage = error.getMessage() == null ? "Network request failed" : error.getMessage();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+
+                final String payload = responseText;
+                final String failure = errorMessage;
+                final int code = responseCode;
+                runOnUiThread(() -> {
+                    search.setEnabled(true);
+                    search.setAlpha(1f);
+                    if (isFinishing()) return;
+                    if (failure != null) {
+                        status.setText("Lookup failed • " + failure);
+                        return;
+                    }
+                    try {
+                        JSONObject json = new JSONObject(payload);
+                        if (json.length() == 0) {
+                            status.setText("No player information was returned.");
+                            return;
+                        }
+                        status.setText("Player data received • HTTP " + code);
+                        addPlayerInfoRows(results, json);
+                    } catch (Exception parseError) {
+                        status.setText("The service returned an unreadable response.");
+                        TextView detail = text(payload.length() > 1200
+                                ? payload.substring(0, 1200) : payload, 10, MUTED, false);
+                        detail.setTextIsSelectable(true);
+                        results.addView(detail, lp(-1, -2));
+                    }
+                });
+            }).start();
+        });
+    }
+
+    private void addPlayerInfoRows(LinearLayout container, JSONObject data) {
+        java.util.Iterator<String> keys = data.keys();
+        boolean added = false;
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object raw = data.opt(key);
+            if (raw == null || raw == JSONObject.NULL) continue;
+            String value = raw instanceof JSONObject || raw instanceof JSONArray
+                    ? raw.toString() : String.valueOf(raw);
+            if (value.trim().isEmpty()) continue;
+            LinearLayout card = column();
+            pad(card, 13, 11, 13, 11);
+            card.setBackground(shape(PANEL, PURPLE2, 15));
+            card.addView(text(key.replace('_', ' ').toUpperCase(Locale.ROOT), 9, MUTED, true));
+            TextView valueView = text(value, 13, WHITE, false);
+            valueView.setTextIsSelectable(true);
+            valueView.setLineSpacing(dp(2), 1f);
+            LinearLayout.LayoutParams valueParams = lp(-1, -2);
+            valueParams.topMargin = dp(5);
+            card.addView(valueView, valueParams);
+            LinearLayout.LayoutParams cardParams = lp(-1, -2);
+            cardParams.bottomMargin = dp(7);
+            container.addView(card, cardParams);
+            added = true;
+        }
+        if (!added) {
+            container.addView(text("No public player fields were returned.", 12, MUTED, false),
+                    lp(-1, -2));
+        }
+    }
+
+    private void buildDeviceDiagnostics() {
+        banner("Device Health Center".equals(currentPage) ? "DEVICE HEALTH CENTER" : "DEVICE DIAGNOSTICS",
+                "Live hardware and battery information", "RESCAN",
+                () -> showPage(currentPage, false));
+
+        String deviceName = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+        usageSummaryCard("DEVICE", deviceName,
+                "Android " + android.os.Build.VERSION.RELEASE + " • API " + android.os.Build.VERSION.SDK_INT);
+
+        android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+        android.app.ActivityManager activityManager =
+                (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (activityManager != null) activityManager.getMemoryInfo(memory);
+        long totalRam = Math.max(0L, memory.totalMem);
+        long availableRam = Math.max(0L, memory.availMem);
+        long usedRam = Math.max(0L, totalRam - availableRam);
+        usageSummaryCard("SYSTEM MEMORY",
+                String.format(Locale.US, "%.2f GB used / %.2f GB total",
+                        usedRam / 1073741824d, totalRam / 1073741824d),
+                String.format(Locale.US, "%.2f GB available • System-wide memory",
+                        availableRam / 1073741824d));
+
+        try {
+            android.os.StatFs storage = new android.os.StatFs(Environment.getDataDirectory().getPath());
+            long totalStorage = storage.getTotalBytes();
+            long freeStorage = storage.getAvailableBytes();
+            usageSummaryCard("INTERNAL STORAGE",
+                    String.format(Locale.US, "%.1f GB free / %.1f GB total",
+                            freeStorage / 1073741824d, totalStorage / 1073741824d),
+                    "Available internal shared storage reported by Android");
+        } catch (Exception error) {
+            usageSummaryCard("INTERNAL STORAGE", "Unavailable", "Android did not provide storage details");
+        }
+
+        android.content.Intent battery = registerReceiver(null,
+                new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        if (battery != null) {
+            int level = battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+            int percent = level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1;
+            int tempTenths = battery.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+            int health = battery.getIntExtra(android.os.BatteryManager.EXTRA_HEALTH,
+                    android.os.BatteryManager.BATTERY_HEALTH_UNKNOWN);
+            String healthText;
+            switch (health) {
+                case android.os.BatteryManager.BATTERY_HEALTH_GOOD: healthText = "Good"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_OVERHEAT: healthText = "Overheat"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_DEAD: healthText = "Dead"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE: healthText = "Over voltage"; break;
+                case android.os.BatteryManager.BATTERY_HEALTH_COLD: healthText = "Cold"; break;
+                default: healthText = "Not reported";
+            }
+            usageSummaryCard("BATTERY", percent >= 0 ? percent + "% • " + healthText : healthText,
+                    "Battery level and health status reported by the device");
+            usageSummaryCard("BATTERY TEMPERATURE", tempTenths >= 0
+                    ? String.format(Locale.US, "%.1f°C", tempTenths / 10f) : "Not available",
+                    "Battery sensor reading; this is not CPU or GPU temperature");
+        } else {
+            usageSummaryCard("BATTERY", "Unavailable", "Battery information was not returned");
+        }
+
+        float refreshRate = 0f;
+        try {
+            android.view.Display display = getWindowManager().getDefaultDisplay();
+            if (display != null) refreshRate = display.getRefreshRate();
+        } catch (Exception ignored) {}
+        usageSummaryCard("DISPLAY REFRESH RATE", refreshRate > 0f
+                ? String.format(Locale.US, "%.0f Hz", refreshRate) : "Not available",
+                "Screen refresh rate • Not the game's actual FPS");
+
+        String thermalText = "Not available on this Android version";
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (power != null) {
+                    switch (power.getCurrentThermalStatus()) {
+                        case android.os.PowerManager.THERMAL_STATUS_NONE: thermalText = "Normal"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_LIGHT: thermalText = "Light"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_MODERATE: thermalText = "Moderate"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_SEVERE: thermalText = "Severe"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_CRITICAL: thermalText = "Critical"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_EMERGENCY: thermalText = "Emergency"; break;
+                        case android.os.PowerManager.THERMAL_STATUS_SHUTDOWN: thermalText = "Shutdown"; break;
+                        default: thermalText = "Unknown";
+                    }
+                }
+            } catch (Exception ignored) { thermalText = "Not exposed by this device"; }
+        }
+        usageSummaryCard("ANDROID THERMAL STATUS", thermalText,
+                "System thermal status • Sensor availability varies by device");
+
+        android.os.PowerManager powerManager = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        usageSummaryCard("POWER MODE", powerManager != null && powerManager.isPowerSaveMode()
+                ? "Battery Saver ON" : "Standard power mode",
+                "Android power-saving state");
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        usageSummaryCard("PROCESSOR", Runtime.getRuntime().availableProcessors() + " available cores",
+                abis == null || abis.length == 0 ? "ABI information unavailable"
+                        : "Supported ABI: " + abis[0]);
+
+        section("GAME MODE", "OPEN", () -> showPage("Game Mode"));
+        TextView note = text("OVI X reports only values Android exposes. Display Hz is not game FPS, and battery temperature is not CPU/GPU temperature. No hidden game data is read.",
+                10, MUTED, false);
+        note.setLineSpacing(dp(3), 1f);
+        body.addView(note, lp(-1, -2));
     }
 
     private void buildConnectionCheck() {
@@ -4273,10 +5200,12 @@ public class MainActivity extends Activity {
         addSearch("Search featured collection...");
         banner("OVI X VIP ZONE", "বিশেষভাবে সাজানো রিসোর্স ও জনপ্রিয় সার্ভিসের সংগ্রহ",
             "REFRESH", () -> showPage("VIP Zone"));
-        TextView notice=text("VIP ডিজাইনটি এখন প্রিভিউ। এখানে বাস্তব টাকা কাটা বা পেইড সদস্যপদ চালু নেই।",10,MUTED,false);
+        TextView notice=text("এখানে কোনো পেমেন্ট বা VIP কেনাকাটা চালু নেই। সদস্য পরিচিতি ও প্রকাশিত রিসোর্স ব্যবহার করা যাবে।",10,MUTED,false);
         pad(notice,12,10,12,10);
         notice.setBackground(shape(PANEL,Color.rgb(61,105,100),14));
         body.addView(notice,lp(-1,-2));
+        section("COMMUNITY","সদস্য পরিচিতি",null);
+        addSettingsAction("Community Board","শুধু নিজের Discovery চালু করা সদস্যদের তালিকা","explore",()->showPage("Community Board"),false);
         section("CREATE & DESIGN","",null);
         addWebEntry("Canva","ডিজাইন, পোস্টার ও টেমপ্লেট","https://www.canva.com","Online","Create");
         addWebEntry("CapCut","ভিডিও এডিটিং ও ক্রিয়েটিভ টুল","https://www.capcut.com","Online","Create");
@@ -4295,23 +5224,42 @@ public class MainActivity extends Activity {
     }
 
     private void addVipMembershipCard() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        boolean signedIn = user != null && !user.isAnonymous();
+        String displayName = signedIn && user.getDisplayName() != null
+            && !user.getDisplayName().trim().isEmpty() ? user.getDisplayName().trim() : "OVI X Member";
         LinearLayout card=column();
-        pad(card,16,15,16,15);
-        card.setBackground(gradient(22,Color.rgb(77,24,57),Color.rgb(31,16,34),Color.rgb(13,12,20)));
-        card.setElevation(dp(7));
+        pad(card,18,17,18,17);
+        card.setBackground(gradient(24,Color.rgb(87,35,76),Color.rgb(42,24,53),Color.rgb(17,17,28)));
+        card.setElevation(dp(8));
         LinearLayout top=row();
-        TextView brand=text("OVI X",25,WHITE,true);
-        top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        top.addView(text("◇",30,Color.rgb(255,125,183),true));
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout brandBox=column();
+        brandBox.addView(text("OVI X",25,Color.WHITE,true));
+        brandBox.addView(text("ROYAL MEMBER CARD",9,Color.rgb(238,198,224),true));
+        top.addView(brandBox,new LinearLayout.LayoutParams(0,-2,1));
+        TextView emblem=text("✦",30,Color.rgb(255,211,145),true);
+        emblem.setGravity(Gravity.CENTER);
+        top.addView(emblem,lp(42,42));
         card.addView(top);
-        card.addView(text("VIP MEMBER PREVIEW",13,Color.rgb(255,195,215),true));
-        TextView sub=text("Premium look • Personal profile • Member benefits",10,MUTED,false);
-        LinearLayout.LayoutParams sp=lp(-1,-2); sp.topMargin=dp(9); card.addView(sub,sp);
-        TextView status=text("VIP DESIGN PREVIEW",9,Color.rgb(255,210,225),true);
-        status.setGravity(Gravity.CENTER); status.setPadding(dp(12),dp(7),dp(12),dp(7));
-        status.setBackground(shape(Color.rgb(72,27,53),Color.rgb(236,164,193),18));
-        LinearLayout.LayoutParams st=lp(-2,30); st.topMargin=dp(12); card.addView(status,st);
-        LinearLayout.LayoutParams p=lp(-1,-2); p.bottomMargin=dp(12); body.addView(card,p);
+        TextView name=text(displayName,19,Color.WHITE,true);
+        LinearLayout.LayoutParams nameParams=lp(-1,-2);nameParams.topMargin=dp(18);card.addView(name,nameParams);
+        TextView memberId=text(signedIn ? "MEMBER ID  •  "+getOviMemberId(user) : "SIGN IN TO GET YOUR MEMBER ID",
+            10,Color.rgb(226,211,230),true);
+        LinearLayout.LayoutParams idParams=lp(-1,-2);idParams.topMargin=dp(5);card.addView(memberId,idParams);
+        LinearLayout details=row();details.setGravity(Gravity.CENTER_VERTICAL);
+        TextView status=text(signedIn ? "COMMUNITY MEMBER" : "GUEST ACCESS",9,Color.rgb(255,224,190),true);
+        status.setPadding(dp(11),dp(7),dp(11),dp(7));
+        status.setBackground(shape(Color.rgb(76,47,72),Color.rgb(171,117,155),18));
+        details.addView(status,new LinearLayout.LayoutParams(0,-2,1));
+        TextView action=text(signedIn ? "PROFILE  ›" : "SIGN IN  ›",10,Color.WHITE,true);
+        action.setGravity(Gravity.CENTER);
+        action.setPadding(dp(12),dp(8),dp(12),dp(8));
+        action.setBackground(shape(Color.rgb(103,63,95),Color.rgb(191,137,168),15));
+        details.addView(action);
+        LinearLayout.LayoutParams detailsParams=lp(-1,-2);detailsParams.topMargin=dp(18);card.addView(details,detailsParams);
+        action.setOnClickListener(v->showPage(signedIn ? "Profile" : "Login"));
+        LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(12);body.addView(card,p);
     }
 
     private void addCoinWallet() {
@@ -4531,6 +5479,21 @@ public class MainActivity extends Activity {
                 showPage("Settings",false);
             },false);
 
+        section("MOTION & FEEDBACK","অ্যানিমেশন ও ব্যবহার অভিজ্ঞতা",null);
+        boolean reduceMotion = localPrefs().getBoolean("reduce_motion", false);
+        addSettingsAction("Reduce Motion", reduceMotion
+            ? "কম অ্যানিমেশন চালু আছে" : "Soft page ও button animation চালু আছে",
+            "activity", () -> {
+                boolean next = !localPrefs().getBoolean("reduce_motion", false);
+                localPrefs().edit().putBoolean("reduce_motion", next).apply();
+                showPage("Settings", false);
+            }, false);
+
+        section("SMART TOOLS","দৈনন্দিন কাজে ব্যবহারযোগ্য টুল",null);
+        addSettingsAction("Smart Notes","নিজের নোট ফোনেই সংরক্ষণ করো","file",()->showPage("Smart Notes"),false);
+        addSettingsAction("Smart Planner","কাজের তালিকা তৈরি ও সম্পন্ন চিহ্নিত করো","activity",()->showPage("Smart Planner"),false);
+        addSettingsAction("Community Board","সদস্যদের opt-in public directory","explore",()->showPage("Community Board"),false);
+
         section("GAMING & ACTIVITY","গেমিং ও ব্যবহার রিপোর্ট",null);
         addSettingsAction("Game Mode","Game detection, DND ও gaming preferences","boost",()->showPage("Game Mode"),false);
         addSettingsAction("Activity Report","Screen time, app usage ও gaming time","activity",()->showPage("Activity"),false);
@@ -4541,10 +5504,13 @@ public class MainActivity extends Activity {
 
         section("HELP & APP INFORMATION","সহায়তা ও অ্যাপের তথ্য",null);
         addSettingsAction("Help & Support","সহায়তা ও যোগাযোগ","chat",()->showPage("Support"),false);
-        addSettingsAction("App Version","OVI X • Version "+BuildConfig.VERSION_NAME,"info",
-            ()->showIOSMessage("OVI X • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
+        addSettingsAction("App Version","NIGHTSHADE • Version "+BuildConfig.VERSION_NAME,"info",
+            ()->showIOSMessage("NIGHTSHADE • Version "+BuildConfig.VERSION_NAME,Toast.LENGTH_SHORT).show(),false);
         addSettingsAction(signedIn?"Sign Out":"Login","অ্যাকাউন্ট সেশন পরিচালনা করো","logout",
             ()->{if(signedIn)showSignOutDialog();else showPage("Login");},true);
+
+        section("ALL APP FEATURES","সব ক্যাটাগরি ও টুলস",null);
+        addHomeFeatureDirectory();
     }
 
     private void addSettingsAction(String title,String subtitle,String icon,Runnable action,boolean danger) {
@@ -4580,7 +5546,7 @@ public class MainActivity extends Activity {
         card.setBackground(gradient(24, Color.rgb(31, 25, 36),
             Color.rgb(16, 22, 29)));
 
-        TextView eyebrow = text("OVI X  •  ACCOUNT SECURITY", 9,
+        TextView eyebrow = text("NIGHTSHADE  •  ACCOUNT SECURITY", 9,
             Color.rgb(236, 164, 193), true);
         eyebrow.setGravity(Gravity.CENTER);
         eyebrow.setLetterSpacing(0.13f);
@@ -4932,7 +5898,7 @@ public class MainActivity extends Activity {
     }
 
     private void playUiSound(int type) {
-        if (!localPrefs().getBoolean("ui_sounds_enabled", true)) return;
+        if (!localPrefs().getBoolean("ui_sounds_enabled", false)) return;
         try {
             if (uiToneGenerator == null) {
                 uiToneGenerator = new ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 38);
@@ -5177,7 +6143,7 @@ public class MainActivity extends Activity {
         TextView icon = text("◈", 30, Color.rgb(255, 203, 226), true);
         top.addView(icon, lp(46, 46));
         LinearLayout heading = column();
-        heading.addView(text("OVI X CONTROL", 19, Color.WHITE, true));
+        heading.addView(text("NIGHTSHADE CONTROL", 19, Color.WHITE, true));
         heading.addView(text("OWNER MANAGEMENT CENTER", 9, Color.rgb(201, 190, 211), true));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
         hp.leftMargin = dp(9);
@@ -5587,69 +6553,184 @@ public class MainActivity extends Activity {
         return field;
     }
 
+    private void showLaunchSplash() {
+        FrameLayout splash = new FrameLayout(this);
+        splash.setBackground(gradient(0, Color.rgb(8, 5, 18), Color.rgb(34, 13, 61)));
+        LinearLayout content = column();
+        content.setGravity(Gravity.CENTER);
+        pad(content, 28, 24, 28, 24);
+        android.widget.ImageView artwork = new android.widget.ImageView(this);
+        int imageId = getResources().getIdentifier("ovi_sir_icon", "drawable", getPackageName());
+        if (imageId != 0) {
+            artwork.setImageResource(imageId);
+            artwork.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            artwork.setBackground(shape(PANEL, PURPLE, 100));
+            artwork.setClipToOutline(true);
+            artwork.setElevation(dp(18));
+            content.addView(artwork, lp(164, 164));
+        }
+        TextView brand = text("𝐎𝐕𝐈     𝐒𝐈𝐑", 30, WHITE, true);
+        brand.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams bp = lp(-1, -2); bp.topMargin = dp(22); content.addView(brand, bp);
+        TextView tagline = text("Your Phone, Your Control", 13, Color.rgb(205, 174, 255), true);
+        tagline.setGravity(Gravity.CENTER);
+        content.addView(tagline, lp(-1, 34));
+        TextView loading = text("WELCOME", 10, MUTED, true);
+        loading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams sp = lp(-1, 42); sp.topMargin = dp(26); content.addView(loading, sp);
+        splash.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(splash);
+        content.setAlpha(0f); content.setScaleX(.94f); content.setScaleY(.94f);
+        content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(620L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (imageId != 0) {
+            artwork.animate().scaleX(1.045f).scaleY(1.045f).setDuration(900L)
+                .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+                .withEndAction(() -> artwork.animate().scaleX(1f).scaleY(1f).setDuration(900L).start()).start();
+        }
+        boolean signedIn = FirebaseAuth.getInstance().getCurrentUser() != null
+            && !FirebaseAuth.getInstance().getCurrentUser().isAnonymous();
+        getWindow().getDecorView().postDelayed(
+            () -> showPage(signedIn ? "Home" : "Login", false), 1450L);
+    }
+
+    private void showLoginSuccessThenHome() {
+        LinearLayout success = column();
+        success.setGravity(Gravity.CENTER);
+        pad(success, 28, 28, 28, 28);
+        success.setBackground(gradient(24, Color.rgb(23, 12, 43), Color.rgb(8, 7, 17)));
+        TextView check = text("✓", 54, Color.rgb(210, 170, 255), true);
+        check.setGravity(Gravity.CENTER);
+        success.addView(check, lp(-1, 86));
+        TextView title = text("Welcome to OVI SIR!", 23, WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        success.addView(title, lp(-1, 48));
+        TextView subtitle = text("Login Successful", 13, Color.rgb(205, 174, 255), true);
+        subtitle.setGravity(Gravity.CENTER);
+        success.addView(subtitle, lp(-1, 34));
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+            .setView(success).create();
+        dialog.setCancelable(false);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(48), dp(340)), -2);
+        }
+        success.setScaleX(.82f); success.setScaleY(.82f); success.setAlpha(0f);
+        success.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(360L)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();
+        getWindow().getDecorView().postDelayed(() -> {
+            if (dialog.isShowing()) dialog.dismiss();
+            showPage("Home", false);
+        }, 1050L);
+    }
+
+    private boolean loginCreateMode = false;
+
+    private EditText authInput(String hint, int inputType) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setTextSize(14);
+        field.setTextColor(WHITE);
+        field.setHintTextColor(MUTED);
+        field.setHint(hint);
+        field.setInputType(inputType);
+        pad(field, 14, 1, 14, 1);
+        field.setBackground(shape(PANEL2, PURPLE2, 14));
+        return field;
+    }
+
     private void buildLogin() {
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        space(10);
+        space(12);
         LinearLayout hero = column();
         hero.setGravity(Gravity.CENTER);
-        pad(hero, 18, 20, 18, 18);
-        hero.setBackground(gradient(24, Color.rgb(39, 20, 34), Color.rgb(13, 12, 19)));
-        TextView mark = text("X", 38, Color.rgb(255, 190, 211), true);
-        mark.setGravity(Gravity.CENTER);
-        hero.addView(mark, lp(-1, 48));
-        TextView welcome = text(loginCreateMode ? "Create your OVI X account" : "Welcome to OVI X", 23, WHITE, true);
+        pad(hero, 20, 20, 20, 20);
+        hero.setBackground(gradient(26, Color.rgb(35, 17, 60), Color.rgb(11, 8, 20)));
+        android.widget.ImageView artwork = new android.widget.ImageView(this);
+        int imageId = getResources().getIdentifier("ovi_sir_icon", "drawable", getPackageName());
+        if (imageId != 0) {
+            artwork.setImageResource(imageId);
+            artwork.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            artwork.setBackground(shape(PANEL, PURPLE, 90));
+            artwork.setClipToOutline(true);
+            artwork.setElevation(dp(12));
+            hero.addView(artwork, lp(116, 116));
+        }
+        TextView brand = text("𝐎𝐕𝐈     𝐒𝐈𝐑", 27, WHITE, true);
+        brand.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams bp = lp(-1, 44); bp.topMargin = dp(13); hero.addView(brand, bp);
+        TextView welcome = text(loginCreateMode ? "Create your account" : "Welcome Back", 20, WHITE, true);
         welcome.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams wp = lp(-1, -2); wp.topMargin = dp(5); hero.addView(welcome, wp);
-        TextView sub = text(loginCreateMode ? "একটি অ্যাকাউন্ট তৈরি করে OVI X-এর সদস্য হও" : "তোমার অ্যাকাউন্টে নিরাপদে প্রবেশ করো", 12, MUTED, false);
+        hero.addView(welcome, lp(-1, 34));
+        TextView sub = text(loginCreateMode ? "একটি অ্যাকাউন্ট তৈরি করে এগিয়ে যাও" : "তোমার Google Account দিয়ে নিরাপদে প্রবেশ করো", 12, MUTED, false);
         sub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams sp = lp(-1, -2); sp.topMargin = dp(6); hero.addView(sub, sp);
+        hero.addView(sub, lp(-1, 30));
         body.addView(hero, lp(-1, -2));
+        hero.setAlpha(0f); hero.setTranslationY(dp(12));
+        hero.animate().alpha(1f).translationY(0f).setDuration(420L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         space(14);
 
         LinearLayout panel = column();
         pad(panel, 16, 16, 16, 16);
-        panel.setBackground(shape(PANEL, PURPLE2, 20));
-        panel.setElevation(dp(3));
+        panel.setBackground(shape(PANEL, PURPLE2, 22));
+        panel.setElevation(dp(5));
+
+        TextView googleButton = text("G     CONTINUE WITH GOOGLE", 13, Color.WHITE, true);
+        googleButton.setGravity(Gravity.CENTER);
+        googleButton.setBackground(gradient(16, Color.rgb(112, 45, 205), Color.rgb(77, 29, 151)));
+        panel.addView(googleButton, lp(-1, 52));
+        googleButton.setOnClickListener(v -> {
+            animatePress(googleButton);
+            googleButton.setEnabled(false);
+            startGoogleLogin();
+            googleButton.postDelayed(() -> googleButton.setEnabled(true), 900L);
+        });
+
+        TextView divider = text("OR CONTINUE WITH EMAIL", 10, MUTED, true);
+        divider.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dpv = lp(-1, 42); dpv.topMargin = dp(4); panel.addView(divider, dpv);
 
         EditText nameInput = null;
         if (loginCreateMode) {
             panel.addView(text("তোমার নাম", 11, MUTED, true));
-            nameInput = authInput("যেমন: OVI X User", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-            LinearLayout.LayoutParams np = lp(-1, 50); np.topMargin = dp(6); np.bottomMargin = dp(13); panel.addView(nameInput, np);
+            nameInput = authInput("যেমন: OVI SIR", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            LinearLayout.LayoutParams np = lp(-1, 49); np.topMargin = dp(6); np.bottomMargin = dp(12); panel.addView(nameInput, np);
         }
         panel.addView(text("ইমেইল / Gmail", 11, MUTED, true));
         EditText emailInput = authInput("name@gmail.com", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        LinearLayout.LayoutParams ep = lp(-1, 50); ep.topMargin = dp(6); ep.bottomMargin = dp(13); panel.addView(emailInput, ep);
+        LinearLayout.LayoutParams ep = lp(-1, 49); ep.topMargin = dp(6); ep.bottomMargin = dp(12); panel.addView(emailInput, ep);
         panel.addView(text("পাসওয়ার্ড", 11, MUTED, true));
         EditText passwordInput = authInput(loginCreateMode ? "কমপক্ষে ৬ অক্ষর" : "তোমার পাসওয়ার্ড",
             android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        LinearLayout.LayoutParams pp = lp(-1, 50); pp.topMargin = dp(6); pp.bottomMargin = dp(15); panel.addView(passwordInput, pp);
+        LinearLayout.LayoutParams pp = lp(-1, 49); pp.topMargin = dp(6); pp.bottomMargin = dp(12); panel.addView(passwordInput, pp);
 
-        TextView primary = text(loginCreateMode ? "CREATE ACCOUNT  ›" : "LOGIN  ›", 12, WHITE, true);
+        TextView primary = text(loginCreateMode ? "CREATE ACCOUNT  ›" : "LOGIN WITH EMAIL  ›", 12, WHITE, true);
         primary.setGravity(Gravity.CENTER);
-        primary.setBackground(gradient(16, Color.rgb(205, 91, 128), Color.rgb(130, 57, 91)));
-        panel.addView(primary, lp(-1, 49));
+        primary.setBackground(shape(PANEL2, PURPLE, 15));
+        panel.addView(primary, lp(-1, 47));
         final EditText createNameInput = nameInput;
         primary.setOnClickListener(v -> {
             String email = emailInput.getText().toString().trim();
             String password = passwordInput.getText().toString();
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                showIOSMessage( "সঠিক ইমেইল ঠিকানা দাও", Toast.LENGTH_LONG).show(); return;
+                showIOSMessage("সঠিক ইমেইল ঠিকানা দাও", Toast.LENGTH_LONG).show(); return;
             }
             if (password.isEmpty() || (loginCreateMode && password.length() < 6)) {
-                showIOSMessage( loginCreateMode ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" : "পাসওয়ার্ড লিখো", Toast.LENGTH_LONG).show(); return;
+                showIOSMessage(loginCreateMode ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে" : "পাসওয়ার্ড লিখো", Toast.LENGTH_LONG).show(); return;
             }
+            primary.setEnabled(false);
             if (loginCreateMode) {
                 String name = createNameInput == null ? "" : createNameInput.getText().toString().trim();
                 if (name.isEmpty() || name.length() > 30) {
-                    showIOSMessage( "নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও", Toast.LENGTH_LONG).show(); return;
+                    primary.setEnabled(true); showIOSMessage("নাম ১ থেকে ৩০ অক্ষরের মধ্যে দাও", Toast.LENGTH_LONG).show(); return;
                 }
-                primary.setEnabled(false);
                 FirebaseAuth.getInstance().createUserWithEmailAndPassword(email, password).addOnCompleteListener(this, task -> {
                     primary.setEnabled(true);
                     if (!task.isSuccessful()) {
                         String error = task.getException() == null ? "" : task.getException().getMessage();
-                        showIOSMessage( "অ্যাকাউন্ট তৈরি হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); return;
+                        showIOSMessage("অ্যাকাউন্ট তৈরি হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); return;
                     }
                     FirebaseUser created = FirebaseAuth.getInstance().getCurrentUser();
                     if (created != null) {
@@ -5663,19 +6744,15 @@ public class MainActivity extends Activity {
                         localPrefs().edit().putString(localAccountKey("profile_display_name"), name).apply();
                     }
                     loginCreateMode = false;
-                    showIOSMessage( "OVI X অ্যাকাউন্ট তৈরি হয়েছে!", Toast.LENGTH_SHORT).show();
-                    showPage("Profile");
+                    showLoginSuccessThenHome();
                 });
             } else {
-                primary.setEnabled(false);
                 FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password).addOnCompleteListener(this, task -> {
                     primary.setEnabled(true);
-                    if (task.isSuccessful()) {
-                        showIOSMessage( "Login Successful!", Toast.LENGTH_SHORT).show();
-                        showPage("Profile");
-                    } else {
+                    if (task.isSuccessful()) showLoginSuccessThenHome();
+                    else {
                         String error = task.getException() == null ? "" : task.getException().getMessage();
-                        showIOSMessage( "Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show();
+                        showIOSMessage("Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -5684,44 +6761,27 @@ public class MainActivity extends Activity {
         if (!loginCreateMode) {
             TextView forgot = text("পাসওয়ার্ড ভুলে গেছো? Reset email পাঠাও", 11, MUTED, true);
             forgot.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams fp = lp(-1, 40); fp.topMargin = dp(4); panel.addView(forgot, fp);
+            LinearLayout.LayoutParams fp = lp(-1, 38); fp.topMargin = dp(3); panel.addView(forgot, fp);
             forgot.setOnClickListener(v -> {
                 String email = emailInput.getText().toString().trim();
                 if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    showIOSMessage( "আগে ইমেইল ঠিকানা লিখো", Toast.LENGTH_LONG).show(); return;
+                    showIOSMessage("আগে ইমেইল ঠিকানা লিখো", Toast.LENGTH_LONG).show(); return;
                 }
                 FirebaseAuth.getInstance().sendPasswordResetEmail(email)
-                    .addOnSuccessListener(unused -> showIOSMessage( "পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে", Toast.LENGTH_LONG).show())
-                    .addOnFailureListener(error -> showIOSMessage( "রিসেট ইমেইল পাঠানো যায়নি: " + authErrorMessage(error.getMessage()), Toast.LENGTH_LONG).show());
+                    .addOnSuccessListener(unused -> showIOSMessage("পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে", Toast.LENGTH_LONG).show())
+                    .addOnFailureListener(error -> showIOSMessage("রিসেট ইমেইল পাঠানো যায়নি: " + authErrorMessage(error.getMessage()), Toast.LENGTH_LONG).show());
             });
         }
-
-        TextView switchMode = text(loginCreateMode ? "আগে থেকেই অ্যাকাউন্ট আছে? Login করো" : "নতুন? Create Account করো", 12, PURPLE, true);
+        TextView switchMode = text(loginCreateMode ? "আগে থেকেই অ্যাকাউন্ট আছে? Login করো" : "নতুন? Email Account তৈরি করো", 12, PURPLE, true);
         switchMode.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams sm = lp(-1, 46); sm.topMargin = dp(5); panel.addView(switchMode, sm);
+        LinearLayout.LayoutParams sm = lp(-1, 42); panel.addView(switchMode, sm);
         switchMode.setOnClickListener(v -> { loginCreateMode = !loginCreateMode; showPage("Login", false); });
-
-        TextView divider = text("OR CONTINUE WITH", 10, MUTED, true);
-        divider.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams dp = lp(-1, 38); dp.topMargin = dp(7); panel.addView(divider, dp);
-        TextView googleButton = text("G     CONTINUE WITH GOOGLE", 12, WHITE, true);
-        googleButton.setGravity(Gravity.CENTER); googleButton.setBackground(shape(PANEL2, PURPLE2, 15));
-        panel.addView(googleButton, lp(-1, 49));
-        googleButton.setOnClickListener(v -> { animatePress(googleButton); startGoogleLogin(); });
-
-        TextView guestButton = text("CONTINUE AS GUEST", 11, MUTED, true);
-        guestButton.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams gp = lp(-1, 42); gp.topMargin = dp(7); panel.addView(guestButton, gp);
-        guestButton.setOnClickListener(v -> FirebaseAuth.getInstance().signInAnonymously().addOnCompleteListener(this, task -> {
-            if (task.isSuccessful()) { loginCreateMode = false; showIOSMessage( "Guest Login Successful!", Toast.LENGTH_SHORT).show(); showPage("Home"); }
-            else { String error = task.getException() == null ? "" : task.getException().getMessage(); showIOSMessage( "Guest Login হয়নি: " + authErrorMessage(error), Toast.LENGTH_LONG).show(); }
-        }));
         body.addView(panel, lp(-1, -2));
         space(12);
-        TextView privacy = text("তোমার পাসওয়ার্ড Firebase Authentication-এ যাচাই হয়; OVI X-এ পাসওয়ার্ড সংরক্ষণ করা হয় না।", 10, MUTED, false);
+        TextView privacy = text("তোমার Google Login Firebase Authentication দিয়ে যাচাই হয়। পাসওয়ার্ড OVI SIR-এ সংরক্ষণ করা হয় না।", 10, MUTED, false);
         privacy.setGravity(Gravity.CENTER); body.addView(privacy);
         space(10);
-        TextView foot = text("POWERED BY OVI X  •  VERSION " + BuildConfig.VERSION_NAME, 9, MUTED, true);
+        TextView foot = text("SECURE SIGN-IN  •  VERSION " + BuildConfig.VERSION_NAME, 9, MUTED, true);
         foot.setGravity(Gravity.CENTER); body.addView(foot);
     }
 
@@ -5791,9 +6851,7 @@ public class MainActivity extends Activity {
             FirebaseAuth.getInstance().signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        showIOSMessage( "Google Login Successful!",
-                            Toast.LENGTH_SHORT).show();
-                        showPage("Profile");
+                        showLoginSuccessThenHome();
                     } else {
                         String error = task.getException() == null
                             ? "Unknown error" : task.getException().getMessage();
@@ -5881,8 +6939,133 @@ public class MainActivity extends Activity {
         try{return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}
         catch(Exception e){return pkg;}
     }
+    // Local-first Smart Notes: notes stay on this device and are not uploaded.
+    private org.json.JSONArray readLocalItems(String key) {
+        try { return new org.json.JSONArray(localPrefs().getString(key, "[]")); }
+        catch (Exception ignored) { return new org.json.JSONArray(); }
+    }
+
+    private void buildSmartNotes() {
+        banner("SMART NOTES","নিজের নোট এই ফোনে সংরক্ষণ করো","REFRESH",()->showPage("Smart Notes",false));
+        TextView add=text("+  নতুন নোট তৈরি করো",13,Color.WHITE,true);
+        add.setGravity(Gravity.CENTER);
+        add.setBackground(gradient(16,Color.rgb(111,72,151),Color.rgb(68,51,112)));
+        LinearLayout.LayoutParams addParams=lp(-1,50);addParams.bottomMargin=dp(12);body.addView(add,addParams);
+        add.setOnClickListener(v->showSmartNoteEditor(-1,null,""));
+        org.json.JSONArray notes=readLocalItems("smart_notes");
+        if(notes.length()==0) usageSummaryCard("NO NOTES YET","প্রথম নোট তৈরি করো","তোমার নোট শুধু এই ডিভাইসেই থাকবে।");
+        for(int i=0;i<notes.length();i++){
+            org.json.JSONObject note=notes.optJSONObject(i);if(note==null)continue;
+            final int index=i;
+            String title=note.optString("title","Untitled");
+            String content=note.optString("content","");
+            LinearLayout card=column();pad(card,14,13,14,13);card.setBackground(shape(PANEL,PURPLE2,17));
+            card.addView(text(title,14,WHITE,true));
+            TextView bodyText=text(content,11,MUTED,false);bodyText.setMaxLines(4);
+            LinearLayout.LayoutParams bp=lp(-1,-2);bp.topMargin=dp(5);card.addView(bodyText,bp);
+            TextView hint=text("TAP TO EDIT  •  LONG PRESS TO DELETE",8,MUTED,true);
+            LinearLayout.LayoutParams hp=lp(-1,-2);hp.topMargin=dp(9);card.addView(hint,hp);
+            LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(8);body.addView(card,cp);
+            card.setOnClickListener(v->showSmartNoteEditor(index,title,content));
+            card.setOnLongClickListener(v->{new android.app.AlertDialog.Builder(this)
+                .setTitle("নোট মুছবে?")
+                .setMessage("এই নোটটি এই ফোন থেকে মুছে যাবে।")
+                .setNegativeButton("বাতিল",null)
+                .setPositiveButton("মুছুন",(d,w)->{org.json.JSONArray all=readLocalItems("smart_notes");if(index<all.length()){all.remove(index);localPrefs().edit().putString("smart_notes",all.toString()).apply();showPage("Smart Notes",false);}})
+                .show();return true;});
+        }
+        usageSummaryCard("PRIVACY","শুধু এই ডিভাইসে","নোটগুলো Firebase বা অন্য কোনো সার্ভারে পাঠানো হয় না।");
+    }
+
+    private void showSmartNoteEditor(int index,String oldTitle,String oldContent) {
+        LinearLayout panel=column();pad(panel,18,16,18,14);
+        panel.setBackground(shape(PANEL,PURPLE2,20));
+        EditText title=new EditText(this);title.setSingleLine(true);title.setTextColor(WHITE);title.setHintTextColor(MUTED);title.setHint("নোটের শিরোনাম");title.setText(oldTitle==null?"":oldTitle);
+        panel.addView(title,lp(-1,50));
+        EditText content=new EditText(this);content.setTextColor(WHITE);content.setHintTextColor(MUTED);content.setGravity(Gravity.TOP|Gravity.START);content.setMinLines(5);content.setHint("এখানে তোমার নোট লেখো");content.setText(oldContent==null?"":oldContent);
+        LinearLayout.LayoutParams contentParams=lp(-1,dp(150));contentParams.topMargin=dp(8);panel.addView(content,contentParams);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(index<0?"নতুন নোট":"নোট সম্পাদনা")
+            .setView(panel).setNegativeButton("বাতিল",null).setPositiveButton("সংরক্ষণ",null).create();
+        dialog.setOnShowListener(v->{dialog.getButton(-1).setOnClickListener(button->{
+            String t=title.getText().toString().trim(),c=content.getText().toString().trim();
+            if(t.isEmpty()||c.isEmpty()){showIOSMessage("শিরোনাম ও নোট লিখো",Toast.LENGTH_SHORT).show();return;}
+            org.json.JSONArray all=readLocalItems("smart_notes");org.json.JSONObject item=new org.json.JSONObject();
+            try{item.put("title",t);item.put("content",c);item.put("updatedAt",System.currentTimeMillis());if(index>=0&&index<all.length())all.put(index,item);else all.put(item);}
+            catch(Exception ignored){}
+            localPrefs().edit().putString("smart_notes",all.toString()).apply();dialog.dismiss();showPage("Smart Notes",false);
+        });});dialog.show();
+        if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+    }
+
+    // Smart Planner stores a simple checklist locally; no background alarms are scheduled.
+    private void buildSmartPlanner() {
+        banner("SMART PLANNER","কাজের তালিকা তৈরি ও অগ্রগতি রাখো","REFRESH",()->showPage("Smart Planner",false));
+        TextView add=text("+  নতুন কাজ যোগ করো",13,Color.WHITE,true);add.setGravity(Gravity.CENTER);
+        add.setBackground(gradient(16,Color.rgb(111,72,151),Color.rgb(68,51,112)));
+        LinearLayout.LayoutParams ap=lp(-1,50);ap.bottomMargin=dp(12);body.addView(add,ap);
+        add.setOnClickListener(v->showPlannerEditor(-1,"",""));
+        org.json.JSONArray tasks=readLocalItems("smart_planner");int completed=0;
+        for(int i=0;i<tasks.length();i++){org.json.JSONObject task=tasks.optJSONObject(i);if(task!=null&&task.optBoolean("done",false))completed++;}
+        usageSummaryCard("YOUR PROGRESS",completed+" / "+tasks.length()+" সম্পন্ন","এই তালিকা শুধু এই ফোনে সংরক্ষিত থাকে।");
+        if(tasks.length()==0)usageSummaryCard("NO TASKS YET","প্রথম কাজ যোগ করো","ছোট ছোট কাজ লিখে সম্পন্ন চিহ্নিত করো।");
+        for(int i=0;i<tasks.length();i++){
+            org.json.JSONObject task=tasks.optJSONObject(i);if(task==null)continue;final int index=i;
+            String name=task.optString("title","Untitled"),detail=task.optString("detail","");
+            LinearLayout card=row();card.setGravity(Gravity.CENTER_VERTICAL);pad(card,12,10,12,10);card.setBackground(shape(PANEL,PURPLE2,16));
+            CheckBox check=new CheckBox(this);check.setButtonTintList(android.content.res.ColorStateList.valueOf(PURPLE));check.setChecked(task.optBoolean("done",false));
+            card.addView(check,lp(38,42));LinearLayout info=column();
+            TextView taskName=text(name,13,WHITE,true);if(task.optBoolean("done",false))taskName.setPaintFlags(taskName.getPaintFlags()|android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+            info.addView(taskName);if(!detail.isEmpty()){TextView sub=text(detail,10,MUTED,false);LinearLayout.LayoutParams sp=lp(-1,-2);sp.topMargin=dp(3);info.addView(sub,sp);}
+            card.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams cp=lp(-1,-2);cp.bottomMargin=dp(7);body.addView(card,cp);
+            check.setOnCheckedChangeListener((button,checked)->{org.json.JSONArray all=readLocalItems("smart_planner");org.json.JSONObject obj=all.optJSONObject(index);if(obj!=null){try{obj.put("done",checked);}catch(Exception ignored){}localPrefs().edit().putString("smart_planner",all.toString()).apply();showPage("Smart Planner",false);}});
+            card.setOnClickListener(v->showPlannerEditor(index,name,detail));
+            card.setOnLongClickListener(v->{new android.app.AlertDialog.Builder(this).setTitle("কাজটি মুছবে?").setNegativeButton("বাতিল",null).setPositiveButton("মুছুন",(d,w)->{org.json.JSONArray all=readLocalItems("smart_planner");if(index<all.length()){all.remove(index);localPrefs().edit().putString("smart_planner",all.toString()).apply();showPage("Smart Planner",false);}}).show();return true;});
+        }
+    }
+
+    private void showPlannerEditor(int index,String oldTitle,String oldDetail) {
+        LinearLayout panel=column();pad(panel,16,14,16,12);panel.setBackground(shape(PANEL,PURPLE2,18));
+        EditText title=new EditText(this);title.setSingleLine(true);title.setTextColor(WHITE);title.setHintTextColor(MUTED);title.setHint("কাজের নাম");title.setText(oldTitle);panel.addView(title,lp(-1,50));
+        EditText detail=new EditText(this);detail.setTextColor(WHITE);detail.setHintTextColor(MUTED);detail.setHint("বিস্তারিত (ঐচ্ছিক)");detail.setText(oldDetail);LinearLayout.LayoutParams dp=lp(-1,90);dp.topMargin=dp(7);panel.addView(detail,dp);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(index<0?"নতুন কাজ":"কাজ সম্পাদনা").setView(panel).setNegativeButton("বাতিল",null).setPositiveButton("সংরক্ষণ",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(button->{String t=title.getText().toString().trim();if(t.isEmpty()){showIOSMessage("কাজের নাম লিখো",Toast.LENGTH_SHORT).show();return;}
+            org.json.JSONArray all=readLocalItems("smart_planner");org.json.JSONObject item=index>=0&&index<all.length()?all.optJSONObject(index):new org.json.JSONObject();if(item==null)item=new org.json.JSONObject();
+            try{item.put("title",t);item.put("detail",detail.getText().toString().trim());if(index<0)item.put("done",false);item.put("updatedAt",System.currentTimeMillis());if(index>=0&&index<all.length())all.put(index,item);else all.put(item);}catch(Exception ignored){}
+            localPrefs().edit().putString("smart_planner",all.toString()).apply();dialog.dismiss();showPage("Smart Planner",false);
+        }));dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+    }
+
+    // Privacy-respecting directory: only profiles that explicitly enabled discovery are queried.
+    private void buildCommunityBoard() {
+        banner("COMMUNITY BOARD","যেসব সদস্য নিজের পরিচিতি প্রকাশে সম্মতি দিয়েছেন","REFRESH",()->showPage("Community Board",false));
+        usageSummaryCard("MEMBER PRIVACY","Opt-in only","শুধু Discovery চালু করা নাম ও Member ID দেখা যাবে। ইমেইল বা ব্যক্তিগত তথ্য নয়।");
+        LinearLayout loading=column();pad(loading,16,14,16,14);loading.setBackground(shape(PANEL,PURPLE2,16));
+        loading.addView(text("সদস্যদের তালিকা লোড হচ্ছে…",12,WHITE,true));body.addView(loading,lp(-1,-2));
+        FirebaseAuth auth=FirebaseAuth.getInstance();if(auth.getCurrentUser()==null){loading.removeAllViews();loading.addView(text("সদস্য তালিকা দেখতে Login করো।",12,WHITE,true));return;}
+        FirebaseFirestore.getInstance().collection("public_profiles").whereEqualTo("discoveryEnabled",true).limit(100).get()
+            .addOnSuccessListener(snapshot->{if(!"Community Board".equals(currentPage))return;loading.removeAllViews();
+                if(snapshot.isEmpty()){loading.addView(text("এখনো কোনো সদস্য Discovery চালু করেনি।",12,MUTED,false));return;}
+                ArrayList<com.google.firebase.firestore.DocumentSnapshot> members=new ArrayList<>(snapshot.getDocuments());
+                java.util.Collections.sort(members,(a,b)->String.CASE_INSENSITIVE_ORDER.compare(
+                    a.getString("displayName")==null?"":a.getString("displayName"),
+                    b.getString("displayName")==null?"":b.getString("displayName")));
+                for(com.google.firebase.firestore.DocumentSnapshot member:members){
+                    String name=member.getString("displayName"),id=member.getString("memberId");
+                    LinearLayout row=row();row.setGravity(Gravity.CENTER_VERTICAL);pad(row,12,10,12,10);row.setBackground(shape(PANEL2,0,14));
+                    TextView initial=text(name==null||name.isEmpty()?"O":name.substring(0,1).toUpperCase(java.util.Locale.ROOT),16,WHITE,true);
+                    initial.setGravity(Gravity.CENTER);initial.setBackground(shape(PANEL,PURPLE2,14));row.addView(initial,lp(40,40));
+                    LinearLayout details=column();TextView nm=text(name==null?"OVI X Member":name,12,WHITE,true);details.addView(nm);
+                    details.addView(text("MEMBER ID  •  "+(id==null?"Unavailable":id),9,MUTED,true));
+                    LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(0,-2,1);dlp.leftMargin=dp(10);row.addView(details,dlp);
+                    loading.addView(row,lp(-1,-2));
+                    LinearLayout.LayoutParams rp=(LinearLayout.LayoutParams)row.getLayoutParams();rp.bottomMargin=dp(6);row.setLayoutParams(rp);
+                }
+            }).addOnFailureListener(error->{if(!"Community Board".equals(currentPage))return;loading.removeAllViews();loading.addView(text("সদস্য তালিকা লোড করা যায়নি। আবার চেষ্টা করো।",12,MUTED,false));});
+    }
+
     private void buildActivityDashboard() {
-        banner("OVI X ACTIVITY","ফোন ব্যবহারের বিস্তারিত রিপোর্ট","HOME",()->showPage("Home"));
+        banner("NIGHTSHADE ACTIVITY","ফোন ব্যবহারের বিস্তারিত রিপোর্ট","HOME",()->showPage("Home"));
         if(!hasUsageAccess()){
             LinearLayout card=column(); pad(card,18,18,18,18);
             card.setBackground(gradient(22,Color.rgb(32,43,58),Color.rgb(18,27,39)));
