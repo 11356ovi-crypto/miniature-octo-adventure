@@ -1612,6 +1612,11 @@ public class MainActivity extends Activity {
         card.setOnClickListener(v -> { animatePress(card); if (run != null) run.run(); });
     }
 
+    private void openWallpaperPicker() {
+        try { startActivity(new Intent(Intent.ACTION_SET_WALLPAPER)); }
+        catch (Exception e) { showIOSMessage("Wallpaper picker খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
+    }
+
     private void openAndroidSettings(String action) {
         try { startActivity(new Intent(action)); }
         catch (Exception e) { showIOSMessage("এই Settings পেজটি খোলা যায়নি", Toast.LENGTH_SHORT).show(); }
@@ -1882,7 +1887,7 @@ public class MainActivity extends Activity {
             showIOSMessage(checked ? "কম অ্যানিমেশন চালু" : "স্বাভাবিক অ্যানিমেশন চালু", Toast.LENGTH_SHORT).show();
         });
         utilityAction("Wallpaper settings", "ডিভাইসের wallpaper picker/settings", "OPEN",
-                () -> openAndroidSettings(android.provider.Settings.ACTION_WALLPAPER_SETTINGS));
+                () -> openWallpaperPicker());
         utilityAction("Display settings", "Font size, display size ও refresh rate", "OPEN",
                 () -> openAndroidSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
         usageSummaryCard("PREVIEW", "পরিবর্তন সঙ্গে সঙ্গে সংরক্ষিত",
